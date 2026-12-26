@@ -14,8 +14,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from references import misprints
-from site_entries import built_entry, entry, named_entry, paper_entry, removed_entry
-from site_pages import about, browse, methods, missing, overview, reference_page
+from site_entries import built_entry, entry, named_entry, paper_entry, removed_entry, small_entry
+from site_pages import about, browse, methods, missing, overview, reference_page, small_orders_page
 from site_text import paper_label, shape_html
 
 CATALOGUE = Path("catalogue")
@@ -49,10 +49,10 @@ def browse_data(records, extra):
              int(r["almost_reduced"]), r["realisation"], position(r["fusion_group"]) if r["fusion_group"] else -1,
              2 if r["computed_factors"] else int(r["factors"] is not None), {"ok": 0, "restored": 0, "damaged": 1}.get(r["status"], 2)] for r in records]
     rows += [[r["order"], r["index"], r["p"], r["n"], position(r["group"]["name"]), r["group"]["small_group_id"][1] if r["group"]["small_group_id"] else 0,
-              [position(e["name"] or f"order {e['order']}") for e in r["essentials"]], r["out_S"]["order"], 1, r["order"], 1,
-              r["realisation"], position(r["fusion_group"]) if r["fusion_group"] else -1, int(bool(r.get("factors"))), 0,
+              [position(e["name"] or f"order {e['order']}") for e in r["essentials"]], r["out_S"]["order"], r.get("core_order", 1), r.get("focal_order", r["order"]), int(r["almost_reduced"]),
+              r["realisation"], position(r["fusion_group"]) if r["fusion_group"] else -1, 2 if r.get("computed_factors") else int(bool(r.get("factors"))), 0,
               [r["id"], r.get("label") or r["fusion_group"] or " x ".join(r.get("inside", [])), paper_label(r),
-               "products" if "inside" in r else "groups" if "same_for" in r else "paper"]] for r in extra]
+               "products" if "inside" in r else "groups" if "same_for" in r else "small" if "reduction" in r else "paper"]] for r in extra]
     data = {"names": [[n, shape_html(n)] for n in names], "rows": rows}
     return "const CATALOGUE = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n"
 
@@ -65,7 +65,8 @@ class Links:
         self.twins = find_twins(self.records)
         self.replaced = {copy: i for i, copy in self.removed.items()}
         self.copies = {r["duplicate_of"]: r["id"] for r in self.records if r["duplicate_of"]}
-        self.on_group, self.products, self.computed_products, self.added, self.built_on = (collections.defaultdict(list) for _ in range(5))
+        self.on_group, self.products, self.computed_products, self.added, self.built_on, self.small, self.small_products = (
+            collections.defaultdict(list) for _ in range(7))
         for r in self.records:
             if r["group"]["small_group_id"]:
                 self.on_group[tuple(r["group"]["small_group_id"])].append(r["id"])
@@ -82,6 +83,11 @@ class Links:
         for r in data["named_systems"]:
             self.added[r["order"], r["group"]["name"]].append(r)
 
+        for r in data["small_systems"]:
+            self.small[tuple(r["group"]["small_group_id"])].append(r)
+            for f in sorted({f["system"] for f in r["computed_factors"] or []} - {None}):
+                self.small_products[f].append(r)
+
     def entry(self, k):
         """What the page of the k-th record of the original database links to."""
         r = self.records[k]
@@ -90,6 +96,7 @@ class Links:
         return SimpleNamespace(
             neighbours=near, same_group=[x for x in self.on_group.get(small, []) if x != i],
             added=self.added.get(small, []) + self.added.get(name, []) if r["almost_reduced"] else [],
+            small=self.small.get(small, []), small_products=self.small_products[i],
             products=self.products[i], computed_products=self.computed_products[i], built_on=self.built_on[i],
             twins=self.twins.get(i, []), replaces=self.replaced.get(i), copy=self.copies.get(i))
 
@@ -116,6 +123,9 @@ def write_entries(data, links):
     for r in data["named_systems"]:
         in_library = [x["id"] for x in records if x["order"] == r["order"] and x["almost_reduced"] and x["group"]["name"] == r["group"]["name"]]
         write(f"fs/{r['id']}.html", named_entry(r, papers, links.others(r, (r["order"], r["group"]["name"])), in_library))
+    for r in data["small_systems"]:
+        key = tuple(r["group"]["small_group_id"])
+        write(f"fs/{r['id']}.html", small_entry(r, papers, [x for x in links.small[key] if x is not r], links.on_group[key], links.small_products[r["id"]]))
     for i, copy in data["removed"].items():
         write(f"fs/{i}.html", removed_entry(i, copy))
 
@@ -127,23 +137,25 @@ def main():
     data = json.loads(source.read_text(encoding="utf-8"))
     records, coverage, papers = data["fusion_systems"], data["coverage"], data["papers"]
     extra, built, named = (data[k] for k in ("paper_systems", "product_systems", "named_systems"))
+    small, small_orders = data["small_systems"], data["small_orders"]
     later, links = extra + built + named, Links(data)
 
     (OUT / "fs").mkdir(parents=True, exist_ok=True)
     (OUT / "data").mkdir(exist_ok=True)
     write_entries(data, links)
-    write("index.html", overview(records, coverage, later))
-    write("browse.html", browse(records, later))
-    write("about.html", about(records, coverage, data["removed"], papers, extra, built, named))
-    write("methods.html", methods(records, coverage, links.twins, data["removed"], papers, extra, built, named))
+    write("index.html", overview(records, coverage, later, small))
+    write("browse.html", browse(records, later + small))
+    write("about.html", about(records, coverage, data["removed"], papers, extra, built, named, small))
+    write("methods.html", methods(records, coverage, links.twins, data["removed"], papers, extra, built, named, small))
+    write("small-orders.html", small_orders_page(records, papers, small, small_orders))
     write("404.html", missing())
     write("references.html", reference_page(records, papers, misprints(), extra, named))
-    write("catalogue.js", browse_data(records, later))
+    write("catalogue.js", browse_data(records, later + small))
     for name in ("style.css", "browse.js", "icon.svg", "geist.woff2", "geist-licence.txt"):
         shutil.copyfile(ASSETS / name, OUT / name)
     for name in ("fusion_systems.json", "fusion_systems.sqlite"):
         shutil.copyfile(CATALOGUE / name, OUT / "data" / name)
-    print(f"Wrote {len(records):,} entries and {len(later)} added later to {OUT}/")
+    print(f"Wrote {len(records):,} entries and {len(later) + len(small)} added later to {OUT}/")
 
 
 if __name__ == "__main__":

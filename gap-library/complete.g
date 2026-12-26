@@ -1,0 +1,137 @@
+# Every saturated fusion system on a group of small order, not only the almost reduced ones, compared with the library.
+#
+#   gap> Read( "gap-library/complete.g" );
+#   gap> FusionSystemsOnGroup( "16.3", "candidates/16.3.jsonl" );
+#   gap> FactsLine( "16.10" );                # for tools/small_systems.py, once it is in the library
+#
+# The Magma library has almost no fusion systems on the nonabelian groups S with |S:Z(S)| = p^2 and |S| >= p^4. Until December 2025
+# AllFusionSystems of the Magma package skipped those groups, which is right only for almost reduced fusion systems.
+#
+# The file gets the fusion systems with an essential subgroup that are not in the library, in its format. The numbers of
+# fusion systems on the group are printed. Those without essential subgroups are only counted: they are given by the
+# classes of p'-subgroups of Out(S), and CountWithoutEssentials counts these without a search.
+#
+# Needs the packages FusionSystems and FusionConstructions.
+
+Read( Concatenation( INPUT_FILENAME(){ [ 1 .. Length( INPUT_FILENAME() ) - Length( "complete.g" ) ] }, "read.g" ) );
+Read( Concatenation( FSL_Dir, "write.g" ) );
+if LoadPackage( "FusionConstructions", false ) <> true then Error( "the package FusionConstructions is needed" ); fi;
+
+# The line of groups.jsonl for SmallGroup( id ) on its own generators
+SmallGroupLine := function( id )
+  local n, G, g, k, exps, pow, com, i, j;
+  n := List( SplitString( id, "." ), Int ); G := SmallGroup( n[1], n[2] ); g := Pcgs( G ); k := Length( g );
+  exps := x -> ExponentsOfPcElement( g, x ); pow := []; com := [];
+  if Set( RelativeOrders( g ) ) <> [ PrimePGroup( G ) ] then Error( "the generators do not have order p" ); fi;
+  for i in [ 1 .. k ] do
+    if g[i] ^ PrimePGroup( G ) <> One( G ) then Add( pow, [ i, exps( g[i] ^ PrimePGroup( G ) ) ] ); fi;
+    for j in [ 1 .. i - 1 ] do if Comm( g[i], g[j] ) <> One( G ) then Add( com, [ i, j, exps( Comm( g[i], g[j] ) ) ] ); fi; od;
+  od;
+  return Concatenation( "{\"id\":\"", id, "\",\"p\":", String( PrimePGroup( G ) ), ",\"n\":", String( k ), ",\"powers\":", FSL_ToJson( pow ), ",\"commutators\":", FSL_ToJson( com ), "}" );
+end;
+
+# A direct factor: its ID, or the group and Out_F(S) if it has no essential subgroups
+FactorName := function( R )
+  local S, A, h, inner, id;
+  S := UnderlyingGroup( R );
+  if Length( EssentialSubgroups( R ) ) > 0 then
+    id := IdFusionSystem( R );
+    if id = fail then return "new"; fi;
+    return id;
+  fi;
+  A := AutF( R, S ); h := NiceMonomorphism( A );
+  inner := Image( h, Group( List( GeneratorsOfGroup( S ), s -> ConjugatorAutomorphism( S, s ) ), IdentityMapping( S ) ) );
+  A := Image( h ) / inner;
+  return [ StructureDescription( S ), IdGroup( S )[1], IdGroup( S )[2], StructureDescription( A ), Size( A ) ];
+end;
+
+# What tools/small_systems.py needs to know about a fusion system of the library, as a line of tools/small_systems.jsonl
+FactsLine := function( id )
+  local F, S, Q, red, reduction, factors, json;
+  F := AsFusionSystem( SmallFusionSystem( id ) ); S := UnderlyingGroup( F ); Q := OpF( F );
+  json := x -> ReplacedString( FSL_ToJson( x ), "\"\"", "\"" );
+  if IsSubset( Q, Centralizer( S, Q ) ) then reduction := "constrained";
+  else
+    red := ReductionOfFusionSystem( F );
+    reduction := IdFusionSystem( red );
+    if reduction = fail then reduction := Concatenation( "unknown, on ", StructureDescription( UnderlyingGroup( red ) ) ); fi;
+  fi;
+  factors := List( IndecomposableFactors( F ), FactorName );
+  return Concatenation( "{\"id\":\"", id, "\",\"group\":", json( StructureDescription( S ) ), ",\"centre\":", String( Size( Center( S ) ) ),
+    ",\"derived\":", String( Size( DerivedSubgroup( S ) ) ), ",\"core\":", String( Size( Q ) ), ",\"focal\":", String( Size( FocalSubgroup( F ) ) ),
+    ",\"reduction\":", json( reduction ), ",\"saturated\":", String( IsSaturated( F ) ),
+    ",\"essentials\":", json( List( EssentialSubgroups( F ), E -> [ Size( E ), StructureDescription( E ), Size( AutF( F, E ) ), Size( E ) / Size( Center( E ) ) ] ) ),
+    ",\"factors\":", json( factors ), "}" );
+end;
+
+FusionSystemsOnGroup := function( group, file )
+  local id, S, L, new, known, F, hit, l, d, out, i;
+  id := List( SplitString( group, "." ), Int ); S := SmallFusionGroup( group );
+  FS_Diagnostics.incomplete := false;
+  L := AllFusionSystems( S, rec( OpTriv := false, pPerfect := false ) );
+  Print( "SEARCH ", group, ": ", Length( L ), " fusion systems, ", Number( L, F -> Length( EssentialSubgroups( F ) ) = 0 ), " without essential subgroups, incomplete ", FS_Diagnostics.incomplete, "\n" );
+  L := Filtered( L, F -> Length( EssentialSubgroups( F ) ) > 0 );
+  known := [];
+  for l in FSL_OrderLines( id[1] ) do
+    d := FSL_Parse( l );
+    if IsBound( d.factors ) or d.group <> group then continue; fi;
+    Add( known, [ d.id, AsFusionSystem( SmallFusionSystem( d.id ) ) ] );
+  od;
+  new := []; hit := [];
+  for F in L do
+    l := Filtered( known, k -> FSL_Orders( k[2] ) = FSL_Orders( F ) and IsIsomorphicFusionSystems( F, k[2] ) );
+    if l = [] then Add( new, F ); else Append( hit, List( l, k -> k[1] ) ); fi;
+  od;
+  SortBy( new, F -> [ Length( EssentialSubgroups( F ) ), FSL_Orders( F ) ] );
+  out := OutputTextFile( file, false ); SetPrintFormattingStatus( out, false );
+  for i in [ 1 .. Length( new ) ] do
+    l := FSL_Line( new[i], Concatenation( group, ".new", String( i ) ), group );
+    PrintTo( out, ReplacedString( l, ",\"group\":", ",\"found_by\":\"complete.g\",\"group\":" ), "\n" );
+  od;
+  CloseStream( out );
+  Print( "COMPARE ", group, ": with essential subgroups ", Length( L ), ", in the library ", hit, ", new ", Length( new ), "\n" );
+end;
+
+# The number of saturated fusion systems on S without essential subgroups, up to isomorphism. Each is the fusion system of
+# S:K with K a p'-subgroup of Aut(S), and only the class of K in Out(S) matters. The automorphisms that act trivially on
+# V = S/Phi(S) are a normal p-subgroup of Aut(S) that contains Inn(S), so by the theorem of Schur and Zassenhaus these are
+# the classes of p'-subgroups in the image H of Aut(S) in GL(V). They are found from the trivial group by extensions of prime
+# index. That gives all the solvable ones, which are all of them here: for p = 2 by the theorem of Feit and Thompson, and
+# for the other orders p^n in the catalogue's table because no nonabelian simple group has an order that divides the p'-part of |GL(V)|.
+CountWithoutEssentials := function( S )
+  local p, g, V, d, H, G, points, key, layer, next, count, K, N, q, c, x, L, k, same, y;
+  p := PrimePGroup( S ); V := NaturalHomomorphismByNormalSubgroup( S, FrattiniSubgroup( S ) );
+  g := Pcgs( Image( V ) ); d := Length( g );
+  if IsElementaryAbelian( S ) then G := GL( d, p );
+  else
+    G := Group( List( GeneratorsOfGroup( AutomorphismGroup( S ) ), a -> List( g, x -> ExponentsOfPcElement( g, Image( V, Image( a, PreImagesRepresentative( V, x ) ) ) ) * Z( p )^0 ) ), IdentityMat( d, GF( p ) ) );
+  fi;
+  if d = 1 then return Length( DivisorsInt( Size( G ) / p ^ Length( Filtered( Factors( Size( G ) ), x -> x = p ) ) ) ); fi;
+  points := Filtered( AsList( GF( p ) ^ d ), v -> not IsZero( v ) );
+  H := ActionHomomorphism( G, points, OnRight, "surjective" );
+  y := List( ConjugacyClasses( G ), c -> Image( H, Representative( c ) ) );
+  H := Image( H );
+  key := K -> [ Size( K ), SortedList( OrbitLengths( K, [ 1 .. Length( points ) ] ) ), Collected( List( ConjugacyClasses( K ), c -> [ Order( Representative( c ) ), Size( c ), NrMovedPoints( Representative( c ) ) ] ) ) ];
+  layer := [ TrivialSubgroup( H ) ]; count := 0;
+  # layer has the classes whose order is a product of k primes
+  while layer <> [] do
+    count := count + Length( layer ); next := rec();
+    for K in layer do
+      if IsTrivial( K ) then x := y;
+      else
+        N := Normalizer( H, K ); q := NaturalHomomorphismByNormalSubgroup( N, K );
+        x := List( ConjugacyClasses( Image( q ) ), c -> PreImagesRepresentative( q, Representative( c ) ) );
+      fi;
+      for c in x do
+        # the order of c modulo K has to be a prime other than p
+        k := First( DivisorsInt( Order( c ) ), n -> c ^ n in K );
+        if k = p or not IsPrimeInt( k ) then continue; fi;
+        L := ClosureGroup( K, c ); k := key( L ); same := String( k[1] );
+        if not IsBound( next.( same ) ) then next.( same ) := []; fi;
+        if not ForAny( next.( same ), M -> M[1] = k and IsConjugate( H, M[2], L ) ) then Add( next.( same ), [ k, L ] ); fi;
+      od;
+    od;
+    layer := List( Concatenation( List( RecNames( next ), n -> next.( n ) ) ), M -> M[2] );
+  od;
+  return count;
+end;

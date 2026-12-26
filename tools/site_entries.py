@@ -279,8 +279,10 @@ def entry(r, by_id, papers, related):
         if len(same_group) > LIST_LIMIT:
             body += f'\n<p><a href="../browse.html?q=SmallGroup({small[0]},{small[1]})">All {len(same_group) + 1}{reduced} fusion systems on this group</a></p>'
     body += system_list("Added later on this group", related.added, paper_list)
+    body += system_list("Not almost reduced, added later on this group", related.small, paper_list)
     body += system_list("Products with this factor", related.products)
     body += system_list("Products with this factor, calculated with FusionConstructions", related.computed_products)
+    body += system_list("Products with this factor, added later", related.small_products, paper_list)
     body += system_list("Built from this fusion system, added later", related.built_on, paper_list)
 
     before, after = related.neighbours
@@ -394,6 +396,41 @@ def named_entry(r, papers, others, in_library):
     body += system_list("Others added later on this group", others, paper_list)
     return page(f"{r['id']}: fusion system of {r['fusion_group']}", body, root="../",
                 description=f"Fusion system {r['id']} on {g['name']}, order {p}^{r['n']}, not in the original database.")
+
+
+def small_entry(r, papers, others, in_library, products):
+    """The page of a system that is not almost reduced, and was added to complete the list for a small order."""
+    g, p, i, classes = r["group"], r["p"], r["id"], len(r["essentials"])
+    s = f"{group(g['name'])}, SmallGroup({r['order']}, {g['small_group_id'][1]})"
+    if r["constrained"]:
+        realised = "Yes, because it is constrained. No particular group is recorded."
+    else:
+        realised = (f"{by_theorem_answer(r)}Its <a href=\"../methods.html#small\">reduction</a> is {link(r['reduction'])}, the fusion system of a finite simple group. "
+                    f"A calculation made for this catalogue found the isomorphism, and {cite(papers, 'BMOR21, Corollary D', '../')} does the rest.")
+    facts = [
+        (math("<i>S</i>"), s),
+        (math("|Z(<i>S</i>)|, |<i>S</i>′|"), math(f"{power(p, g['centre_order'])}, {power(p, g['derived_order'])}")),
+        (math(f"|{AUT_S}|"), f"{r['out_S']['aut_order']:,}"),
+        out_s_order(r),
+        (math(f"|{CORE}|"), math(power(p, r["core_order"]))),
+        (math(f"|{FOCAL}|"), math(power(p, r["focal_order"])) + (" (all of <i>S</i>)" if r["focal_order"] == r["order"] else "")),
+        ("Almost reduced", "No"),
+        ("Constrained", "Yes" if r["constrained"] else "No"),
+        ("Direct factors", factors_text({"factors": None, **r}) if r["computed_factors"] else f"Indecomposable, <b>{CALCULATED}</b>."),
+        ("From a finite group", realised),
+    ]
+    body = f"""
+<h1>{i}</h1>
+<p class="lead">Fusion system on {group(g["name"])}, a group of order {math(f"{p}<sup>{r['n']}</sup>")}, with {plural(classes, "class", "classes")} of essential subgroups.</p>
+<p class="warning"><b>Added later. Not in the original database.</b> The original search skipped this group. It was found for this catalogue with Parker and Semeraro’s GAP package. <a href="../small-orders.html">About these entries</a>.</p>
+{facts_list(facts)}"""
+    body += essentials_table(r, added_columns(p, "not recorded"))
+    if in_library:
+        body += f"\n<h2>Fusion systems on this group in the original database</h2>\n{id_list(in_library)}"
+    body += system_list("Others added later on this group", others, paper_list)
+    body += system_list("Products with this factor, added later", products, paper_list)
+    return page(f"{i}: fusion system on {g['name']}", body, root="../",
+                description=f"Fusion system {i} on {g['name']}, order {p}^{r['n']}, not in the original database.")
 
 
 def removed_entry(i, copy):

@@ -2,7 +2,7 @@
 //   names  [plain text, html] for every group name in use
 //   rows   [order, index, p, n, S, small group id, essentials, |Out_F(S)|, |O_p(F)|, |foc(F)|,
 //           almost reduced, realisation, G, factors (0 none, 1 recorded, 2 computed here), record status (0 ok, 1 damaged, 2 suspect)]
-//           and for a system added later also [page, plain label, html label, paper, products or search]
+//           and for a system added later also [page, plain label, html label, paper, products, groups, search or small]
 // where S, essentials and G are positions in names (G is -1 if no group is recorded).
 (() => {
   const PAGE = 100;
