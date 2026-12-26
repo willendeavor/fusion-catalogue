@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: If you use the catalogue, please cite this version of it, and give the IDs of the systems.
+type: dataset
+title: "Small Fusion Systems: a catalogue of saturated fusion systems on small p-groups"
+version: "1.0"
+authors:
+  - family-names: Halford
+    given-names: Wilbur
+    alias: willendeavor
+license: MIT
+repository-code: https://github.com/willendeavor/fusion-catalogue
+references:
+  - type: article
+    title: Algorithms for fusion systems with applications to p-groups of small order
+    authors:
+      - family-names: Parker
+        given-names: Chris
+      - family-names: Semeraro
+        given-names: Jason
+    year: 2021
+    url: https://arxiv.org/abs/2003.01600

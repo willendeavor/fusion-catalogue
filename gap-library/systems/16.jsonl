@@ -1,0 +1,9 @@
+{"id":"16.1","group":"16.7","aut_S":{"order":8,"automorphisms":[]},"essentials":[{"basis":[[0,1,0,0],[0,0,0,1]],"order":6,"automorphisms":[[[0,0,0,1],[0,1,0,1]]]},{"basis":[[1,0,0,0],[0,0,0,1]],"order":6,"automorphisms":[[[1,0,0,1],[1,0,0,0]]]}]}
+{"id":"16.2","group":"16.7","aut_S":{"order":8,"automorphisms":[]},"essentials":[{"basis":[[0,1,0,0],[0,0,0,1]],"order":6,"automorphisms":[[[0,0,0,1],[0,1,0,1]]]}]}
+{"id":"16.3","group":"16.8","aut_S":{"order":8,"automorphisms":[]},"essentials":[{"basis":[[1,0,0,0],[0,0,1,0],[0,0,0,1]],"order":24,"automorphisms":[[[1,0,1,1],[1,0,0,1],[0,0,0,1]]]},{"basis":[[0,1,0,0],[0,0,0,1]],"order":6,"automorphisms":[[[0,0,0,1],[0,1,0,1]]]}]}
+{"id":"16.4","group":"16.8","aut_S":{"order":8,"automorphisms":[]},"essentials":[{"basis":[[0,1,0,0],[0,0,0,1]],"order":6,"automorphisms":[[[0,0,0,1],[0,1,0,1]]]}]}
+{"id":"16.5","group":"16.8","aut_S":{"order":8,"automorphisms":[]},"essentials":[{"basis":[[1,0,0,0],[0,0,1,0],[0,0,0,1]],"order":24,"automorphisms":[[[0,0,1,0],[1,0,1,1],[0,0,0,1]]]}]}
+{"id":"16.6","group":"16.9","aut_S":{"order":8,"automorphisms":[]},"essentials":[{"basis":[[1,0,0,0],[0,0,1,0],[0,0,0,1]],"order":24,"automorphisms":[[[1,0,1,1],[1,0,0,1],[0,0,0,1]]]},{"basis":[[0,1,0,0],[0,0,1,0],[0,0,0,1]],"order":24,"automorphisms":[[[0,0,1,0],[0,1,1,1],[0,0,0,1]]]}]}
+{"id":"16.7","group":"16.9","aut_S":{"order":8,"automorphisms":[]},"essentials":[{"basis":[[0,1,0,0],[0,0,1,0],[0,0,0,1]],"order":24,"automorphisms":[[[0,0,1,0],[0,1,1,1],[0,0,0,1]]]}]}
+{"id":"16.8","group":"16.14","aut_S":{"order":15,"automorphisms":[[[1,1,1,0],[1,1,1,1],[0,1,0,1],[0,0,1,0]]]},"essentials":[]}
+{"id":"16.9","group":"16.11","aut_S":{"order":4,"automorphisms":[]},"essentials":[{"basis":[[0,1,0,0],[0,0,1,0],[0,0,0,1]],"order":6,"automorphisms":[[[0,1,0,1],[0,0,1,0],[0,1,1,0]]]},{"basis":[[1,0,0,0],[0,0,1,0],[0,0,0,1]],"order":6,"automorphisms":[[[0,0,0,1],[1,0,1,0],[1,0,0,1]]]}]}

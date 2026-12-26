@@ -1,0 +1,326 @@
+# Builds the catalogue: what is known about each fusion system in the library, with its sources.
+#
+#   python tools/build_catalogue.py            (run from the repo root)
+#
+# Reads  source/magma_library.json          what was extracted from the records of the MAGMA library, which does not change
+#        gap-library/found.jsonl            the systems that were found later
+#        the papers, in references.py and literature.py
+#        tools/splittings.txt              the systems that were found here to be direct products
+# Writes catalogue/fusion_systems.json      one object per fusion system, plus totals and coverage
+#        catalogue/fusion_systems.sqlite    the same data as tables
+# Systems that are in the literature but not in the MAGMA library are kept apart, as paper_systems, and those that were
+# built from direct products as product_systems. Standard library only.
+
+import collections
+import json
+import re
+import sqlite3
+from pathlib import Path
+
+import paper_systems
+import product_systems
+import literature
+import references
+import splittings
+
+VERSION = "1.0"       # also in CITATION.cff. Change it when a system or a status changes
+SOURCE = Path("source/magma_library.json")
+OUT = Path("catalogue")
+
+# Number of groups of order p^n, to put the searched groups in context
+GROUP_COUNTS = {
+    (2, 3): 5, (2, 4): 14, (2, 5): 51, (2, 6): 267, (2, 7): 2328, (2, 8): 56092,
+    (3, 3): 5, (3, 4): 15, (3, 5): 67, (3, 6): 504, (3, 7): 9310,
+    (5, 3): 5, (5, 4): 15, (5, 5): 77, (5, 6): 684, (5, 7): 34297,
+    (7, 3): 5, (7, 4): 15, (7, 5): 83, (7, 6): 860,
+}
+
+
+################################ The catalogue ################################
+
+FINITE = {"named", "constrained", "product", "realised"}      # the statuses that say there is a finite group
+
+
+def realisation_status(record, factor_statuses, computed_statuses=(), smaller_status=None):
+    """What is known about F being the fusion system of a finite group.
+
+    named         a group G with F = F_S(G) is recorded in MAGMA, or named in a paper
+    exotic        a paper says that there is no such group, or a direct factor has none
+    constrained   C_S(O_p(F)) <= O_p(F), so F has a model by the model theorem
+    product       every direct factor comes from a finite group, so the product of their groups works
+    realised      a paper says that there is a group, without naming it
+    exotic_by_splitting, realised_by_splitting
+                  the same as exotic and product, except that a splitting into direct factors was computed here. No paper
+                  states that splitting, so these are never counted with the others either.
+    probably_exotic, probably_realised
+                  conjectural: inferred from a smaller system that was computed here from the stored automorphisms, or
+                  from a factor with such a status. No paper states it, so it is never counted with the others.
+    unknown       none of these apply. This does not mean that F is exotic.
+
+    smaller_status is the status of that smaller system, O^p(F) or O^p(C_F(Q)/Z(Q)) with Q = O_p(F). By Lemmas 1.6 and
+    1.15 and Theorems A and C of BMOR21, with Proposition 2.18 of AOV12, F is exotic exactly when it is. The theorems
+    are proved. What is not is that the stored record and the computation are right.
+
+    factor_statuses holds the status of each direct factor, and is empty if none are recorded. computed_statuses is the
+    same for the factors that were computed here, without those that have no essential subgroups: S is normal in such
+    a system, so it always has a model. One exotic factor F1
+    of F1 x F2 is enough: S2 is fully centralised, so if G realises F1 x F2 then C_G(S2) realises F1 x Z, where
+    Z is the fusion system of Z(S2) on itself, and C_G(S2) / Z(S2) realises F1.
+    """
+    if record["fusion_group"]:
+        return "named"
+    if record["exotic_source"] or "exotic" in factor_statuses:
+        return "exotic"
+    if record["constrained"]:
+        return "constrained"
+    if factor_statuses and set(factor_statuses) <= FINITE:
+        return "product"
+    if record["realised_source"]:
+        return "realised"
+    if "exotic" in computed_statuses or "exotic_by_splitting" in factor_statuses:
+        return "exotic_by_splitting"
+    if (computed_statuses and set(computed_statuses) <= FINITE) or (factor_statuses and set(factor_statuses) <= FINITE | {"realised_by_splitting"}):
+        return "realised_by_splitting"
+    if "probably_exotic" in factor_statuses or smaller_status in ("exotic", "probably_exotic"):
+        return "probably_exotic"
+    if factor_statuses and "unknown" not in factor_statuses:
+        return "probably_realised"
+    if smaller_status not in (None, "unknown"):
+        return "probably_realised"
+    return "unknown"
+
+
+# From Parker and Semeraro, "Algorithms for fusion systems with applications to p-groups of small
+# order", arXiv:2003.01600v4. Order of S: number of almost reduced systems (Theorems 5.1, 5.2, 5.5, 5.7).
+PAPER_COUNTS = {3**4: 15, 3**5: 16, 3**6: 70, 3**7: 88, 5**4: 30, 5**5: 58, 5**6: 102, 7**4: 8, 7**5: 11}
+
+
+def add_statuses(records):
+    by_id = {r["id"]: r for r in records}
+    # Factors always have smaller order, so they are done first
+    for r in sorted(records, key=lambda r: r["order"]):
+        smaller = by_id.get(r["hyperfocal_system"] or r["reduces_to"])
+        r["realisation"] = realisation_status(
+            r, [by_id[f]["realisation"] for f in r["factors"] or []],
+            [by_id[f["system"]]["realisation"] for f in r["computed_factors"] or [] if f["system"]], smaller and smaller["realisation"])
+        if r["constrained"] and "exotic" in r["realisation"]:
+            raise ValueError(f"{r['id']} is constrained, so it cannot be exotic")
+
+
+def add_consistency(records, not_ok):
+    """Mark the records that contradict themselves.
+
+    damaged     the stored automorphisms cannot all belong to one fusion system
+    suspect     probably damaged, but there were too many numberings to rule out every one
+    restored    the MAGMA record is damaged, but a search has found the system again: the GAP library has that copy
+    ok          no contradiction was found
+    """
+    labels = {"damaged": "damaged", "undecided": "suspect"}
+    again = paper_systems.found_systems()
+    for r in records:
+        r["status"] = labels.get(not_ok.get(r["id"]), "ok")
+        if r["status"] != "ok" and r["id"] in again:
+            same = sorted((r["p"] ** len(e["basis"]), e["order"]) for e in again[r["id"]]["essentials"])
+            if again[r["id"]]["aut_S"]["order"] != r["out_S"]["aut_order"] or same != sorted((e["order"], e["aut_order"]) for e in r["essentials"]):
+                raise ValueError(f"{r['id']} is not the system in found.jsonl")
+            r["status"] = "restored"
+
+
+# Two records of one system. In 625.44 and 625.49, S = 5^4 is the only subgroup with an automiser and Aut_F(S) is
+# cyclic of order 312. That is divisible by 13, and 5 has order 4 modulo 13, so Aut_F(S) is irreducible and lies in a
+# Singer cycle of GL_4(5). Those are all conjugate, and each has one subgroup of order 312.
+DUPLICATES = {"625.49": "625.44"}
+
+
+def add_duplicates(records):
+    by_id = {r["id"]: r for r in records}
+    alike = lambda r: [r[k] for k in ("order", "group", "essentials", "out_S", "core_order", "focal_order")]
+    for r in records:
+        r["duplicate_of"] = DUPLICATES.get(r["id"])
+        if r["duplicate_of"] and alike(r) != alike(by_id[r["duplicate_of"]]):
+            raise ValueError(f"{r['id']} is not a duplicate of {r['duplicate_of']}")
+
+
+def coverage(records, extra, built, searched):
+    """Per order: how many systems are known and how many groups S were searched for them."""
+    rows = []
+    for p, n in sorted({(r["p"], r["n"]) for r in records}):
+        here = [r for r in records if (r["p"], r["n"]) == (p, n)]
+        rows.append({
+            "p": p, "n": n, "order": p ** n, "total": len(here),
+            "almost_reduced": sum(r["almost_reduced"] for r in here),
+            "with_group": sum(r["fusion_group"] is not None for r in here),
+            "exotic": sum(r["realisation"] == "exotic" for r in here),
+            "probably_exotic": sum(r["realisation"] == "probably_exotic" for r in here),
+            "exotic_by_splitting": sum(r["realisation"] == "exotic_by_splitting" for r in here),
+            "decomposable": sum(r["factors"] is not None for r in here),
+            "decomposable_computed": sum(r["computed_factors"] is not None for r in here),
+            "groups_searched": searched.get(str(p ** n), 0),
+            "groups_of_order": GROUP_COUNTS.get((p, n)),
+            "paper_almost_reduced": PAPER_COUNTS.get(p ** n),
+            "from_paper": sum(r["order"] == p ** n for r in extra),
+            "from_products": sum(r["order"] == p ** n for r in built),
+        })
+    return rows
+
+
+# SQLite keeps this text as it is written here, so a change of indentation changes the file
+SCHEMA = """
+        CREATE TABLE fusion_system (
+            id TEXT PRIMARY KEY, p INT, n INT, "order" INT, "index" INT,
+            group_name TEXT, small_group_id INT, small_group_source TEXT, centre_order INT, derived_order INT,
+            out_s_order INT, aut_s_order INT, aut_s_name TEXT, essential_classes INT,
+            core_order INT, focal_order INT, core_trivial INT, p_perfect INT, almost_reduced INT,
+            flags_source TEXT, constrained INT, indecomposable INT, fusion_group TEXT, fusion_group_source TEXT,
+            other_group TEXT, realisation TEXT, realised_source TEXT, exotic_source TEXT,
+            hyperfocal_system TEXT REFERENCES fusion_system(id), reduces_to TEXT REFERENCES fusion_system(id), status TEXT, repaired INT, issues TEXT,
+            duplicate_of TEXT REFERENCES fusion_system(id));
+        CREATE TABLE release (version TEXT);
+        CREATE TABLE removed (id TEXT PRIMARY KEY, copy_of TEXT REFERENCES fusion_system(id));
+        CREATE TABLE essential (
+            system_id TEXT REFERENCES fusion_system(id), position INT, "order" INT, name TEXT,
+            aut_order INT, aut_name TEXT, out_order INT, PRIMARY KEY (system_id, position));
+        CREATE TABLE factor (
+            system_id TEXT REFERENCES fusion_system(id), position INT,
+            factor_id TEXT REFERENCES fusion_system(id), PRIMARY KEY (system_id, position));
+        CREATE TABLE computed_factor (  -- found for this catalogue, not in MAGMA or a paper: see tools/splittings.py
+            system_id TEXT REFERENCES fusion_system(id), position INT, factor_id TEXT REFERENCES fusion_system(id),
+            -- if factor_id is null, S and Out_F(S) of a factor with no essential subgroups
+            group_name TEXT, "order" INT, small_group_id INT, out_name TEXT, out_order INT, PRIMARY KEY (system_id, position));
+        CREATE TABLE coverage (
+            p INT, n INT, "order" INT PRIMARY KEY, total INT, almost_reduced INT, with_group INT, exotic INT, probably_exotic INT,
+            exotic_by_splitting INT, decomposable INT, decomposable_computed INT, groups_searched INT, groups_of_order INT, paper_almost_reduced INT, from_paper INT, from_products INT);
+        CREATE TABLE paper_system (     -- not in the original database: see tools/paper_systems.py
+            id TEXT PRIMARY KEY, label TEXT, p INT, n INT, "order" INT, group_name TEXT, small_group_id INT,
+            centre_order INT, derived_order INT, out_s_order INT, out_s_name TEXT, aut_s_order INT, almost_reduced INT, listed INT,
+            fusion_group TEXT, built_from TEXT REFERENCES fusion_system(id), extension TEXT, realisation TEXT);
+        CREATE TABLE paper_essential (
+            system_id TEXT REFERENCES paper_system(id), position INT, "order" INT, name TEXT,
+            aut_order INT, out_order INT, out_name TEXT, out_index INT, PRIMARY KEY (system_id, position));
+        CREATE TABLE paper_reference (system_id TEXT REFERENCES paper_system(id), paper TEXT REFERENCES paper(key), place TEXT, about TEXT);
+        CREATE TABLE product_system (   -- not in the original database or the paper: see tools/product_systems.py
+            id TEXT PRIMARY KEY, p INT, n INT, "order" INT, group_name TEXT, small_group_id INT, centre_order INT, derived_order INT,
+            out_s_order INT, aut_s_order INT, almost_reduced INT, inside_1 TEXT REFERENCES fusion_system(id),
+            inside_2 TEXT REFERENCES fusion_system(id), index_in_product INT, swaps_factors INT, fusion_group TEXT, realisation TEXT);
+        CREATE TABLE product_essential (
+            system_id TEXT REFERENCES product_system(id), position INT, "order" INT, name TEXT, aut_order INT, out_order INT,
+            PRIMARY KEY (system_id, position));
+        CREATE TABLE paper (key TEXT PRIMARY KEY, authors TEXT, title TEXT, published TEXT, doi_or_url TEXT, arxiv TEXT);
+        CREATE TABLE reference (
+            system_id TEXT REFERENCES fusion_system(id), paper TEXT REFERENCES paper(key),
+            place TEXT, about TEXT, name TEXT, claim TEXT, evidence TEXT);
+        CREATE INDEX by_order ON fusion_system(p, n, "index");
+        CREATE INDEX by_group ON fusion_system("order", small_group_id);
+"""
+
+
+def insert_records(db, records):
+    """The systems of the original database."""
+    for r in records:
+        g, o = r["group"], r["out_S"]
+        db.execute(f"INSERT INTO fusion_system VALUES ({','.join('?' * 34)})", (
+            r["id"], r["p"], r["n"], r["order"], r["index"], g["name"],
+            g["small_group_id"] and g["small_group_id"][1], r["small_group_source"], g["centre_order"], g["derived_order"],
+            o["order"], o["aut_order"], o["aut_name"], len(r["essentials"]), r["core_order"], r["focal_order"],
+            r["core_trivial"], r["p_perfect"], r["almost_reduced"], r["flags_source"], r["constrained"],
+            r["indecomposable"], r["fusion_group"], r["fusion_group_source"], r["other_group"],
+            r["realisation"], r["realised_source"], r["exotic_source"], r["hyperfocal_system"], r["reduces_to"], r["status"], r["repaired"], "; ".join(r["issues"]) or None, r["duplicate_of"]))
+        db.executemany("INSERT INTO essential VALUES (?,?,?,?,?,?,?)", [
+            (r["id"], i, e["order"], e["name"], e["aut_order"], e["aut_name"], e["out_order"])
+            for i, e in enumerate(r["essentials"], 1)])
+        db.executemany("INSERT INTO factor VALUES (?,?,?)", [
+            (r["id"], i, f) for i, f in enumerate(r["factors"] or [], 1)])
+        db.executemany("INSERT INTO computed_factor VALUES (?,?,?,?,?,?,?,?)", [
+            (r["id"], i, f["system"], *((None,) * 5 if f["system"] else (f["group"], *f["small_group_id"], f["out"], f["out_order"])))
+            for i, f in enumerate(r["computed_factors"] or [], 1)])
+        db.executemany("INSERT INTO reference VALUES (?,?,?,?,?,?,?)", [
+            (r["id"], x["paper"], x["place"], x["about"], x.get("name"), x.get("claim"), x.get("evidence")) for x in r["references"]])
+
+
+def insert_added(db, extra, built):
+    """The systems that were added later. Each kind has its own tables."""
+    for r in extra:
+        g, o = r["group"], r["out_S"]
+        db.execute(f"INSERT INTO paper_system VALUES ({','.join('?' * 18)})", (
+            r["id"], r["label"], r["p"], r["n"], r["order"], g["name"], g["small_group_id"][1], g["centre_order"],
+            g["derived_order"], o["order"], o["name"], o["aut_order"], r["almost_reduced"], r["listed"], r["fusion_group"], r["built_from"],
+            r["extension"], r["realisation"]))
+        db.executemany("INSERT INTO paper_essential VALUES (?,?,?,?,?,?,?,?)", [
+            (r["id"], i, e["order"], e["name"], e["aut_order"], e["out_order"], e["out_name"], e["out_index"])
+            for i, e in enumerate(r["essentials"], 1)])
+        db.executemany("INSERT INTO paper_reference VALUES (?,?,?,?)", [
+            (r["id"], x["paper"], x["place"], x["about"]) for x in r["references"]])
+    for r in built:
+        g, o = r["group"], r["out_S"]
+        db.execute(f"INSERT INTO product_system VALUES ({','.join('?' * 17)})", (
+            r["id"], r["p"], r["n"], r["order"], g["name"], g["small_group_id"] and g["small_group_id"][1], g["centre_order"], g["derived_order"],
+            o["order"], o["aut_order"], r["almost_reduced"], *r["inside"], r["index_in_product"], r["swaps_factors"], r["fusion_group"], r["realisation"]))
+        db.executemany("INSERT INTO product_essential VALUES (?,?,?,?,?,?)", [
+            (r["id"], i, e["order"], e["name"], e["aut_order"], e["out_order"]) for i, e in enumerate(r["essentials"], 1)])
+
+
+def write_sqlite(path, records, orders, removed, extra, built):
+    path.unlink(missing_ok=True)
+    db = sqlite3.connect(path)
+    db.executescript(SCHEMA)
+    insert_records(db, records)
+    insert_added(db, extra, built)
+    db.executemany("INSERT INTO paper VALUES (?,?,?,?,?,?)", [(k, *v) for k, v in references.PAPERS.items()])
+    db.executemany(f"INSERT INTO coverage VALUES ({','.join('?' * 16)})", [tuple(o.values()) for o in orders])
+    db.execute("INSERT INTO release VALUES (?)", (VERSION,))
+    db.executemany("INSERT INTO removed VALUES (?,?)", removed.items())
+    db.commit()
+    db.close()
+
+
+def write_names(systems):
+    """gap-library/names.json: the finite group of each system that has one, for FusionSystemName. 2A(n,q) is written as PSU(n+1,q)."""
+    withheld = json.loads(Path("gap-library/withheld.json").read_text(encoding="utf-8"))
+    names = {s["id"]: re.sub(r"2A\((\d+),(\d+)\)", lambda m: f"PSU({int(m[1]) + 1},{m[2]})", s["fusion_group"]) for s in systems
+             if s.get("fusion_group") and s["id"] not in withheld}
+    with open(Path("gap-library/names.json"), "w", encoding="utf-8", newline="\n") as f:
+        f.write("{" + ",\n".join(f"{json.dumps(k)}:{json.dumps(v)}" for k, v in names.items()) + "}\n")
+
+
+def main():
+    source = json.loads(SOURCE.read_text(encoding="utf-8"))
+    records, repaired, removed = source["records"], source["repaired"], source["removed"]
+    references.add_references(records)
+    splittings.add_splittings(records)
+    add_statuses(records)
+    literature.add_consequences(records)
+    add_consistency(records, source["not_ok"])
+    add_duplicates(records)
+    for r in records:
+        r["repaired"] = r["id"] in repaired
+    extra = paper_systems.paper_systems(records)
+    built = product_systems.product_systems(records)
+    described = {r["id"] for r in records if r["status"] == "restored"} | {r["id"] for r in extra + built}
+    if described != set(paper_systems.found_systems()):
+        raise ValueError("found.jsonl does not have the systems that are described here")
+    orders = coverage(records, extra, built, source["groups_searched"])
+
+    papers = {k: dict(zip(("authors", "title", "published", "doi_or_url", "arxiv"), v)) for k, v in references.PAPERS.items()}
+
+    OUT.mkdir(exist_ok=True)
+    with open(OUT / "fusion_systems.json", "w", encoding="utf-8", newline="\n") as f:
+        f.write('{"version": ' + json.dumps(VERSION) + ',\n"removed": ' + json.dumps(removed) + ',\n"papers": ' + json.dumps(papers, ensure_ascii=False) + ',\n"coverage": [\n' + ",\n".join(map(json.dumps, orders)))
+        f.write('\n],\n"paper_systems": [\n' + ",\n".join(map(json.dumps, extra)))
+        f.write('\n],\n"product_systems": [\n' + ",\n".join(map(json.dumps, built)))
+        f.write('\n],\n"fusion_systems": [\n' + ",\n".join(map(json.dumps, records)) + "\n]}\n")
+    write_sqlite(OUT / "fusion_systems.sqlite", records, orders, removed, extra, built)
+
+    write_names(records + extra + built)
+
+    print(f"{len(records)} fusion systems, {sum(r['almost_reduced'] for r in records)} almost reduced")
+    print(f"{len(extra)} more from the paper and {len(built)} built from products {product_systems.summary(built)}, kept apart")
+    print(f"flags recomputed for {sum(r['flags_source'] == 'recomputed' for r in records)} records")
+    print(f"{len(repaired)} repaired, {len(removed)} removed")
+    print(f"finite groups: {dict(collections.Counter(r['realisation'] for r in records))}")
+    print(f"status: {dict(collections.Counter(r['status'] for r in records))}")
+    for issue, count in collections.Counter(i for r in records for i in r["issues"]).most_common():
+        print(f"  {count} x {issue}: {[r['id'] for r in records if issue in r['issues']][:8]}")
+
+
+if __name__ == "__main__":
+    main()

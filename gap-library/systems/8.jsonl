@@ -1,0 +1,5 @@
+{"id":"8.1","group":"8.3","aut_S":{"order":4,"automorphisms":[]},"essentials":[{"basis":[[0,1,0],[0,0,1]],"order":6,"automorphisms":[[[0,1,1],[0,1,0]]]},{"basis":[[1,0,0],[0,0,1]],"order":6,"automorphisms":[[[0,0,1],[1,0,1]]]}]}
+{"id":"8.2","group":"8.3","aut_S":{"order":4,"automorphisms":[]},"essentials":[{"basis":[[1,0,0],[0,0,1]],"order":6,"automorphisms":[[[0,0,1],[1,0,1]]]}]}
+{"id":"8.3","group":"8.5","aut_S":{"order":7,"automorphisms":[[[1,1,0],[1,0,1],[0,1,0]]]},"essentials":[]}
+{"id":"8.4","group":"8.5","aut_S":{"order":21,"automorphisms":[[[1,0,0],[0,0,1],[1,1,1]],[[0,0,1],[1,0,1],[1,1,0]]]},"essentials":[]}
+{"id":"8.5","group":"8.4","aut_S":{"order":4,"automorphisms":[]},"essentials":[]}

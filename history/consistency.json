@@ -1,0 +1,12 @@
+{
+ "checked": 5937,
+ "not_ok": {
+  "729.382": "renumbered",
+  "1024.15": "undecided",
+  "1024.16": "undecided",
+  "2187.853": "damaged",
+  "15625.294": "damaged",
+  "15625.298": "damaged",
+  "15625.301": "damaged"
+ }
+}

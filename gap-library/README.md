@@ -1,0 +1,75 @@
+# The library of small fusion systems, for GAP
+
+The systems of the Magma library, as plain data that GAP 4.11 or later can read. No other package is needed.
+
+    gap> Read( "gap-library/read.g" );
+    gap> F := SmallFusionSystem( 27, 1 );;
+    gap> List( F.essentials, e -> [ Size( e.E ), e.order ] );
+    [ [ 9, 48 ], [ 9, 48 ] ]
+
+The IDs are those of the Magma library, so `SmallFusionSystem( 27, 1 )` is the same system there. Systems that were found later have new IDs, and `found_by`:
+
+- **15625.308 to 15625.349** are not in the Magma library. They are in Parker and Semeraro's paper, and were found again with a GAP version of its algorithms.
+- **6561.1139 to 6561.1205, 78125.122 to 78125.138 and 117649.195 to 117649.246** were built from direct products by `products.g`. They have `inside`, the two factors, and `index`, the index in their product. With `swap`, some automorphisms swap the factors.
+- **15625.294, .298 and .301** are damaged in the Magma library. These are the same systems, found again.
+
+625.49 is the same system as 625.44, and has `duplicate_of`.
+
+## Which system is it?
+
+`IdFusionSystem( F )` looks up a saturated system F in the library. It needs the GAP package FusionSystems of Parker and Semeraro, and F is an object of that package. The README of [FusionProducts](https://github.com/willendeavor/FusionProducts) says how to install it.
+
+    gap> LoadPackage( "FusionSystems" );;
+    gap> IdFusionSystem( GroupFusionSystem( AlternatingGroup( 12 ), 3 ) );
+    "243.21"
+    gap> IdFusionSystem( GroupFusionSystem( DihedralGroup( 8 ), 2 ) );
+    fail
+
+`FusionSystemName( "243.21" )` gives a finite group with that system, here `"A12"`, or `fail` if the catalogue does not name one. Other groups can have the same system: 8.1 is that of PSL(2,7) and also of Alt(6).
+
+- **An ID is certain:** it is only given after an isomorphism with that system was found.
+- **`fail` means that F is not in the library.** It does not mean that F is new, because the library is not a classification. The IDs in `withheld.json` are not found either.
+- **Time:** a few seconds for most systems up to order 3^7, and usually up to two minutes for larger ones. A few took longer, the slowest of those tested nine minutes. It is too slow for the 16 systems of order 5^8 and the five on the group 512.u1: those that were tried gave no answer, some of them after nine minutes.
+- **Tested** on 452 systems of all orders up to 7^6, each moved to a copy of S on other generators. No answer was wrong.
+
+## Files
+
+| File | Contents |
+|---|---|
+| `groups.jsonl` | The groups S, one per line. `729.95` is SmallGroup(729, 95) on its own generators. `512.u1` is a group with no SmallGroup ID |
+| `systems/N.jsonl` | The systems on groups of order N, one per line |
+| `found.jsonl` | The systems that were added or found again later. They are also in `systems/` |
+| `withheld.json` | IDs that are left out, because their Magma records are damaged or suspect |
+| `read.g` | The reader |
+| `identify.g` | `IdFusionSystem`. `read.g` loads it |
+| `names.json` | The groups for `FusionSystemName`. `tools/build_catalogue.py` writes it |
+| `check.g`, `check_id.g` | Tests: every system loads, and random ones are found again on another copy of S |
+| `products.g` | `SystemsInsideProducts( ids1, ids2 )` builds systems from direct products, without a search. Needs the package [FusionProducts](https://github.com/willendeavor/FusionProducts), which does the work |
+
+## Format
+
+Every line is one JSON object. An element of S is the list of its exponents over the generators g_1, ..., g_n.
+
+- **Groups** list the relations that are not trivial: `powers` has `[i, x]` for g_i^p = x, and `commutators` has `[i, j, x]` for [g_i, g_j] = x.
+- **Systems** have the ID of their `group`, `aut_S`, and one of the `essentials` for each F-class. An automorphism is the list of the images of g_1, ..., g_n, or of `basis`. The automorphisms generate Aut_F(E) together with the conjugations by N_S(E), and `order` is |Aut_F(E)|.
+- **Direct products** have the IDs of their two `factors` in place of the automorphisms.
+
+`order` could be worked out from the rest. It is stored so that the reader notices if the data is damaged.
+
+Names of groups, references and whether a system is exotic are not here. They are in `catalogue/`, by the same IDs.
+
+## How it is made
+
+The systems of the Magma library were converted once, by `build_library.py` in [history/](../history/README.md). All systems on isomorphic groups were moved to one copy of the group, by isomorphisms that were checked on every element. Those lines do not change any more.
+
+The systems in `found.jsonl` were added afterwards. Those of order 5^6 are described in `tools/paper_systems.py`, and those from `products.g` in `tools/product_systems.py`. `tools/build_catalogue.py` stops if a system there has no description.
+
+## Systems on p^(1+2) x p^(1+2)
+
+`products.g` gives every saturated system F with O_p(F) = 1 on S = S1 x S2, where p is odd and S1 and S2 are extraspecial of order p^3 and exponent p:
+
+1. O^p'(F) is a direct product F1 x F2 of saturated systems on two factors isomorphic to S1 and S2. This is the Main Theorem of M. van Beek, *Fusion Systems and Simple Groups With Class Two Sylow p-subgroups*, [arXiv:2409.18870](https://arxiv.org/abs/2409.18870), for this group. For p >= 5 it is also Proposition 4.3.9 of W. Halford, *Saturated Fusion Systems over a Direct Product of p-groups*, PhD thesis, University of Birmingham, 2026.
+2. O_p(F) = 1 gives O_p(F1) = O_p(F2) = 1, so F1 and F2 are in the classification of A. Ruiz and A. Viruel, *The classification of p-local finite groups over the extraspecial group of order p^3 and exponent p*, Math. Z. 248 (2004), 45-65.
+3. F is generated by O^p'(F) and Aut_F(S). So it is given by F1, F2 and Out_F(S), which is a p'-group between Out_{F1 x F2}(S) and the stabiliser of F1 x F2 in Out(S).
+
+`products.g` lists these. There are 21 for p = 3, 12 for p = 5 and 142 for p = 7. The systems that were new to the library were tested in GAP. For p = 3 and 5 these are also the numbers in Parker and Semeraro's paper. The number for p = 7 was calculated here and is not published.
