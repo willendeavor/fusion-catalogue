@@ -51,7 +51,7 @@ def overview(records, coverage, extra):
          "browse.html?reduced=1&real=unknown&factors=no",
          "Almost reduced systems with no recorded factors, not known here to be exotic or not"),
         (sum(r["factors"] is not None for r in records), "browse.html?factors=yes", "Direct products of smaller systems"),
-        (sum(r["computed_factors"] is not None for r in records), "browse.html?factors=computed", "More direct products, calculated with FusionProducts"),
+        (sum(r["computed_factors"] is not None for r in records), "browse.html?factors=computed", "More direct products, calculated with FusionConstructions"),
         (sum(not r["essentials"] for r in records), "browse.html?classes=0", "Systems with no essential subgroups"),
         (sum(r["status"] in ("damaged", "suspect") for r in records), "browse.html?status=problem", "Entries with a damaged or suspect record"),
         (len(extra), "browse.html?source=later", "Almost reduced systems added later, not in the original database"),
@@ -96,8 +96,8 @@ def browse(records, extra):
 <label><span><i>p</i></span><select name="p">{options(sorted({r["p"] for r in records}), "Any")}</select></label>
 <label><span><i>n</i></span><select name="n">{options(sorted({r["n"] for r in records}), "Any")}</select></label>
 <label>Essential classes<select name="classes">{options(classes, "Any")}</select></label>
-<label>Finite group<select name="real"><option value="">Any</option><optgroup label="Published, or follows from it"><option value="any">From a finite group</option><option value="named">Named group</option><option value="constrained">Constrained</option><option value="product">Product of realised</option><option value="realised">Realised, not named</option><option value="exotic">Exotic</option></optgroup><optgroup label="Calculated with FusionProducts"><option value="exotic_by_splitting">Exotic, calculated</option><option value="realised_by_splitting">From a finite group, calculated</option></optgroup><optgroup label="Conjectural"><option value="probably_exotic">Probably exotic</option><option value="probably_realised">Probably realised</option></optgroup>{'<option value="unknown">Not known</option>' if any(r["realisation"] == "unknown" for r in records + extra) else ""}</select></label>
-<label>Direct factors<select name="factors"><option value="">Any</option><option value="yes">Recorded</option><option value="computed">Calculated with FusionProducts</option><option value="no">None</option></select></label>
+<label>Finite group<select name="real"><option value="">Any</option><optgroup label="Published, or follows from it"><option value="any">From a finite group</option><option value="named">Named group</option><option value="constrained">Constrained</option><option value="product">Product of realised</option><option value="realised">Realised, not named</option><option value="exotic">Exotic</option></optgroup><optgroup label="Calculated with FusionConstructions"><option value="exotic_by_splitting">Exotic, calculated</option><option value="realised_by_splitting">From a finite group, calculated</option></optgroup><optgroup label="Conjectural"><option value="probably_exotic">Probably exotic</option><option value="probably_realised">Probably realised</option></optgroup>{'<option value="unknown">Not known</option>' if any(r["realisation"] == "unknown" for r in records + extra) else ""}</select></label>
+<label>Direct factors<select name="factors"><option value="">Any</option><option value="yes">Recorded</option><option value="computed">Calculated with FusionConstructions</option><option value="no">None</option></select></label>
 <label>Source<select name="source"><option value="">Any</option><option value="database">Original database</option><option value="later">Added later</option><option value="paper">Added from the paper</option><option value="products">Built from products</option><option value="groups">Built from finite groups</option></select></label>
 <label>Record<select name="status"><option value="">Any</option><option value="ok">No known problem</option><option value="problem">Damaged or suspect</option></select></label>
 <label class="check"><input type="checkbox" name="reduced" value="1">Almost reduced only</label>
@@ -151,7 +151,7 @@ def status_rows(records):
             ("Product", "product", "Every recorded factor comes from a finite group"),
             ("Realised, not named", "realised", "A paper shows that there is a group, but does not name it"),
             ("Exotic", "exotic", "A paper says so, or a recorded factor is exotic")]),
-        ("Calculated with FusionProducts", [
+        ("Calculated with FusionConstructions", [
             ("Exotic", "exotic_by_splitting", "A direct factor is exotic. That it is a direct product was calculated"),
             ("From a finite group", "realised_by_splitting", "Every direct factor comes from one. That it is a direct product was calculated")]),
         ("Conjecture", [
@@ -182,7 +182,7 @@ def about(records, coverage, removed, papers, extra, built, named):
 <dt>Essential subgroups</dt><dd>One representative of each class, with its automiser in {FUSION}. {math("<i>S</i>")} itself is listed separately.</dd>
 <dt>Almost reduced</dt><dd>{math(f"{CORE} = 1")} and {math(f"<i>O</i><sup><i>p</i></sup>({FUSION}) = {FUSION}")}. The second condition is the same as {math(f"{FOCAL} = <i>S</i>")}.</dd>
 <dt>Constrained</dt><dd>{math(CORE)} contains its own centraliser in {math("<i>S</i>")}.</dd>
-<dt>Direct factors</dt><dd>Recorded when the system was built as a direct product. For {len(split):,} others they were <a href="methods.html#splittings">calculated with FusionProducts</a>, and the entry says so. Magma recorded {indecomposable} systems as indecomposable, all of order 3<sup>6</sup>.</dd>
+<dt>Direct factors</dt><dd>Recorded when the system was built as a direct product. For {len(split):,} others they were <a href="methods.html#splittings">calculated with FusionConstructions</a>, and the entry says so. Magma recorded {indecomposable} systems as indecomposable, all of order 3<sup>6</sup>.</dd>
 </dl>
 
 <h2 id="realised">Exotic, or from a finite group?</h2>
@@ -267,9 +267,9 @@ def methods(records, coverage, twins, removed, papers, extra, built, named):
 <p>The only exotic system here with {math("<i>p</i> = 2")} is 1024.2, the smallest Benson–Solomon system Sol(3). That agrees with a preprint by {cite(papers, "BGLvB26")}, who show that it is the only one on any 2-group of order at most 2<sup>10</sup>.</p>
 <p>Systems were matched to the papers by {math("<i>S</i>")} and the orders of the automisers. <a href="references.html">The references</a> list every paper with the systems it describes.</p>
 
-<h2 id="splittings">Direct products calculated with FusionProducts</h2>
-<p>For {len(split):,} entries, the Magma record has no direct factors, but the system is a direct product according to a calculation made for this catalogue in December 2026. It used FusionProducts, a {math("GAP")} package for direct products of fusion systems that was written alongside the catalogue. The package extends Parker and Semeraro’s, and is not public yet. <b>No paper states these splittings, and nobody has reviewed them.</b> The entry gives the factors and says where they come from. A factor with no essential subgroups is written as a group that it is the system of, such as {group("C3:C2")}, where the first part is a Sylow subgroup and the second is isomorphic to {math(OUT_S)}.</p>
-<p>{len(by_split):,} entries have a status that depends on this. {status["exotic_by_splitting"]:,} say “exotic, calculated with FusionProducts”, because a factor is known to be exotic. {status["realised_by_splitting"]:,} say “from a finite group, calculated with FusionProducts”, because every factor comes from one. They are not included in the numbers of exotic or realised systems above or anywhere else on this site. In the downloads they are marked <code>exotic_by_splitting</code> and <code>realised_by_splitting</code>. {inherited} of them are products that Magma did record, with one of these systems as a factor.</p>
+<h2 id="splittings">Direct products calculated with FusionConstructions</h2>
+<p>For {len(split):,} entries, the Magma record has no direct factors, but the system is a direct product according to a calculation made for this catalogue in December 2026. It used FusionConstructions, a {math("GAP")} package for direct products of fusion systems that was written alongside the catalogue. The package extends Parker and Semeraro’s, and is not public yet. <b>No paper states these splittings, and nobody has reviewed them.</b> The entry gives the factors and says where they come from. A factor with no essential subgroups is written as a group that it is the system of, such as {group("C3:C2")}, where the first part is a Sylow subgroup and the second is isomorphic to {math(OUT_S)}.</p>
+<p>{len(by_split):,} entries have a status that depends on this. {status["exotic_by_splitting"]:,} say “exotic, calculated with FusionConstructions”, because a factor is known to be exotic. {status["realised_by_splitting"]:,} say “from a finite group, calculated with FusionConstructions”, because every factor comes from one. They are not included in the numbers of exotic or realised systems above or anywhere else on this site. In the downloads they are marked <code>exotic_by_splitting</code> and <code>realised_by_splitting</code>. {inherited} of them are products that Magma did record, with one of these systems as a factor.</p>
 <p>The calculation looked for two strongly closed subgroups that {math("<i>S</i>")} is the direct product of, and compared the orders of the automisers with those of their images in the two factors. Every factor with essential subgroups was then matched to an entry here by an isomorphism. For all {len(split):,}, the orders that the factors predict for {math(OUT_S)}, {math(CORE)} and the essential subgroups are those stored by Magma. An error in a stored record would still make an entry wrong.</p>
 
 <h2 id="conjectural">Conjectural entries</h2>

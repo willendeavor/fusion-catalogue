@@ -358,7 +358,7 @@ def add_consequences(records):
                 "" if source.startswith("AOV17") else ", except Sol(3)")))
         if (r["realisation"] == "exotic" and not r["exotic_source"]) or r["realisation"] == "exotic_by_splitting":
             found.append(("HL25, Theorem 1", "decides from its components whether a system is exotic, so a product with an exotic factor is exotic" + (
-                "" if r["realisation"] == "exotic" else ". The paper does not discuss this system, and the splitting was calculated with FusionProducts")))
+                "" if r["realisation"] == "exotic" else ". The paper does not discuss this system, and the splitting was calculated with FusionConstructions")))
         if r["hyperfocal_system"] or r["reduces_to"]:
             found.append(("BMOR21, Lemma 1.15 and Theorem A" if r["hyperfocal_system"] else "BMOR21, Lemmas 1.6 and 1.15 and Theorems A and C",
                           "relates this system to one on a smaller group. The paper does not discuss this system, and the smaller one was computed here"))

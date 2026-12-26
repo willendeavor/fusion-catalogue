@@ -1,5 +1,5 @@
 # Systems that are direct products though the MAGMA record does not say so, with their indecomposable factors. Used by splittings.py.
-# Computed in GAP with FusionProducts in December 2026, and checked by splittings.g. No paper states these splittings.
+# Computed in GAP with FusionConstructions in December 2026, and checked by splittings.g. No paper states these splittings.
 # A factor is an entry such as 81.2, or S/Out_F(S) for a system with no essential subgroups: C3/C2 is that of Sym(3).
 32.22: C2/1 16.1
 32.24: C2/1 16.2

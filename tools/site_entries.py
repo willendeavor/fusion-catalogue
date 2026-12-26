@@ -99,7 +99,7 @@ def product_group(r, by_id):
     return [x for part in parts for x in part] if parts and all(parts) else []
 
 
-CALCULATED = 'calculated with <a href="../methods.html#splittings">FusionProducts</a>'
+CALCULATED = 'calculated with <a href="../methods.html#splittings">FusionConstructions</a>'
 
 
 def factor_html(f):
@@ -257,7 +257,7 @@ def entry(r, by_id, papers, related):
             body += f'\n<p><a href="../browse.html?q=SmallGroup({small[0]},{small[1]})">All {len(same_group) + 1}{reduced} systems on this group</a></p>'
     body += system_list("Added later on this group", related.added, paper_list)
     body += system_list("Products with this factor", related.products)
-    body += system_list("Products with this factor, calculated with FusionProducts", related.computed_products)
+    body += system_list("Products with this factor, calculated with FusionConstructions", related.computed_products)
     body += system_list("Built from this system, added later", related.built_on, paper_list)
 
     before, after = related.neighbours

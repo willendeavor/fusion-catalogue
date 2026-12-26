@@ -1,10 +1,10 @@
 # Checks splittings.txt: splits every system in it again, and looks for an isomorphism from each part to the factor named
-# there. Needs the package FusionProducts, which is not public yet, and smallgrp.
+# there. Needs the package FusionConstructions, which is not public yet, and smallgrp.
 #
 #   gap -c "PART := 0;; PARTS := 12;;" tools/splittings.g        every 12th line, to run 12 of these at once
 
 LoadPackage( "smallgrp", false );
-if LoadPackage( "FusionProducts", false ) <> true then Error( "FusionProducts is needed" ); fi;
+if LoadPackage( "FusionConstructions", false ) <> true then Error( "FusionConstructions is needed" ); fi;
 if not IsBoundGlobal( "PARTS" ) then PART := 0;; PARTS := 1;; fi;
 SPL_Dir := INPUT_FILENAME(){ [ 1 .. Length( INPUT_FILENAME() ) - Length( "splittings.g" ) ] };;
 Read( Concatenation( SPL_Dir, "../gap-library/read.g" ) );

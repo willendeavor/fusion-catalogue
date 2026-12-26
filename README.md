@@ -24,7 +24,7 @@ Every system has an ID such as `27.1`: the order of the group S, then a number. 
     gap> IdFusionSystem( GroupFusionSystem( PSL( 3, 3 ), 3 ) );
     "27.1"
 
-`AsFusionSystem( F )` turns a system of the library into an object of that package. FusionProducts, an add-on to it for direct products, O^p(F) and O^p'(F), was written alongside this catalogue and is not public yet.
+`AsFusionSystem( F )` turns a system of the library into an object of that package. FusionConstructions, an add-on to it for direct products, O^p(F) and O^p'(F), was written alongside this catalogue and is not public yet.
 
 **As data:** `catalogue/fusion_systems.json` and `catalogue/fusion_systems.sqlite` have the properties, sources and references. `gap-library/` has the automorphisms, as one JSON object per line.
 
@@ -35,7 +35,7 @@ The public copy is at https://willendeavor.github.io/fusion-catalogue/, and `.gi
 ## Proved, or only probable
 
 - `exotic` and `realised` are only used if a paper says so, or if it follows from general theorems and such a paper.
-- `exotic_by_splitting` and `realised_by_splitting` were calculated with FusionProducts, which found that the system is a direct product. The factors are in `computed_factors`, apart from the `factors` that Magma recorded. `tools/splittings.g` repeats the calculation. It has not been published or reviewed.
+- `exotic_by_splitting` and `realised_by_splitting` were calculated with FusionConstructions, which found that the system is a direct product. The factors are in `computed_factors`, apart from the `factors` that Magma recorded. `tools/splittings.g` repeats the calculation. It has not been published or reviewed.
 - `probably_exotic` and `probably_realised` are our own calculations. They have not been published or reviewed.
 - `unknown` says nothing either way.
 

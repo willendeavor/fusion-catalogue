@@ -49,7 +49,7 @@ The IDs are those of the Magma library, so `SmallFusionSystem( 27, 1 )` is the s
 | `named.g` | Builds 512.50 to 512.54 and 1024.20 to 1024.23. Needs the package FusionSystems |
 | `names.json` | The groups for `FusionSystemName`. `tools/build_catalogue.py` writes it |
 | `check.g`, `check_id.g` | Tests: every system loads, and random ones are found again on another copy of S |
-| `products.g` | `SystemsInsideProducts( ids1, ids2 )` builds systems from direct products, without a search. Needs the package FusionProducts, which does the work and is not public yet |
+| `products.g` | `SystemsInsideProducts( ids1, ids2 )` builds systems from direct products, without a search. Needs the package FusionConstructions, which does the work and is not public yet |
 
 ## Format
 

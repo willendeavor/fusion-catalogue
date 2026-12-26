@@ -4,18 +4,18 @@
 #   gap> L := SystemsInsideProducts( [ "27.1", "27.2" ], [ "81.1" ] );;       # the IDs of systems on S1 and on S2
 #   gap> L := SystemsInsideProducts( [ "343.1", "343.2" ] );;                 # S1 = S2: also those that swap the factors
 #
-# The package FusionProducts does the work: its function FusionSystemsInsideProduct describes which systems these are.
+# The package FusionConstructions does the work: its function FusionSystemsInsideProduct describes which systems these are.
 #
 # For S = p^(1+2) x p^(1+2) with p odd these are all the systems with O_p(F) = 1: see the README.
 #
 # Each result is a record with factors, index = |F1 x F2 : F| (without the swap), swap, and system, which is a function
 # without arguments that builds it for the package FusionSystems.
 #
-# Needs the package FusionProducts, which is not public yet.
+# Needs the package FusionConstructions, which is not public yet.
 
 Read( Concatenation( INPUT_FILENAME(){ [ 1 .. Length( INPUT_FILENAME() ) - Length( "products.g" ) ] }, "read.g" ) );
 for name in [ "transgrp", "primgrp", "ctbllib", "smallgrp" ] do LoadPackage( name, false ); od;
-if LoadPackage( "FusionProducts", false ) <> true then Error( "the package FusionProducts is needed" ); fi;
+if LoadPackage( "FusionConstructions", false ) <> true then Error( "the package FusionConstructions is needed" ); fi;
 
 # iso: maps from S1 and from S2 into one group S that make it their direct product. The default is DirectProduct( S1, S2 ).
 SystemsInsideProducts := function( arg )
