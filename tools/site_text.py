@@ -12,7 +12,7 @@ ORIGINAL = "https://github.com/chris1961parker/Fusion-Systems"
 # The catalogue is a tab of this website, so every page starts with the website's menu.
 # Set SITE to an empty text for links that work in a local preview of the website.
 SITE = os.environ.get("SITE", "https://willendeavor.github.io")
-SITE_MENU = [("Code", "/code/"), ("Maths", "/maths/"), ("Calligraphy", "/calligraphy/"), ("Fusion systems", ""),
+SITE_MENU = [("Code", "/code/"), ("Maths", "/maths/"), ("Calligraphy", "/calligraphy/"), ("Small Fusion Systems", ""),
              ("Resources", "/resources/"), ("About", "/about/"), ("Now", "/now/")]
 LIST_LIMIT = 60     # longest list of related systems shown on an entry
 

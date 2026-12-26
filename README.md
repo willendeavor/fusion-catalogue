@@ -1,4 +1,4 @@
-# Fusion catalogue
+# Small Fusion Systems
 
 A library of saturated fusion systems on finite p-groups, with what is known about each: its essential subgroups, whether it comes from a finite group, and the papers that describe it.
 

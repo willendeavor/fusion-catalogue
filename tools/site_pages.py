@@ -58,8 +58,8 @@ def overview(records, coverage, extra):
     ]
     items = "".join(f'<li><b>{n:,}</b><a href="{html.escape(url)}">{text}</a></li>' for n, url, text in views if n)
     return page("Small Fusion Systems", f"""
-<h1>Fusion systems on small <i>p</i>-groups</h1>
-<p class="lead">A catalogue of {len(records):,} systems, with their essential subgroups, automisers and basic properties.</p>
+<h1>Small Fusion Systems</h1>
+<p class="lead">A catalogue of {len(records):,} saturated fusion systems on small {math("<i>p</i>")}-groups, with their essential subgroups, automisers and basic properties.</p>
 <form class="jump" id="jump"><label>Go to a system by ID, such as 27.1
 <input type="text" name="id" inputmode="decimal" autocomplete="off" required pattern="\\s*\\d+\\.\\d+\\s*" title="An ID is the order of S, a dot, then an index: 27.1"></label><button>Open</button></form>
 <h2>Systems by order of <i>S</i></h2>
@@ -111,7 +111,7 @@ def browse(records, extra):
 <tbody></tbody></table></div>
 <div class="bar"><span></span><div class="pager"><button type="button" data-step="-1">Previous</button><button type="button" data-step="1">Next</button></div></div>
 <script src="catalogue.js"></script>
-<script src="browse.js"></script>""", current="browse.html", description="Search and filter the catalogue of small fusion systems.")
+<script src="browse.js"></script>""", current="browse.html", description="Search and filter the Small Fusion Systems catalogue.")
 
 
 def entry_links(records):
@@ -224,7 +224,7 @@ def about(records, coverage, removed, papers, extra, built, named):
 <dt>{math("HN, McL, Co<sub>2</sub>, …")}</dt><dd>Sporadic simple groups, with their usual names. {math("M")} is the Monster, {math("B")} the Baby Monster and {math("Th")} the Thompson group.</dd>
 <dt>{math("<sup>2</sup>A<sub>2</sub>(<i>q</i>), C<sub>2</sub>(<i>q</i>), …")}</dt><dd>Simple groups of Lie type, so {math("<sup>2</sup>A<sub>2</sub>(<i>q</i>)")} is {math("PSU<sub>3</sub>(<i>q</i>)")}. A letter with brackets is Lie type; {math("C<sub>2</sub>")} alone is cyclic.</dd>
 </dl>""",
-                current="about.html", description="What the entries mean, how certain they are, what was searched, and how to cite the small fusion systems catalogue.")
+                current="about.html", description="What the entries mean, how certain they are, what was searched, and how to cite the Small Fusion Systems catalogue.")
 
 
 def methods(records, coverage, twins, removed, papers, extra, built, named):
@@ -310,7 +310,7 @@ def methods(records, coverage, twins, removed, papers, extra, built, named):
 
 <h2 id="checks">Checks on the data</h2>
 <p>The entries were extracted from the Magma files by a separate program. It checked that every stored automorphism really is one, and recomputed the core and focal subgroup of every system. The results agree with all {len(records) - recomputed:,} records where Magma’s answer was stored. For the other {recomputed:,}, the recomputed values are used and the entry says so.</p>""",
-                current="methods.html", description="How the entries of the small fusion systems catalogue were found and checked.")
+                current="methods.html", description="How the entries of the Small Fusion Systems catalogue were found and checked.")
 
 
 def built_text(built, coverage):

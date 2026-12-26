@@ -36,21 +36,20 @@ a { color: var(--ink); text-underline-offset: .25em; text-decoration-color: var(
 a:hover, a[aria-current] { color: var(--accent); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* The website's menu. On phones, Resources, About and Now share the name's line, and the rest goes below */
+/* The website's menu. On phones, Code, Maths and Calligraphy share the name's line, and the rest goes below */
 .site-menu { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 2rem; padding: .9rem var(--side); font-size: 1.06rem; line-height: 1.55; }
 .site-menu a { display: block; padding: .75rem 0; text-decoration: none; }
 .site-menu > a { font-weight: 500; }
 .site-menu ul { display: flex; flex-wrap: wrap; gap: 0 1.75rem; margin: 0; padding: 0; list-style: none; }
 @media (max-width: 47rem) {
-  .site-menu { column-gap: clamp(.6rem, 3.4vw, 1.75rem); }
+  .site-menu { column-gap: clamp(.5rem, 3vw, 1.75rem); font-size: .9rem; }
   .site-menu > a { margin-right: auto; }
   .site-menu nav, .site-menu ul { display: contents; }
-  .site-menu li { order: 2; }
-  .site-menu li:nth-last-child(-n + 3) { order: 0; }
+  .site-menu li:nth-child(n + 4) { order: 2; }
   .site-menu::after { flex-basis: 100%; order: 1; content: ""; }
   .site-menu a { padding-block: .55rem; }
 }
-@media (max-width: 22rem) { .site-menu { font-size: .88rem; } }
+@media (max-width: 22rem) { .site-menu { font-size: .85rem; } }
 
 /* The catalogue's own menu */
 header .wrap, footer .wrap { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; align-items: baseline; }
