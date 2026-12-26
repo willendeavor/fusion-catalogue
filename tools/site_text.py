@@ -6,7 +6,6 @@ import re
 
 from build_catalogue import VERSION
 
-PRODUCTS = "https://github.com/willendeavor/FusionProducts"
 REPO = "https://github.com/willendeavor/fusion-catalogue"
 MAGMA = "https://github.com/willendeavor/fusion-systems"
 ORIGINAL = "https://github.com/chris1961parker/Fusion-Systems"

@@ -11,7 +11,7 @@ import literature
 from build_catalogue import VERSION
 from paper_systems import MISPRINT
 from site_text import (
-    CORE, FOCAL, FUSION, HYPERFOCAL, MAGMA, ORIGINAL, OUT_S, PRODUCTS, REDUCTION, REPO, cite, group, id_list, later,
+    CORE, FOCAL, FUSION, HYPERFOCAL, MAGMA, ORIGINAL, OUT_S, REDUCTION, REPO, cite, group, id_list, later,
     math, page, paper_label, paper_list, plural, typeset)
 
 
@@ -268,7 +268,7 @@ def methods(records, coverage, twins, removed, papers, extra, built, named):
 <p>Systems were matched to the papers by {math("<i>S</i>")} and the orders of the automisers. <a href="references.html">The references</a> list every paper with the systems it describes.</p>
 
 <h2 id="splittings">Direct products calculated with FusionProducts</h2>
-<p>For {len(split):,} entries, the Magma record has no direct factors, but the system is a direct product according to a calculation made for this catalogue in December 2026. It used <a href="{PRODUCTS}">FusionProducts</a>, a {math("GAP")} package written alongside the catalogue that extends Parker and Semeraro’s. <b>No paper states these splittings, and nobody has reviewed them.</b> The entry gives the factors and says where they come from. A factor with no essential subgroups is written as a group that it is the system of, such as {group("C3:C2")}, where the first part is a Sylow subgroup and the second is isomorphic to {math(OUT_S)}.</p>
+<p>For {len(split):,} entries, the Magma record has no direct factors, but the system is a direct product according to a calculation made for this catalogue in December 2026. It used FusionProducts, a {math("GAP")} package for direct products of fusion systems that was written alongside the catalogue. The package extends Parker and Semeraro’s, and is not public yet. <b>No paper states these splittings, and nobody has reviewed them.</b> The entry gives the factors and says where they come from. A factor with no essential subgroups is written as a group that it is the system of, such as {group("C3:C2")}, where the first part is a Sylow subgroup and the second is isomorphic to {math(OUT_S)}.</p>
 <p>{len(by_split):,} entries have a status that depends on this. {status["exotic_by_splitting"]:,} say “exotic, calculated with FusionProducts”, because a factor is known to be exotic. {status["realised_by_splitting"]:,} say “from a finite group, calculated with FusionProducts”, because every factor comes from one. They are not included in the numbers of exotic or realised systems above or anywhere else on this site. In the downloads they are marked <code>exotic_by_splitting</code> and <code>realised_by_splitting</code>. {inherited} of them are products that Magma did record, with one of these systems as a factor.</p>
 <p>The calculation looked for two strongly closed subgroups that {math("<i>S</i>")} is the direct product of, and compared the orders of the automisers with those of their images in the two factors. Every factor with essential subgroups was then matched to an entry here by an isomorphism. For all {len(split):,}, the orders that the factors predict for {math(OUT_S)}, {math(CORE)} and the essential subgroups are those stored by Magma. An error in a stored record would still make an entry wrong.</p>
 

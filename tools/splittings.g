@@ -1,5 +1,5 @@
 # Checks splittings.txt: splits every system in it again, and looks for an isomorphism from each part to the factor named
-# there. Needs the package FusionProducts, and smallgrp.
+# there. Needs the package FusionProducts, which is not public yet, and smallgrp.
 #
 #   gap -c "PART := 0;; PARTS := 12;;" tools/splittings.g        every 12th line, to run 12 of these at once
 

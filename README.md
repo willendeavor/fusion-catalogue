@@ -18,13 +18,13 @@ Every system has an ID such as `27.1`: the order of the group S, then a number. 
     gap> List( F.essentials, e -> [ Size( e.E ), e.order ] );
     [ [ 9, 48 ], [ 9, 48 ] ]
 
-**To find out which system you have**, `IdFusionSystem( F )` gives the ID of a fusion system, or `fail` if it is not in the library. It needs the GAP package FusionSystems of Parker and Semeraro, and the README of [FusionProducts](https://github.com/willendeavor/FusionProducts) says how to install that:
+**To find out which system you have**, `IdFusionSystem( F )` gives the ID of a fusion system, or `fail` if it is not in the library. It needs the GAP package FusionSystems of Parker and Semeraro, which does not come with GAP:
 
     gap> LoadPackage( "FusionSystems" );;
     gap> IdFusionSystem( GroupFusionSystem( PSL( 3, 3 ), 3 ) );
     "27.1"
 
-`AsFusionSystem( F )` turns a system of the library into an object of that package. FusionProducts adds direct products, O^p(F) and O^p'(F).
+`AsFusionSystem( F )` turns a system of the library into an object of that package. FusionProducts, an add-on to it for direct products, O^p(F) and O^p'(F), was written alongside this catalogue and is not public yet.
 
 **As data:** `catalogue/fusion_systems.json` and `catalogue/fusion_systems.sqlite` have the properties, sources and references. `gap-library/` has the automorphisms, as one JSON object per line.
 
@@ -35,7 +35,7 @@ The public copy is at https://willendeavor.github.io/fusion-catalogue/, and `.gi
 ## Proved, or only probable
 
 - `exotic` and `realised` are only used if a paper says so, or if it follows from general theorems and such a paper.
-- `exotic_by_splitting` and `realised_by_splitting` were calculated with [FusionProducts](https://github.com/willendeavor/FusionProducts), which found that the system is a direct product. The factors are in `computed_factors`, apart from the `factors` that Magma recorded. `tools/splittings.g` repeats the calculation. It has not been published or reviewed.
+- `exotic_by_splitting` and `realised_by_splitting` were calculated with FusionProducts, which found that the system is a direct product. The factors are in `computed_factors`, apart from the `factors` that Magma recorded. `tools/splittings.g` repeats the calculation. It has not been published or reviewed.
 - `probably_exotic` and `probably_realised` are our own calculations. They have not been published or reviewed.
 - `unknown` says nothing either way.
 

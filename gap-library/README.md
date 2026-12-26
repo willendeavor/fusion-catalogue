@@ -19,7 +19,7 @@ The IDs are those of the Magma library, so `SmallFusionSystem( 27, 1 )` is the s
 
 ## Which system is it?
 
-`IdFusionSystem( F )` looks up a saturated system F in the library. It needs the GAP package FusionSystems of Parker and Semeraro, and F is an object of that package. The README of [FusionProducts](https://github.com/willendeavor/FusionProducts) says how to install it.
+`IdFusionSystem( F )` looks up a saturated system F in the library. It needs the GAP package FusionSystems of Parker and Semeraro, and F is an object of that package. It does not come with GAP.
 
     gap> LoadPackage( "FusionSystems" );;
     gap> IdFusionSystem( GroupFusionSystem( AlternatingGroup( 12 ), 3 ) );
@@ -47,7 +47,7 @@ The IDs are those of the Magma library, so `SmallFusionSystem( 27, 1 )` is the s
 | `named.g` | Builds 1024.20 to 1024.23. Needs the package FusionSystems |
 | `names.json` | The groups for `FusionSystemName`. `tools/build_catalogue.py` writes it |
 | `check.g`, `check_id.g` | Tests: every system loads, and random ones are found again on another copy of S |
-| `products.g` | `SystemsInsideProducts( ids1, ids2 )` builds systems from direct products, without a search. Needs the package [FusionProducts](https://github.com/willendeavor/FusionProducts), which does the work |
+| `products.g` | `SystemsInsideProducts( ids1, ids2 )` builds systems from direct products, without a search. Needs the package FusionProducts, which does the work and is not public yet |
 
 ## Format
 
