@@ -11,6 +11,8 @@ The IDs are those of the Magma library, so `SmallFusionSystem( 27, 1 )` is the s
 
 - **15625.308 to 15625.349** are not in the Magma library. They are in Parker and Semeraro's paper, and were found again with a GAP version of its algorithms.
 - **6561.1139 to 6561.1205, 78125.122 to 78125.138 and 117649.195 to 117649.246** were built from direct products by `products.g`. They have `inside`, the two factors, and `index`, the index in their product. With `swap`, some automorphisms swap the factors.
+- **1024.20 to 1024.23** are the systems of PSL2(5119), PSL3(1279), M24 and He, built by `named.g`. They complete the list of reduced systems of order 2^10 that are not direct products, in Theorem 4.1 of [arXiv:2612.12978](https://arxiv.org/abs/2612.12978).
+- **1024.24 to 1024.58** are all the direct products of order 2^10 of almost reduced systems in the library. They only have their two `factors`.
 - **15625.294, .298 and .301** are damaged in the Magma library. These are the same systems, found again.
 
 625.49 is the same system as 625.44, and has `duplicate_of`.
@@ -42,6 +44,7 @@ The IDs are those of the Magma library, so `SmallFusionSystem( 27, 1 )` is the s
 | `withheld.json` | IDs that are left out, because their Magma records are damaged or suspect |
 | `read.g` | The reader |
 | `identify.g` | `IdFusionSystem`. `read.g` loads it |
+| `named.g` | Builds 1024.20 to 1024.23. Needs the package FusionSystems |
 | `names.json` | The groups for `FusionSystemName`. `tools/build_catalogue.py` writes it |
 | `check.g`, `check_id.g` | Tests: every system loads, and random ones are found again on another copy of S |
 | `products.g` | `SystemsInsideProducts( ids1, ids2 )` builds systems from direct products, without a search. Needs the package [FusionProducts](https://github.com/willendeavor/FusionProducts), which does the work |
@@ -62,7 +65,7 @@ Names of groups, references and whether a system is exotic are not here. They ar
 
 The systems of the Magma library were converted once, by `build_library.py` in [history/](../history/README.md). All systems on isomorphic groups were moved to one copy of the group, by isomorphisms that were checked on every element. Those lines do not change any more.
 
-The systems in `found.jsonl` were added afterwards. Those of order 5^6 are described in `tools/paper_systems.py`, and those from `products.g` in `tools/product_systems.py`. `tools/build_catalogue.py` stops if a system there has no description.
+The systems in `found.jsonl` were added afterwards. Those of order 5^6 are described in `tools/paper_systems.py`, the direct products and those from `products.g` in `tools/product_systems.py`, and those from `named.g` in `tools/named_systems.py`. `tools/build_catalogue.py` stops if a system there has no description.
 
 ## Systems on p^(1+2) x p^(1+2)
 

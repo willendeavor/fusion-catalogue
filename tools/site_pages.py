@@ -98,7 +98,7 @@ def browse(records, extra):
 <label>Essential classes<select name="classes">{options(classes, "Any")}</select></label>
 <label>Finite group<select name="real"><option value="">Any</option><optgroup label="Published, or follows from it"><option value="any">From a finite group</option><option value="named">Named group</option><option value="constrained">Constrained</option><option value="product">Product of realised</option><option value="realised">Realised, not named</option><option value="exotic">Exotic</option></optgroup><optgroup label="Calculated with FusionProducts"><option value="exotic_by_splitting">Exotic, calculated</option><option value="realised_by_splitting">From a finite group, calculated</option></optgroup><optgroup label="Conjectural"><option value="probably_exotic">Probably exotic</option><option value="probably_realised">Probably realised</option></optgroup>{'<option value="unknown">Not known</option>' if any(r["realisation"] == "unknown" for r in records + extra) else ""}</select></label>
 <label>Direct factors<select name="factors"><option value="">Any</option><option value="yes">Recorded</option><option value="computed">Calculated with FusionProducts</option><option value="no">None</option></select></label>
-<label>Source<select name="source"><option value="">Any</option><option value="database">Original database</option><option value="later">Added later</option><option value="paper">Added from the paper</option><option value="products">Built from products</option><option value="search">Found by a search</option></select></label>
+<label>Source<select name="source"><option value="">Any</option><option value="database">Original database</option><option value="later">Added later</option><option value="paper">Added from the paper</option><option value="products">Built from products</option><option value="groups">Built from finite groups</option></select></label>
 <label>Record<select name="status"><option value="">Any</option><option value="ok">No known problem</option><option value="problem">Damaged or suspect</option></select></label>
 <label class="check"><input type="checkbox" name="reduced" value="1">Almost reduced only</label>
 <button type="reset">Clear</button>
@@ -165,7 +165,7 @@ def status_rows(records):
         for title, rows_ in kinds)
 
 
-def about(records, coverage, removed, papers, extra, built):
+def about(records, coverage, removed, papers, extra, built, named):
     """The About page."""
     indecomposable = sum(r["indecomposable"] is True for r in records)
     repaired = [r for r in records if r["repaired"]]
@@ -173,7 +173,7 @@ def about(records, coverage, removed, papers, extra, built):
     damaged, suspect, restored = (with_status(records, x) for x in ("damaged", "suspect", "restored"))
     return page("About – Small Fusion Systems", f"""
 <h1>About the catalogue</h1>
-<p class="lead">What is known about {len(records):,} saturated fusion systems on small {math("<i>p</i>")}-groups, and {len(extra) + len(built)} that were added later.</p>
+<p class="lead">What is known about {len(records):,} saturated fusion systems on small {math("<i>p</i>")}-groups, and {len(extra) + len(built) + len(named)} that were added later.</p>
 <p>The systems were found with a <a href="{MAGMA}">refactored version</a> of the Magma package that <a href="{ORIGINAL}">Chris Parker and Jason Semeraro</a> wrote for their paper <a href="references.html#PS21">“Algorithms for fusion systems with applications to <i>p</i>-groups of small order”</a>. Some came from searching every saturated fusion system on a given group, some from finite simple and almost simple groups, and some from direct products of systems already found.</p>
 <p>The ID 27.1 is the first system on a group of order 27, which the Magma library calls <code>SmallFusionSystem(27, 1)</code>. IDs do not change.</p>
 
@@ -200,7 +200,7 @@ def about(records, coverage, removed, papers, extra, built):
 <p>The last column comes from the search logs. <a href="methods.html#complete">More about what was searched</a>.</p>
 
 <h2 id="added">Systems added later</h2>
-<p>{len(extra) + len(built)} almost reduced systems are not in the original database: {len(extra)} <a href="methods.html#paper">from Parker and Semeraro’s paper</a> and {len(built)} <a href="methods.html#built">built from direct products</a>. Their pages say so, <a href="browse.html?source=later">Browse can show or hide them</a>, and they are kept apart in the downloads. Unless it says otherwise, no number on this site includes them. Their IDs are new, so the Magma function <code>SmallFusionSystem</code> cannot load them.</p>
+<p>{len(extra) + len(built) + len(named)} almost reduced systems are not in the original database: {len(extra)} <a href="methods.html#paper">from Parker and Semeraro’s paper</a>, {len(built)} <a href="methods.html#built">built from direct products</a> and {len(named)} <a href="methods.html#named">built from finite groups</a>. Their pages say so, <a href="browse.html?source=later">Browse can show or hide them</a>, and they are kept apart in the downloads. Unless it says otherwise, no number on this site includes them. Their IDs are new, so the Magma function <code>SmallFusionSystem</code> cannot load them.</p>
 
 <h2 id="problems">Known problems</h2>
 <p>The record of {entry_links(damaged)} is damaged, and those of {" and ".join(f'<a href="fs/{r["id"]}.html">{r["id"]}</a>' for r in suspect)} may be. {len(repaired) + len(restored)} others were damaged and have been repaired or found again, and {len(removed)} damaged copies were removed. {" and ".join(duplicates_text(records))}. <a href="methods.html#damaged">How this was found</a>.</p>
@@ -227,7 +227,7 @@ def about(records, coverage, removed, papers, extra, built):
                 current="about.html", description="What the entries mean, how certain they are, what was searched, and how to cite the small fusion systems catalogue.")
 
 
-def methods(records, coverage, twins, removed, papers, extra, built):
+def methods(records, coverage, twins, removed, papers, extra, built, named):
     """The Methods page."""
     status = collections.Counter(r["realisation"] for r in records)
     recomputed = sum(r["flags_source"] == "recomputed" for r in records)
@@ -281,10 +281,10 @@ def methods(records, coverage, twins, removed, papers, extra, built):
 <p>The table on the <a href="about.html#complete">About page</a> has the number of groups that were searched for each order. It comes from the search logs, which do not say whether a search looked for every saturated system or only the almost reduced ones. Searches that included systems that are not almost reduced skipped abelian groups, so those are the least complete.</p>
 <p>For {len(compared)} orders, <a href="references.html#PS21">Parker and Semeraro’s paper</a> lists every almost reduced system. For {len(compared) - len(short)} of them, every system in the paper has a matching entry here. The exception is 5<sup>6</sup>, where the paper has 102 systems and the catalogue has 60, because most of the groups in the paper’s list were not among those searched. The other {len(extra)} have since been found and <a href="#added">added</a>.</p>
 <p>The search was repeated in December 2026 with a {math("GAP")} version of the paper’s algorithms, on all 15 groups of order 5<sup>6</sup> and all 11 of order 3<sup>6</sup> in the paper’s list. It looked for almost reduced systems only. It found 102 and 70, as the paper does, and no system of the catalogue was missed.</p>
-<p>The literature also shows other systems that are missing. {cite(papers, "OV09")} find the systems of M<sub>24</sub> and He on the same group as 1024.17, and {cite(papers, "BGLvB26")} list those on dihedral and semidihedral groups of order 2<sup>10</sup>.</p>
+<p>For order 2<sup>10</sup>, {cite(papers, "BGLvB26")} list every reduced system that is not a direct product. There are 13. The database has 9 of them, and the other {len(named)} have been <a href="#named">added</a>.</p>
 
 <h2 id="added">Systems added later</h2>
-<p>These {len(extra) + len(built)} systems are almost reduced and are not in the original database.</p>
+<p>These {len(extra) + len(built) + len(named)} systems are almost reduced and are not in the original database.</p>
 <h3 id="paper">From Parker and Semeraro’s paper</h3>
 <p>{len(extra)} systems of order 5<sup>6</sup>, {extra[0]["id"]} to {extra[-1]["id"]}, are described by {cite(papers, "PS21")}. They were found again for this catalogue with a GAP version of the paper’s algorithms, which also tested that they are saturated and almost reduced.</p>
 <p>Each was matched to the paper by {math("<i>S</i>")} and the orders of the automisers, except that three pairs with equal orders were told apart by their structure. Whether there is a finite group is taken from the paper, not from the search.</p>
@@ -292,7 +292,8 @@ def methods(records, coverage, twins, removed, papers, extra, built):
 <li><b>Listed in the paper</b> ({len(listed)}): all are exotic. Labels such as {paper_label(listed[0])} are the paper’s: row 1 on SmallGroup(5<sup>6</sup>, {listed[0]["group"]["small_group_id"][1]}).</li>
 <li><b>Only counted in the paper</b> ({len(extra) - len(listed)}): for {he5} and for a Sylow subgroup of {math("PSL<sub>3</sub>(25)")}, the paper only says that the systems correspond to classes of subgroups of outer automorphism groups. These are the ones the database does not have, named by a finite group that realises them. The group was worked out here from how the outer automorphisms permute the essential subgroups, and the orders this predicts are those of the systems found. The same method gives all 21 systems on SmallGroup(3<sup>6</sup>, 453), where the database is complete.</li>
 </ul>
-{built_text(built, coverage).replace("{BMOR}", cite(papers, "BMOR21")).replace("{vB24}", cite(papers, "vB24")).replace("{Hal26}", cite(papers, "Hal26"))}
+{built_text(built, coverage).replace("{BMOR}", cite(papers, "BMOR21")).replace("{vB24}", cite(papers, "vB24")).replace("{BGLvB}", cite(papers, "BGLvB26")).replace("{Hal26}", cite(papers, "Hal26"))}
+{named_text(named, papers)}
 
 <h2 id="duplicates">Duplicates</h2>
 <p>Systems that agree in every property listed here were compared, and are different with {"one exception" if len(duplicates) == 1 else f"{len(duplicates)} exceptions"}: {", ".join(duplicates)}. Both IDs are kept and counted. For direct products the comparison uses Oliver’s <a href="https://arxiv.org/abs/2103.11158">theorem</a> that a factorisation into indecomposable systems is unique up to isomorphism. In another {len(twins)} entries that agree, one of the records is damaged or suspect, so they could not be compared. Those entries say so.</p>
@@ -316,17 +317,26 @@ def built_text(built, coverage):
     """The part of the Methods page on these systems."""
     order = lambda c: f"{c['p']}<sup>{c['n']}</sup>"
     counts = ", ".join(f"{c['from_products']} of order {order(c)}" for c in coverage if c["from_products"])
-    status = collections.Counter(r["realisation"] for r in built)
+    direct = [r for r in built if r["order"] == 2 ** 10]
+    status = collections.Counter(r["realisation"] for r in built if r not in direct)
     he7 = [r for r in built if r["group"]["small_group_id"] == [7 ** 6, 262]]
     known = next(c["almost_reduced"] for c in coverage if c["order"] == 7 ** 6)
     return f"""<h3 id="built">Built from direct products</h3>
-<p>{len(built)} systems were built from pairs of smaller ones in December 2026: {counts}. If {math("<i>F</i><sub>1</sub>")} and {math("<i>F</i><sub>2</sub>")} are saturated, then so are the subsystems of {math("<i>F</i><sub>1</sub> × <i>F</i><sub>2</sub>")} of index prime to {math("<i>p</i>")}, and if the two are equal there are also systems with automorphisms that swap them. Every such system that maps onto both factors was built. One of them, {next(r["id"] for r in built if r["factors"])}, is itself a direct product that was missing. A package for {math("GAP")} tested that all the others are saturated and almost reduced.</p>
+<p>{len(built)} systems were built from pairs of smaller ones in December 2026: {counts}. If {math("<i>F</i><sub>1</sub>")} and {math("<i>F</i><sub>2</sub>")} are saturated, then so are the subsystems of {math("<i>F</i><sub>1</sub> × <i>F</i><sub>2</sub>")} of index prime to {math("<i>p</i>")}, and if the two are equal there are also systems with automorphisms that swap them. For every order except 2<sup>10</sup>, every such system that maps onto both factors was built from the pairs that were used. One of them, {next(r["id"] for r in built if r["factors"] and r not in direct)}, is itself a direct product that was missing. A package for {math("GAP")} tested that all the others are saturated and almost reduced.</p>
 <p>The same method gives every system that the paper of Parker and Semeraro has on the product groups of order 3<sup>6</sup> and 5<sup>6</sup>, He<sub>3</sub> × He<sub>3</sub> and He<sub>5</sub> × He<sub>5</sub>, and the number it has on three groups of order 3<sup>7</sup>.</p>
 <p>For He<sub>7</sub> × He<sub>7</sub>, of order 7<sup>6</sup>, the {known} almost reduced systems in the database and these {len(he7)} are all there are, {known + len(he7)} in total. By the main theorem of {{vB24}}, and by Proposition 4.3.9 of {{Hal26}}, {math("<i>O</i><sup><i>p</i>′</sup>(<i>F</i>)")} is a direct product for every such system, so the construction finds them all. The number itself was calculated for this catalogue and is not published. On the other groups there can be more systems that do not come from products.</p>
-<p>{status["named"]} of them are the systems of a wreath product {math("<i>G</i> ≀ C<sub>2</sub>")}. For {status["probably_exotic"] + status["probably_realised"]} the page says “probably exotic” ({status["probably_exotic"]}) or “probably from a finite group” ({status["probably_realised"]}). <b>These are conjectures.</b> By {{BMOR}}, whether a system comes from a finite group should depend only on its factors here, but this was not checked by constructing a group.</p>"""
+<p>{status["named"]} of these, for {math("<i>p</i>")} odd, are the systems of a wreath product {math("<i>G</i> ≀ C<sub>2</sub>")}. For {status["probably_exotic"] + status["probably_realised"]} the page says “probably exotic” ({status["probably_exotic"]}) or “probably from a finite group” ({status["probably_realised"]}). <b>These are conjectures.</b> By {{BMOR}}, whether a system comes from a finite group should depend only on its factors here, but this was not checked by constructing a group.</p>
+<p>The {len(direct)} of order 2<sup>10</sup>, {direct[0]["id"]} to {direct[-1]["id"]}, are direct products themselves: all the products of two or more almost reduced systems in the database that have this order. No two are isomorphic, because the factorisation into indecomposable systems is unique. Table 2 of {{BGLvB}} has 23 groups on which every reduced system is a direct product. There is at least one of these on each of them, and there are two on the group of 1024.6. Some, such as {next(r["id"] for r in direct if "64.31" in r["factors"])}, are almost reduced but not reduced. The paper does not list those, so others may be missing.</p>"""
 
 
-def reference_page(records, papers, misprints, extra):
+def named_text(named, papers):
+    """The part of the Methods page on these systems."""
+    links = [f'<a href="fs/{r["id"]}.html">{r["id"]}</a>' for r in named]
+    return f"""<h3 id="named">Built from finite groups</h3>
+<p>{len(named)} systems of order 2<sup>10</sup> were built in December 2026 because Theorem 4.1 of {cite(papers, "BGLvB26")} lists them and the database does not have them. {links[2]} and {links[3]} were computed from M<sub>24</sub> and He as permutation groups. They are on the same group as 1024.17, the system of PSL<sub>5</sub>(2), and the three are not isomorphic. {links[0]} and {links[1]}, on the dihedral and semidihedral groups, were built from their essential subgroups, because the smallest finite groups with these systems are large. By {cite(papers, "AOV12")}, each is the only reduced system on its group. These two were tested in {math("GAP")} to be saturated. The other two are saturated because they come from finite groups, and the stored automorphisms were compared with those of the groups again. All {len(named)} are almost reduced.</p>"""
+
+
+def reference_page(records, papers, misprints, extra, named):
     """Every paper, with the systems and groups it is linked to."""
     order = sorted(papers, key=lambda k: (k != "PS21", re.sub(r"\b(?:[A-Z]\. )+", "", papers[k]["authors"]).lower(), re.findall(r"\b(?:19|20)\d\d\b", papers[k]["published"])[-1]))
     out, further = [], []
@@ -348,6 +358,9 @@ def reference_page(records, papers, misprints, extra):
         more = [r for r in extra if any(x["paper"] == k for x in r["references"])]
         if k == "PS21":
             listed += f'<details><summary>{plural(len(more), "system")} added later from this paper’s list, not in the original database</summary>{paper_list(more, "fs/")}</details>'
+        new = [r for r in named if any(x["paper"] == k for x in r["references"])]
+        if new:
+            listed += f'<details><summary>{plural(len(new), "system")} added later on groups that this paper covers, not in the original database</summary>{paper_list(new, "fs/")}</details>'
         for r in more:
             if r["group"]["small_group_id"]:
                 groups[tuple(r["group"]["small_group_id"])] += 0

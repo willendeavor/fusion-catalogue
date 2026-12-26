@@ -14,7 +14,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from references import misprints
-from site_entries import built_entry, entry, paper_entry, removed_entry
+from site_entries import built_entry, entry, named_entry, paper_entry, removed_entry
 from site_pages import about, browse, methods, missing, overview, reference_page
 from site_text import paper_label, shape_html
 
@@ -52,7 +52,7 @@ def browse_data(records, extra):
               [position(e["name"] or f"order {e['order']}") for e in r["essentials"]], r["out_S"]["order"], 1, r["order"], 1,
               r["realisation"], position(r["fusion_group"]) if r["fusion_group"] else -1, int(bool(r.get("factors"))), 0,
               [r["id"], r.get("label") or r["fusion_group"] or " x ".join(r.get("inside", [])), paper_label(r),
-               "products" if "inside" in r else "search" if "library_group" in r else "paper"]] for r in extra]
+               "products" if "inside" in r else "groups" if "same_for" in r else "paper"]] for r in extra]
     data = {"names": [[n, shape_html(n)] for n in names], "rows": rows}
     return "const CATALOGUE = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n"
 
@@ -79,6 +79,8 @@ class Links:
             self.added[r["order"], r["group"]["name"]].append(r)
             for f in set(r["inside"]):
                 self.built_on[f].append(r)
+        for r in data["named_systems"]:
+            self.added[r["order"], r["group"]["name"]].append(r)
 
     def entry(self, k):
         """What the page of the k-th record of the original database links to."""
@@ -92,8 +94,9 @@ class Links:
             twins=self.twins.get(i, []), replaces=self.replaced.get(i), copy=self.copies.get(i))
 
     def others(self, r, key):
-        """The other systems on the group of r that were added later."""
-        return [x for x in self.added[key] if x is not r]
+        """The other systems on the group of r that were added later. Direct products can have groups of the same name that
+        are not isomorphic, and then the direct factors of the groups tell them apart."""
+        return [x for x in self.added[key] if x is not r and x["group"].get("direct_factors") == r["group"].get("direct_factors")]
 
 
 def write(name, text):
@@ -110,6 +113,9 @@ def write_entries(data, links):
         write(f"fs/{r['id']}.html", paper_entry(r, papers, links.others(r, key), links.on_group[key]))
     for r in data["product_systems"]:
         write(f"fs/{r['id']}.html", built_entry(r, papers, links.others(r, (r["order"], r["group"]["name"])), by_id))
+    for r in data["named_systems"]:
+        in_library = [x["id"] for x in records if x["order"] == r["order"] and x["almost_reduced"] and x["group"]["name"] == r["group"]["name"]]
+        write(f"fs/{r['id']}.html", named_entry(r, papers, links.others(r, (r["order"], r["group"]["name"])), in_library))
     for i, copy in data["removed"].items():
         write(f"fs/{i}.html", removed_entry(i, copy))
 
@@ -120,18 +126,18 @@ def main():
         sys.exit(f"{source} not found: run tools/build_catalogue.py first")
     data = json.loads(source.read_text(encoding="utf-8"))
     records, coverage, papers = data["fusion_systems"], data["coverage"], data["papers"]
-    extra, built = data["paper_systems"], data["product_systems"]
-    later, links = extra + built, Links(data)
+    extra, built, named = (data[k] for k in ("paper_systems", "product_systems", "named_systems"))
+    later, links = extra + built + named, Links(data)
 
     (OUT / "fs").mkdir(parents=True, exist_ok=True)
     (OUT / "data").mkdir(exist_ok=True)
     write_entries(data, links)
     write("index.html", overview(records, coverage, later))
     write("browse.html", browse(records, later))
-    write("about.html", about(records, coverage, data["removed"], papers, extra, built))
-    write("methods.html", methods(records, coverage, links.twins, data["removed"], papers, extra, built))
+    write("about.html", about(records, coverage, data["removed"], papers, extra, built, named))
+    write("methods.html", methods(records, coverage, links.twins, data["removed"], papers, extra, built, named))
     write("404.html", missing())
-    write("references.html", reference_page(records, papers, misprints(), extra))
+    write("references.html", reference_page(records, papers, misprints(), extra, named))
     write("catalogue.js", browse_data(records, later))
     for name in ("style.css", "browse.js", "icon.svg", "geist.woff2", "geist-licence.txt"):
         shutil.copyfile(ASSETS / name, OUT / name)

@@ -184,4 +184,4 @@ def paper_list(systems, folder=""):
 
 def later(c):
     """How many systems of one order were added later."""
-    return c["from_paper"] + c["from_products"]
+    return c["from_paper"] + c["from_products"] + c["from_groups"]

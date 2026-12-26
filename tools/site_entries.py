@@ -315,6 +315,7 @@ def built_entry(r, papers, others, by_id):
     label, m = built_label(r, link), r["index_in_product"]
     if r["factors"]:
         what = f"It is the direct product of {' and '.join(map(link, r['factors']))}."
+        parts = [product_group(by_id[f], by_id) for f in r["factors"]]
     elif r["swaps_factors"]:
         what = f"It is {'a subsystem of index ' + str(m) + ' in ' if m > 1 else ''}the product of two copies of {link(r['inside'][0])}, extended by an automorphism that swaps them."
         if m > 1:
@@ -326,11 +327,14 @@ def built_entry(r, papers, others, by_id):
     realised = {
         "named": lambda: f"{math('<i>G</i> =')} {group(r['fusion_group'])}, because {link(r['inside'][0])} is the system of {group(by_id[r['inside'][0]]['fusion_group'])}",
         "exotic": lambda: f"No, it is exotic, because its factor {link(exotic[0])} is",
-        "product": lambda: "Yes, because both factors do",
+        "product": lambda: "Yes, as a product of groups realising its factors: " + math(" × ").join(
+            f"({group(x)})" if re.search(r"[.:*]", x) else group(x) for part in parts for x in part),
         "probably_exotic": lambda: f"Probably not: {' and '.join(map(link, exotic))} {'is' if len(exotic) == 1 else 'are'} exotic. {conjecture}",
         "probably_realised": lambda: f"Probably, because {' and '.join(map(link, dict.fromkeys(r['inside'])))} {'do' if len(set(r['inside'])) > 1 else 'does'}. {conjecture}",
     }[r["realisation"]]()
     small = ", SmallGroup({}, {})".format(*g["small_group_id"]) if g["small_group_id"] else ""
+    if g.get("direct_factors"):
+        small = ", the direct product of " + ", ".join(f"SmallGroup({a}, {b})" for a, b in g["direct_factors"])
     facts = added_facts(r, group(g["name"]) + small, out_s_order(r), realised, more=[("Built from", label)])
     body = f"""
 <h1>{r["id"]}: {paper_label(r)}</h1>
@@ -340,6 +344,26 @@ def built_entry(r, papers, others, by_id):
     body += essentials_table(r, added_columns(p, "not recorded"))
     body += system_list("Others added later on this group", others, paper_list)
     return page(f"{r['id']}: fusion system on {g['name']}", body, root="../",
+                description=f"Fusion system {r['id']} on {g['name']}, order {p}^{r['n']}, not in the original database.")
+
+
+def named_entry(r, papers, others, in_library):
+    """The page of a system that was built from a finite group, because a paper lists it and the database does not have it."""
+    g, p, classes = r["group"], r["p"], len(r["essentials"])
+    realised = f"{math('<i>G</i> =')} {group(r['fusion_group'])}, from {cite(papers, 'BGLvB26, ' + r['references'][0]['place'], '../')}"
+    if r["same_for"]:
+        realised += f". It is also the system of {typeset(r['same_for'])}"
+    body = f"""
+<h1>{r["id"]}: system of {group(r["fusion_group"])}</h1>
+<p class="lead">Fusion system on {group(g["name"])}, a group of order {math(f"{p}<sup>{r['n']}</sup>")}, with {plural(classes, "class", "classes")} of essential subgroups.</p>
+<p class="warning"><b>Added later. Not in the original database.</b> It is in a published list, and was built for this catalogue. <a href="../methods.html#named">About these entries</a>.</p>
+{facts_list(added_facts(r, group(g["name"]), out_s_order(r), realised))}"""
+    body += essentials_table(r, added_columns(p, "not recorded"))
+    body += reference_list(r, papers)
+    if in_library:
+        body += f"\n<h2>Almost reduced systems on this group in the original database</h2>\n{id_list(in_library)}"
+    body += system_list("Others added later on this group", others, paper_list)
+    return page(f"{r['id']}: fusion system of {r['fusion_group']}", body, root="../",
                 description=f"Fusion system {r['id']} on {g['name']}, order {p}^{r['n']}, not in the original database.")
 
 

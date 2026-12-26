@@ -9,7 +9,7 @@
 # Writes catalogue/fusion_systems.json      one object per fusion system, plus totals and coverage
 #        catalogue/fusion_systems.sqlite    the same data as tables
 # Systems that are in the literature but not in the MAGMA library are kept apart, as paper_systems, and those that were
-# built from direct products as product_systems. Standard library only.
+# built from direct products as product_systems, or from finite groups as named_systems. Standard library only.
 
 import collections
 import json
@@ -17,6 +17,7 @@ import re
 import sqlite3
 from pathlib import Path
 
+import named_systems
 import paper_systems
 import product_systems
 import literature
@@ -141,7 +142,7 @@ def add_duplicates(records):
             raise ValueError(f"{r['id']} is not a duplicate of {r['duplicate_of']}")
 
 
-def coverage(records, extra, built, searched):
+def coverage(records, extra, built, named, searched):
     """Per order: how many systems are known and how many groups S were searched for them."""
     rows = []
     for p, n in sorted({(r["p"], r["n"]) for r in records}):
@@ -160,6 +161,7 @@ def coverage(records, extra, built, searched):
             "paper_almost_reduced": PAPER_COUNTS.get(p ** n),
             "from_paper": sum(r["order"] == p ** n for r in extra),
             "from_products": sum(r["order"] == p ** n for r in built),
+            "from_groups": sum(r["order"] == p ** n for r in named),
         })
     return rows
 
@@ -189,7 +191,7 @@ SCHEMA = """
             group_name TEXT, "order" INT, small_group_id INT, out_name TEXT, out_order INT, PRIMARY KEY (system_id, position));
         CREATE TABLE coverage (
             p INT, n INT, "order" INT PRIMARY KEY, total INT, almost_reduced INT, with_group INT, exotic INT, probably_exotic INT,
-            exotic_by_splitting INT, decomposable INT, decomposable_computed INT, groups_searched INT, groups_of_order INT, paper_almost_reduced INT, from_paper INT, from_products INT);
+            exotic_by_splitting INT, decomposable INT, decomposable_computed INT, groups_searched INT, groups_of_order INT, paper_almost_reduced INT, from_paper INT, from_products INT, from_groups INT);
         CREATE TABLE paper_system (     -- not in the original database: see tools/paper_systems.py
             id TEXT PRIMARY KEY, label TEXT, p INT, n INT, "order" INT, group_name TEXT, small_group_id INT,
             centre_order INT, derived_order INT, out_s_order INT, out_s_name TEXT, aut_s_order INT, almost_reduced INT, listed INT,
@@ -205,6 +207,14 @@ SCHEMA = """
         CREATE TABLE product_essential (
             system_id TEXT REFERENCES product_system(id), position INT, "order" INT, name TEXT, aut_order INT, out_order INT,
             PRIMARY KEY (system_id, position));
+        CREATE TABLE named_system (     -- not in the original database, but in a paper that names a group: see tools/named_systems.py
+            id TEXT PRIMARY KEY, p INT, n INT, "order" INT, group_name TEXT, centre_order INT, derived_order INT,
+            out_s_order INT, aut_s_order INT, almost_reduced INT, fusion_group TEXT, same_for TEXT,
+            same_group TEXT REFERENCES fusion_system(id), realisation TEXT);
+        CREATE TABLE named_essential (
+            system_id TEXT REFERENCES named_system(id), position INT, "order" INT, name TEXT, aut_order INT, out_order INT,
+            PRIMARY KEY (system_id, position));
+        CREATE TABLE named_reference (system_id TEXT REFERENCES named_system(id), paper TEXT REFERENCES paper(key), place TEXT, about TEXT, claim TEXT);
         CREATE TABLE paper (key TEXT PRIMARY KEY, authors TEXT, title TEXT, published TEXT, doi_or_url TEXT, arxiv TEXT);
         CREATE TABLE reference (
             system_id TEXT REFERENCES fusion_system(id), paper TEXT REFERENCES paper(key),
@@ -237,7 +247,7 @@ def insert_records(db, records):
             (r["id"], x["paper"], x["place"], x["about"], x.get("name"), x.get("claim"), x.get("evidence")) for x in r["references"]])
 
 
-def insert_added(db, extra, built):
+def insert_added(db, extra, built, named):
     """The systems that were added later. Each kind has its own tables."""
     for r in extra:
         g, o = r["group"], r["out_S"]
@@ -257,16 +267,25 @@ def insert_added(db, extra, built):
             o["order"], o["aut_order"], r["almost_reduced"], *r["inside"], r["index_in_product"], r["swaps_factors"], r["fusion_group"], r["realisation"]))
         db.executemany("INSERT INTO product_essential VALUES (?,?,?,?,?,?)", [
             (r["id"], i, e["order"], e["name"], e["aut_order"], e["out_order"]) for i, e in enumerate(r["essentials"], 1)])
+    for r in named:
+        g, o = r["group"], r["out_S"]
+        db.execute(f"INSERT INTO named_system VALUES ({','.join('?' * 14)})", (
+            r["id"], r["p"], r["n"], r["order"], g["name"], g["centre_order"], g["derived_order"], o["order"], o["aut_order"],
+            r["almost_reduced"], r["fusion_group"], r["same_for"], r["same_group"], r["realisation"]))
+        db.executemany("INSERT INTO named_essential VALUES (?,?,?,?,?,?)", [
+            (r["id"], i, e["order"], e["name"], e["aut_order"], e["out_order"]) for i, e in enumerate(r["essentials"], 1)])
+        db.executemany("INSERT INTO named_reference VALUES (?,?,?,?,?)", [
+            (r["id"], x["paper"], x["place"], x["about"], x["claim"]) for x in r["references"]])
 
 
-def write_sqlite(path, records, orders, removed, extra, built):
+def write_sqlite(path, records, orders, removed, extra, built, named):
     path.unlink(missing_ok=True)
     db = sqlite3.connect(path)
     db.executescript(SCHEMA)
     insert_records(db, records)
-    insert_added(db, extra, built)
+    insert_added(db, extra, built, named)
     db.executemany("INSERT INTO paper VALUES (?,?,?,?,?,?)", [(k, *v) for k, v in references.PAPERS.items()])
-    db.executemany(f"INSERT INTO coverage VALUES ({','.join('?' * 16)})", [tuple(o.values()) for o in orders])
+    db.executemany(f"INSERT INTO coverage VALUES ({','.join('?' * 17)})", [tuple(o.values()) for o in orders])
     db.execute("INSERT INTO release VALUES (?)", (VERSION,))
     db.executemany("INSERT INTO removed VALUES (?,?)", removed.items())
     db.commit()
@@ -295,10 +314,11 @@ def main():
         r["repaired"] = r["id"] in repaired
     extra = paper_systems.paper_systems(records)
     built = product_systems.product_systems(records)
-    described = {r["id"] for r in records if r["status"] == "restored"} | {r["id"] for r in extra + built}
+    named = named_systems.named_systems(records)
+    described = {r["id"] for r in records if r["status"] == "restored"} | {r["id"] for r in extra + built + named}
     if described != set(paper_systems.found_systems()):
         raise ValueError("found.jsonl does not have the systems that are described here")
-    orders = coverage(records, extra, built, source["groups_searched"])
+    orders = coverage(records, extra, built, named, source["groups_searched"])
 
     papers = {k: dict(zip(("authors", "title", "published", "doi_or_url", "arxiv"), v)) for k, v in references.PAPERS.items()}
 
@@ -307,13 +327,15 @@ def main():
         f.write('{"version": ' + json.dumps(VERSION) + ',\n"removed": ' + json.dumps(removed) + ',\n"papers": ' + json.dumps(papers, ensure_ascii=False) + ',\n"coverage": [\n' + ",\n".join(map(json.dumps, orders)))
         f.write('\n],\n"paper_systems": [\n' + ",\n".join(map(json.dumps, extra)))
         f.write('\n],\n"product_systems": [\n' + ",\n".join(map(json.dumps, built)))
+        f.write('\n],\n"named_systems": [\n' + ",\n".join(map(json.dumps, named)))
         f.write('\n],\n"fusion_systems": [\n' + ",\n".join(map(json.dumps, records)) + "\n]}\n")
-    write_sqlite(OUT / "fusion_systems.sqlite", records, orders, removed, extra, built)
+    write_sqlite(OUT / "fusion_systems.sqlite", records, orders, removed, extra, built, named)
 
-    write_names(records + extra + built)
+    write_names(records + extra + built + named)
 
     print(f"{len(records)} fusion systems, {sum(r['almost_reduced'] for r in records)} almost reduced")
     print(f"{len(extra)} more from the paper and {len(built)} built from products {product_systems.summary(built)}, kept apart")
+    print(f"{len(named)} built from finite groups, kept apart")
     print(f"flags recomputed for {sum(r['flags_source'] == 'recomputed' for r in records)} records")
     print(f"{len(repaired)} repaired, {len(removed)} removed")
     print(f"finite groups: {dict(collections.Counter(r['realisation'] for r in records))}")

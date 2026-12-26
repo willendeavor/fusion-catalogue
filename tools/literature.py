@@ -147,7 +147,7 @@ LINKS = [
     ("OV09", "128.11", "Theorem 4.8", "the system of J2"),
     ("OV09", "1024.1", "Theorem 7.8", "the system of Co3"),
     ("OV09", "1024.2", "Theorem 7.8", "the system Sol(3)"),
-    ("OV09", "1024.17", "Theorem 6.10", "the systems of PSL5(2), M24 and He are the only nonconstrained centre-free ones on this group; the last two are not in the database"),
+    ("OV09", "1024.17", "Theorem 6.10", "the systems of PSL5(2), M24 and He are the only nonconstrained centre-free ones on this group; the last two are 1024.22 and 1024.23, which were added later"),
     ("AOV17", "256.5", "Theorem 5.1(e)", "the system of Ly, the only reduced one on this group"),
     ("Oli16", "256.5", "Proposition 6.6", "classifies the reduced systems on this group", "cited"),
     ("BGLvB26", "1024.1", "Theorem 4.1(i)", "the system of Co3"),

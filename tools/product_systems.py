@@ -2,7 +2,8 @@
 # nor the paper of Parker and Semeraro has. Imported by tools/build_catalogue.py, which keeps them apart from both.
 #
 # They are in gap-library/found.jsonl, with found_by "products.g", the two factors ("inside"), the index in the product and
-# "swap" if some automorphisms swap the two factors. One of them is a direct product, and has "factors" instead.
+# "swap" if some automorphisms swap the two factors. The direct products themselves have "factors" instead. One is from
+# products.g. The others, with found_by "direct product", are all those of order 2^10: see direct_product().
 # The names and centralisers of the subgroups are those of the entry for the product, because the subgroups are the same.
 #
 # Whether there is a finite group is worked out here. F has the same O^p'(F) as the product up to the part that the index
@@ -10,12 +11,73 @@
 # group, so the status is a "probably", except for F1 wr C2 where F1 has a named group G: that is the system of G wr C2.
 
 import collections
+import math
 
 from paper_systems import found_systems
 
 # The SmallGroup IDs of these groups, where GAP can identify them
 SMALL_GROUPS = {"117649.262": [117649, 262], "78125.32953": [78125, 32953]}
 WREATH = "{}wrC2"
+
+
+def base_factors(r, by_id):
+    """The indecomposable direct factors of a system, which can have factors that are products themselves."""
+    return [x for f in r["factors"] for x in base_factors(by_id[f], by_id)] if r["factors"] else [r]
+
+
+def times(names):
+    """The name of a direct product, with brackets around a factor that is an extension: D4*(D4:D4). Equal neighbours give a power."""
+    out = []
+    for name in names:
+        name = f"({name})" if any(c in name for c in ":.") or "wr" in name else name
+        if out and out[-1][0] == name:
+            out[-1][1] += 1
+        else:
+            out.append([name, 1])
+    return "*".join(name if k == 1 else (f"({name})^{k}" if "^" in name and name[0] != "(" else f"{name}^{k}") for name, k in out)
+
+
+# S = D4 x (D4 wr C2), the Sylow subgroup of Alt(14), is also in the library, where it has another name
+SAME_GROUP = {((8, 3), (128, 928)): "1024.6"}
+
+
+def direct_product(d, by_id):
+    """A direct product of two almost reduced systems. Its essential subgroups are E x S2 and S1 x E.
+
+    Two groups of the same name can be different here, so the SmallGroup IDs of the factors of S are kept as well.
+    """
+    F1, F2 = (by_id[i] for i in d["factors"])
+    factors = base_factors(F1, by_id) + base_factors(F2, by_id)
+    groups = tuple(tuple(r["group"]["small_group_id"]) for r in factors)
+    order = math.prod(r["order"] for r in factors)
+    if not all(r["almost_reduced"] and r["realisation"] == "named" for r in factors) or int(d["id"].split(".")[0]) != order:
+        raise ValueError(f"{d['id']}: the factors do not fit")
+    essentials = []
+    for i, r in enumerate(factors):
+        rest = factors[:i] + factors[i + 1:]
+        for e in r["essentials"]:
+            essentials.append({
+                "order": e["order"] * math.prod(x["order"] for x in rest),
+                "name": times([e["name"] if x is r and j == i else x["group"]["name"] for j, x in enumerate(factors)]),
+                "out_order": e["out_order"] * math.prod(x["out_S"]["order"] for x in rest),
+                "aut_order": e["aut_order"] * math.prod(x["out_S"]["aut_order"] for x in rest)})
+    product = lambda k: math.prod(r["group"][k] for r in factors)
+    name = by_id[SAME_GROUP[groups]]["group"]["name"] if groups in SAME_GROUP else times([r["group"]["name"] for r in factors])
+    return {
+        "id": d["id"], "index": int(d["id"].split(".")[1]), "p": F1["p"], "n": F1["n"] + F2["n"], "order": order,
+        "group": {"name": name, "centre_order": product("centre_order"), "derived_order": product("derived_order"),
+                  "small_group_id": None, "direct_factors": [list(g) for g in groups]},
+        "almost_reduced": True, "inside": d["factors"], "index_in_product": 1, "swaps_factors": False, "factors": d["factors"],
+        "out_S": {k: math.prod(r["out_S"][k] for r in factors) for k in ("order", "aut_order")}, "essentials": essentials,
+        "fusion_group": None, "realisation": "product", "references": []}
+
+
+def all_direct_products(records, order):
+    """The factors, as IDs of indecomposable systems, of every direct product of this order of almost reduced systems in the library."""
+    by_id = {r["id"]: r for r in records}
+    reduced = [r for r in records if r["almost_reduced"] and order % r["order"] == 0]
+    return {tuple(sorted(x["id"] for r in (a, b) for x in base_factors(r, by_id)))
+            for a in reduced for b in reduced if a["order"] * b["order"] == order}
 
 
 def product_systems(records):
@@ -25,6 +87,9 @@ def product_systems(records):
             if by_id[a]["almost_reduced"] and by_id[b]["almost_reduced"]}
     systems = []
     for d in found_systems().values():
+        if d["found_by"] == "direct product":
+            systems.append(direct_product(d, by_id))
+            continue
         if d["found_by"] != "products.g":
             continue
         inside, index, swap = d.get("inside") or d["factors"], d.get("index", 1), bool(d.get("swap"))
@@ -73,6 +138,9 @@ def product_systems(records):
             "realisation": "named" if name else ("exotic" if exotic else "product") if "factors" in d else
                            "probably_exotic" if exotic else "probably_realised",
             "references": []})
+    direct = [tuple(sorted(x["id"] for f in r["factors"] for x in base_factors(by_id[f], by_id))) for r in systems if r["order"] == 1024]
+    if len(set(direct)) != len(direct) or set(direct) != all_direct_products(records, 1024):
+        raise ValueError("the direct products of order 2^10 are not all here once")
     systems.sort(key=lambda r: (r["p"], r["n"], r["index"]))
     return systems
 
