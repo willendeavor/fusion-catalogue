@@ -59,7 +59,7 @@ def overview(records, coverage, extra):
     items = "".join(f'<li><b>{n:,}</b><a href="{html.escape(url)}">{text}</a></li>' for n, url, text in views if n)
     return page("Small Fusion Systems", f"""
 <h1>Small Fusion Systems</h1>
-<p class="lead">A catalogue of {len(records):,} saturated fusion systems on small {math("<i>p</i>")}-groups, with their essential subgroups, automisers and basic properties.</p>
+<p class="lead">A catalogue of {len(records):,} saturated fusion systems on small {math("<i>p</i>")}-groups, and {len(extra)} added later, with their essential subgroups, automisers and basic properties.</p>
 <form class="jump" id="jump"><label>Go to a fusion system by ID, such as 27.1
 <input type="text" name="id" inputmode="decimal" autocomplete="off" required pattern="\\s*\\d+\\.\\d+\\s*" title="An ID is the order of S, a dot, then an index: 27.1"></label><button>Open</button></form>
 <h2>Fusion systems by order of <i>S</i></h2>
@@ -78,7 +78,7 @@ document.querySelector("#jump").addEventListener("submit", e => {{
   const last = {json.dumps(last)};
   location.href = index >= 1 && index <= last[order] ? `fs/${{order}}.${{index}}.html` : `browse.html?q=${{order}}.${{index}}`;
 }});
-</script>""", current="index.html", description=f"A catalogue of {len(records):,} fusion systems on p-groups of small order.")
+</script>""", current="index.html", description=f"A catalogue of {len(records):,} saturated fusion systems on small p-groups, and {len(extra)} added later, with their essential subgroups, automisers and basic properties.")
 
 
 def browse(records, extra):
