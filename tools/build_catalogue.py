@@ -6,6 +6,7 @@
 #        gap-library/found.jsonl            the systems that were found later
 #        the papers, in references.py and literature.py
 #        tools/splittings.txt              the systems that were found here to be direct products
+#        tools/identifications.txt         the smaller systems that settle others by a theorem
 # Writes catalogue/fusion_systems.json      one object per fusion system, plus totals and coverage
 #        catalogue/fusion_systems.sqlite    the same data as tables
 # Systems that are in the literature but not in the MAGMA library are kept apart, as paper_systems, and those that were
@@ -17,6 +18,7 @@ import re
 import sqlite3
 from pathlib import Path
 
+import identifications
 import named_systems
 import paper_systems
 import product_systems
@@ -24,7 +26,7 @@ import literature
 import references
 import splittings
 
-VERSION = "1.0"       # also in CITATION.cff. Change it when a system or a status changes
+VERSION = "1.1"       # also in CITATION.cff. Change it when a system or a status changes
 SOURCE = Path("source/magma_library.json")
 OUT = Path("catalogue")
 
@@ -42,7 +44,7 @@ GROUP_COUNTS = {
 FINITE = {"named", "constrained", "product", "realised"}      # the statuses that say there is a finite group
 
 
-def realisation_status(record, factor_statuses, computed_statuses=(), smaller_status=None):
+def realisation_status(record, factor_statuses, computed_statuses=(), smaller_status=None, identified=False):
     """What is known about F being the fusion system of a finite group.
 
     named         a group G with F = F_S(G) is recorded in MAGMA, or named in a paper
@@ -53,14 +55,22 @@ def realisation_status(record, factor_statuses, computed_statuses=(), smaller_st
     exotic_by_splitting, realised_by_splitting
                   the same as exotic and product, except that a splitting into direct factors was computed here. No paper
                   states that splitting, so these are never counted with the others either.
+    exotic_by_theorem, realised_by_theorem
+                  a published theorem gives it from the status of a smaller system, and that system was identified here by an
+                  isomorphism found by computer, or F has a direct factor with such a status. No paper states the
+                  isomorphism, so these are never counted with the others either.
     probably_exotic, probably_realised
-                  conjectural: inferred from a smaller system that was computed here from the stored automorphisms, or
-                  from a factor with such a status. No paper states it, so it is never counted with the others.
+                  conjectural: the same, but the smaller system was only compared with an entry, without an isomorphism
     unknown       none of these apply. This does not mean that F is exotic.
 
-    smaller_status is the status of that smaller system, O^p(F) or O^p(C_F(Q)/Z(Q)) with Q = O_p(F). By Lemmas 1.6 and
-    1.15 and Theorems A and C of BMOR21, with Proposition 2.18 of AOV12, F is exotic exactly when it is. The theorems
-    are proved. What is not is that the stored record and the computation are right.
+    smaller_status is the status of that smaller system R, which is O^p(F), or O^p(C_F(Q)/Z(Q)) with Q = O_p(F). Whether it was
+    identified by an isomorphism is in identified. F is exotic exactly when R is:
+    - If F is the system of G, then that of C_G(Q)/Z(Q) is C_F(Q)/Z(Q), by Lemma 1.6 of BMOR21. The hyperfocal subgroup is the
+      Sylow subgroup of O^p of a group, by Lemma 1.15 there, and it has only one subsystem of p-power index, by Theorem 4.3
+      of BCGLO07. So O^p of that group realises R.
+    - F has the same reduction as R. For every R here that comes from a finite group, that is the fusion system of a finite
+      simple group: it is R itself, except that 81.24 reduces to 81.20 and 625.11 to 625.1. So F comes from a finite group,
+      by Corollary D of BMOR21. If O_p(F) = 1, Theorem A there is enough.
 
     factor_statuses holds the status of each direct factor, and is empty if none are recorded. computed_statuses is the
     same for the factors that were computed here, without those that have no essential subgroups: S is normal in such
@@ -82,6 +92,10 @@ def realisation_status(record, factor_statuses, computed_statuses=(), smaller_st
         return "exotic_by_splitting"
     if (computed_statuses and set(computed_statuses) <= FINITE) or (factor_statuses and set(factor_statuses) <= FINITE | {"realised_by_splitting"}):
         return "realised_by_splitting"
+    if "exotic_by_theorem" in factor_statuses or (identified and smaller_status == "exotic"):
+        return "exotic_by_theorem"
+    if (factor_statuses and set(factor_statuses) <= FINITE | {"realised_by_splitting", "realised_by_theorem"}) or (identified and smaller_status in FINITE):
+        return "realised_by_theorem"
     if "probably_exotic" in factor_statuses or smaller_status in ("exotic", "probably_exotic"):
         return "probably_exotic"
     if factor_statuses and "unknown" not in factor_statuses:
@@ -97,13 +111,14 @@ PAPER_COUNTS = {3**4: 15, 3**5: 16, 3**6: 70, 3**7: 88, 5**4: 30, 5**5: 58, 5**6
 
 
 def add_statuses(records):
-    by_id = {r["id"]: r for r in records}
+    by_id, identified = {r["id"]: r for r in records}, identifications.identifications()
     # Factors always have smaller order, so they are done first
     for r in sorted(records, key=lambda r: r["order"]):
         smaller = by_id.get(r["hyperfocal_system"] or r["reduces_to"])
         r["realisation"] = realisation_status(
             r, [by_id[f]["realisation"] for f in r["factors"] or []],
-            [by_id[f["system"]]["realisation"] for f in r["computed_factors"] or [] if f["system"]], smaller and smaller["realisation"])
+            [by_id[f["system"]]["realisation"] for f in r["computed_factors"] or [] if f["system"]], smaller and smaller["realisation"],
+            r["id"] in identified)
         if r["constrained"] and "exotic" in r["realisation"]:
             raise ValueError(f"{r['id']} is constrained, so it cannot be exotic")
 
@@ -152,6 +167,7 @@ def coverage(records, extra, built, named, searched):
             "almost_reduced": sum(r["almost_reduced"] for r in here),
             "with_group": sum(r["fusion_group"] is not None for r in here),
             "exotic": sum(r["realisation"] == "exotic" for r in here),
+            "exotic_by_theorem": sum(r["realisation"] == "exotic_by_theorem" for r in here),
             "probably_exotic": sum(r["realisation"] == "probably_exotic" for r in here),
             "exotic_by_splitting": sum(r["realisation"] == "exotic_by_splitting" for r in here),
             "decomposable": sum(r["factors"] is not None for r in here),
@@ -190,7 +206,7 @@ SCHEMA = """
             -- if factor_id is null, S and Out_F(S) of a factor with no essential subgroups
             group_name TEXT, "order" INT, small_group_id INT, out_name TEXT, out_order INT, PRIMARY KEY (system_id, position));
         CREATE TABLE coverage (
-            p INT, n INT, "order" INT PRIMARY KEY, total INT, almost_reduced INT, with_group INT, exotic INT, probably_exotic INT,
+            p INT, n INT, "order" INT PRIMARY KEY, total INT, almost_reduced INT, with_group INT, exotic INT, exotic_by_theorem INT, probably_exotic INT,
             exotic_by_splitting INT, decomposable INT, decomposable_computed INT, groups_searched INT, groups_of_order INT, paper_almost_reduced INT, from_paper INT, from_products INT, from_groups INT);
         CREATE TABLE paper_system (     -- not in the original database: see tools/paper_systems.py
             id TEXT PRIMARY KEY, label TEXT, p INT, n INT, "order" INT, group_name TEXT, small_group_id INT,
@@ -285,7 +301,7 @@ def write_sqlite(path, records, orders, removed, extra, built, named):
     insert_records(db, records)
     insert_added(db, extra, built, named)
     db.executemany("INSERT INTO paper VALUES (?,?,?,?,?,?)", [(k, *v) for k, v in references.PAPERS.items()])
-    db.executemany(f"INSERT INTO coverage VALUES ({','.join('?' * 17)})", [tuple(o.values()) for o in orders])
+    db.executemany(f"INSERT INTO coverage VALUES ({','.join('?' * 18)})", [tuple(o.values()) for o in orders])
     db.execute("INSERT INTO release VALUES (?)", (VERSION,))
     db.executemany("INSERT INTO removed VALUES (?,?)", removed.items())
     db.commit()
@@ -314,6 +330,7 @@ def main():
         r["repaired"] = r["id"] in repaired
     extra = paper_systems.paper_systems(records)
     built = product_systems.product_systems(records)
+    identifications.check_all_used(records + built)
     named = named_systems.named_systems(records)
     described = {r["id"] for r in records if r["status"] == "restored"} | {r["id"] for r in extra + built + named}
     if described != set(paper_systems.found_systems()):

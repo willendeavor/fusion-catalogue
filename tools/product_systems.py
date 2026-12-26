@@ -6,18 +6,29 @@
 # products.g. The others, with found_by "direct product", are those of order 2^9 and 2^10 that were missing: see direct_product().
 # The names and centralisers of the subgroups are those of the entry for the product, because the subgroups are the same.
 #
-# Whether there is a finite group is worked out here. F has the same O^p'(F) as the product up to the part that the index
-# removes, so by BMOR21 it should come from a finite group exactly when both factors do. That was not checked by building a
-# group, so the status is a "probably", except for F1 wr C2 where F1 has a named group G: that is the system of G wr C2.
+# Whether there is a finite group follows from published theorems, once the images F1 and F2 on the two factors are known. Those
+# were identified in GAP: see identifications.py. So the status is "by theorem", except for F1 wr C2 where F1 has a named
+# group G: that is the system of G wr C2.
+# - If F1 or F2 is exotic, so is F: if G realises F, then N_G(S1)/S1 realises F2 (PS21, start of Appendix A). This needs S1 and
+#   S2 to be strongly closed in the part of F that does not swap them. S1 is normal in S, so N_F(S1) lies in that part.
+# - The components of F are those of F1 and F2. If they come from finite groups, so does F, by Corollary B of BMOR21. It is not
+#   enough for p >= 5 that F1 and F2 do: see Example 6 of HL25. FROM_GROUPS has the factors whose components were checked.
 
 import collections
 import math
 
+from identifications import identifications
 from paper_systems import found_systems
 
 # The SmallGroup IDs of these groups, where GAP can identify them
 SMALL_GROUPS = {"117649.262": [117649, 262], "78125.32953": [78125, 32953]}
 WREATH = "{}wrC2"
+# Factors with one component, which is the fusion system of a finite simple group, as computed with ComponentsOfFusionSystem
+FROM_GROUPS = {
+    "27.3": "27.1", "27.4": "27.2", "81.4": "81.3", "81.5": "81.1", "81.24": "81.20", "125.2": "125.1", "243.7": "81.20", "243.22": "243.17",
+    "243.23": "243.18", "243.24": "243.21", "343.4": "343.1", "343.5": "343.1", "343.7": "343.2", "343.9": "343.3", "343.11": "343.1",
+    "343.12": "343.6", "625.11": "625.1", "625.23": "625.1", "625.26": "625.21",
+}
 
 
 def base_factors(r, by_id):
@@ -85,7 +96,7 @@ def product_systems(records):
     product = {tuple(sorted(r["factors"])): r for r in records if r["factors"] and len(r["factors"]) == 2}
     here = {tuple(sorted(r["group"]["name"] for r in (by_id[a], by_id[b]))): r for (a, b), r in product.items()
             if by_id[a]["almost_reduced"] and by_id[b]["almost_reduced"]}
-    systems = []
+    systems, identified = [], identifications()
     for d in found_systems().values():
         if d["found_by"] == "direct product":
             systems.append(direct_product(d, by_id))
@@ -130,13 +141,18 @@ def product_systems(records):
             G = F1["fusion_group"]
             name = WREATH.format(f"({G})" if any(c in G for c in ".*:") else G)
         exotic = "exotic" in status
+        if "factors" not in d and not name:
+            if sorted(identified.get(d["id"], [])) != sorted(inside):
+                raise ValueError(f"{d['id']}: the images on the two factors were not identified")
+            if not exotic and not all(by_id[FROM_GROUPS[i]]["realisation"] == "named" for i in inside):
+                raise ValueError(f"{d['id']}: the components were not checked")
         systems.append({
             "id": d["id"], "index": int(d["id"].split(".")[1]), "p": F1["p"], "n": F1["n"] + F2["n"], "order": order,
             "group": {**{k: P["group"][k] for k in ("name", "centre_order", "derived_order")}, "small_group_id": SMALL_GROUPS.get(d["group"])},
             "almost_reduced": True, "inside": inside, "index_in_product": index, "swaps_factors": swap, "factors": d.get("factors"),
             "out_S": {"order": n_out, "aut_order": n_aut}, "essentials": essentials, "fusion_group": name,
             "realisation": "named" if name else ("exotic" if exotic else "product") if "factors" in d else
-                           "probably_exotic" if exotic else "probably_realised",
+                           "exotic_by_theorem" if exotic else "realised_by_theorem",
             "references": []})
     # every direct product of these orders is in the MAGMA library or here, and only once
     for order in (512, 1024):

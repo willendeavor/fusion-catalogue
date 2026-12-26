@@ -14,7 +14,7 @@
   const heads = [...document.querySelectorAll(".results th[data-key]")];
   const sortKeys = { out: OUT, core: CORE, focal: FOCAL, classes: r => r[ESS].length };
   const realised = { named: "Named group", constrained: "Constrained", product: "Product", realised: "Realised",
-    exotic: "None: exotic", exotic_by_splitting: "None: exotic<br><small>calculated with<br>FusionConstructions</small>", realised_by_splitting: "Has one<br><small>calculated with<br>FusionConstructions</small>", probably_exotic: "Probably exotic", probably_realised: "Probably realised", unknown: "Not known" };
+    exotic: "None: exotic", exotic_by_splitting: "None: exotic<br><small>calculated with<br>FusionConstructions</small>", realised_by_splitting: "Has one<br><small>calculated with<br>FusionConstructions</small>", exotic_by_theorem: "None: exotic<br><small>by a theorem,<br>checked by computer</small>", realised_by_theorem: "Has one<br><small>by a theorem,<br>checked by computer</small>", probably_exotic: "Probably exotic", probably_realised: "Probably realised", unknown: "Not known" };
   const squash = s => s.toLowerCase().replace(/\s+/g, "");
   const plain = names.map(([text]) => squash(text));
   let page = 0, sort = "", descending = false, found = [];

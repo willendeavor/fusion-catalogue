@@ -99,6 +99,7 @@ def product_group(r, by_id):
     return [x for part in parts for x in part] if parts and all(parts) else []
 
 
+BY_THEOREM = 'by <a href="../methods.html#by-theorem">a theorem, checked by computer</a>'
 CALCULATED = 'calculated with <a href="../methods.html#splittings">FusionConstructions</a>'
 
 
@@ -126,6 +127,26 @@ def by_splitting(r, by_id):
         return f"{answer}{why}."
     computed = [f for f in factors if status[f] == r["realisation"]]
     return f"{answer}That depends on its factor {names(computed)}, whose status was calculated in the same way."
+
+
+def by_theorem_answer(r):
+    """The start of the answer for a status that is given by a theorem and a calculation."""
+    return f"<b>{'No, it is exotic' if r['realisation'] == 'exotic_by_theorem' else 'Yes'}, {BY_THEOREM}</b>. "
+
+
+def by_theorem(r, by_id, papers):
+    """Whether F comes from a finite group, for a status that a theorem gives from a smaller system that was identified here."""
+    smaller = r["hyperfocal_system"] or r["reduces_to"]
+    if not smaller:
+        decides = sorted({f for f in r["factors"] if by_id[f]["realisation"] == r["realisation"]})
+        return f"{by_theorem_answer(r)}That depends on its factor {' and '.join(map(link, decides))}, whose status was found in the same way."
+    exotic = r["realisation"] == "exotic_by_theorem"
+    shape = HYPERFOCAL if r["hyperfocal_system"] else REDUCTION
+    theorem = ("Lemma 1.15" if r["hyperfocal_system"] else "Lemmas 1.6 and 1.15") if exotic else "Theorem A" if r["hyperfocal_system"] else "Corollary D"
+    theorems = cite(papers, f"BMOR21, {theorem}", "../") + (f" and {cite(papers, 'BCGLO07, Theorem 4.3', '../')}" if exotic else "")
+    return (f"{by_theorem_answer(r)}{math(shape)} is {link(smaller)}, which {'is exotic' if exotic else 'comes from a finite group'}. "
+            + ("" if r["hyperfocal_system"] else f"Here {math(f'<i>Q</i> = {CORE}')}. ")
+            + f"A calculation made for this catalogue found the isomorphism, and {theorems} {'do' if exotic else 'does'} the rest.")
 
 
 def reference_list(r, papers):
@@ -174,6 +195,8 @@ def realised_text(r, by_id, papers):
             realised += ", because " + " and ".join(f'<a href="{f}.html">{f}</a>' for f in bad) + (" is" if len(bad) == 1 else " are")
     elif r["realisation"].endswith("_by_splitting"):
         realised = by_splitting(r, by_id)
+    elif r["realisation"].endswith("_by_theorem"):
+        realised = by_theorem(r, by_id, papers)
     elif r["realisation"].startswith("probably"):
         guess = "exotic" if r["realisation"] == "probably_exotic" else "yes"
         realised = f"<b>Conjectural: probably {guess}</b>. This is not proved, and no paper states it. "
@@ -323,14 +346,15 @@ def built_entry(r, papers, others, by_id):
     else:
         what = f"It is a subsystem of index {m} in the product of {link(r['inside'][0])} and {link(r['inside'][1])}, and maps onto both."
     exotic = [i for i in dict.fromkeys(r["inside"]) if by_id[i]["realisation"] == "exotic"]
-    conjecture = f'<b>This is a conjecture</b>, worked out here from {cite(papers, "BMOR21", "../")}. No paper states it for this fusion system. <a href="../methods.html#built">Why</a>'
+    identified = "The images on the two factors were identified by a calculation made for this catalogue."
     realised = {
         "named": lambda: f"{math('<i>G</i> =')} {group(r['fusion_group'])}, because {link(r['inside'][0])} is the fusion system of {group(by_id[r['inside'][0]]['fusion_group'])}",
         "exotic": lambda: f"No, it is exotic, because its factor {link(exotic[0])} is",
         "product": lambda: "Yes, as a product of groups realising its factors: " + math(" × ").join(
             f"({group(x)})" if re.search(r"[.:*]", x) else group(x) for part in parts for x in part),
-        "probably_exotic": lambda: f"Probably not: {' and '.join(map(link, exotic))} {'is' if len(exotic) == 1 else 'are'} exotic. {conjecture}",
-        "probably_realised": lambda: f"Probably, because {' and '.join(map(link, dict.fromkeys(r['inside'])))} {'do' if len(set(r['inside'])) > 1 else 'does'}. {conjecture}",
+        "exotic_by_theorem": lambda: f"{by_theorem_answer(r)}It maps onto {' and '.join(map(link, exotic))}, which {'is' if len(exotic) == 1 else 'are'} exotic, "
+                                     f"and {cite(papers, 'PS21, Appendix A', '../')} shows that this is enough. {identified}",
+        "realised_by_theorem": lambda: f"{by_theorem_answer(r)}All of its components come from finite simple groups, and by {cite(papers, 'BMOR21, Corollary B', '../')} that is enough. {identified}",
     }[r["realisation"]]()
     small = ", SmallGroup({}, {})".format(*g["small_group_id"]) if g["small_group_id"] else ""
     if g.get("direct_factors"):

@@ -14,6 +14,7 @@ PAPERS = {
     "AO16": ("M. Aschbacher, B. Oliver", "Fusion systems", "Bull. Amer. Math. Soc. 53 (2016), 555–615", "10.1090/bull/1538", None),
     "AOV12": ("K. K. S. Andersen, B. Oliver, J. Ventura", "Reduced, tame and exotic fusion systems", "Proc. Lond. Math. Soc. 105 (2012), 87–152", "10.1112/plms/pdr065", "1009.0622"),
     "AOV17": ("K. K. S. Andersen, B. Oliver, J. Ventura", "Reduced fusion systems over 2-groups of small order", "J. Algebra 489 (2017), 310–372", "10.1016/j.jalgebra.2017.06.016", "1606.05059"),
+    "BCGLO07": ("C. Broto, N. Castellana, J. Grodal, R. Levi, B. Oliver", "Extensions of p-local finite groups", "Trans. Amer. Math. Soc. 359 (2007), 3791–3858", "10.1090/s0002-9947-07-04225-0", "math/0502359"),
     "Ben98": ("D. J. Benson", "Cohomology of Sporadic Groups, Finite Loop Spaces, and the Dickson Invariants", "Geometry and Cohomology in Group Theory, Cambridge Univ. Press (1998), 10–23", "10.1017/cbo9780511666131.003", None),
     "BGLvB26": ("D. Burrell, P. Gautam, J. Lynd, M. van Beek", "Fusion systems on groups of order 2^10", "Preprint (2026)", None, "2612.12978"),
     "BLO24": ("C. Broto, R. Levi, B. Oliver", "Realizability of fusion systems by discrete groups", "Trans. Amer. Math. Soc. 379 (2026), 5261–5317", "10.1090/tran/9671", "2409.09703"),
@@ -289,7 +290,7 @@ LINKS = [
 ]
 
 # F: O^p(F), for systems whose hyperfocal subgroup T is smaller than S. O^p(F) is a system on T. F comes from a finite group
-# exactly when O^p(F) does: by BMOR21, Theorem A, in one direction, and by the hyperfocal subgroup theorem in the other.
+# exactly when O^p(F) does: see realisation_status in build_catalogue.py.
 # T and O^p(F) were computed from the stored automorphisms.
 HYPERFOCAL = {
     "243.178": "81.2", "243.180": "81.6", "243.182": "81.16", "243.184": "81.17", "243.187": "81.21", "243.188": "81.22",
@@ -359,7 +360,18 @@ def add_consequences(records):
         if (r["realisation"] == "exotic" and not r["exotic_source"]) or r["realisation"] == "exotic_by_splitting":
             found.append(("HL25, Theorem 1", "decides from its components whether a fusion system is exotic, so a product with an exotic factor is exotic" + (
                 "" if r["realisation"] == "exotic" else ". The paper does not discuss this fusion system, and the splitting was calculated with FusionConstructions")))
-        if r["hyperfocal_system"] or r["reduces_to"]:
+        if r["realisation"] == "exotic_by_theorem" and r["factors"]:
+            found.append(("HL25, Theorem 1", "decides from its components whether a fusion system is exotic, so a product with an exotic factor is exotic. The paper does not discuss this fusion system, and the status of the factor depends on a calculation"))
+        elif r["realisation"] == "realised_by_theorem" and not r["factors"]:
+            found.append(("BMOR21, " + ("Theorem A" if r["hyperfocal_system"] else "Corollary D"),
+                          ("shows that this fusion system comes from a finite group, because the smaller one named above does" if r["hyperfocal_system"] else
+                           "shows that this fusion system comes from a finite group, because its reduction, which is that of the smaller one named above, comes from a finite simple group") +
+                          ". The paper does not discuss this fusion system, and the smaller one was identified here by computer"))
+        elif r["realisation"] == "exotic_by_theorem":
+            found.append(("BMOR21, " + ("Lemma 1.15" if r["hyperfocal_system"] else "Lemmas 1.6 and 1.15"),
+                          "shows, with the next paper, that if this fusion system came from a finite group then so would the smaller one named above, which is exotic. The paper does not discuss this fusion system, and the smaller one was identified here by computer"))
+            found.append(("BCGLO07, Theorem 4.3", "there is only one subsystem of {p}-power index on each subgroup that contains the hyperfocal subgroup".replace("{p}", "p")))
+        elif r["hyperfocal_system"] or r["reduces_to"]:
             found.append(("BMOR21, Lemma 1.15 and Theorem A" if r["hyperfocal_system"] else "BMOR21, Lemmas 1.6 and 1.15 and Theorems A and C",
                           "relates this fusion system to one on a smaller group. The paper does not discuss this fusion system, and the smaller one was computed here"))
         for source, claim in found:
