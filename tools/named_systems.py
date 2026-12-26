@@ -8,34 +8,34 @@
 
 from paper_systems import found_systems
 
-CLAIM = "the only reduced system on this {} group, and it is tame"
-SPORADIC = "one of the three nonconstrained centre-free systems on this group. The others are those of PSL5(2) and {}"
+CLAIM = "the only reduced fusion system on this {} group, and it is tame"
+SPORADIC = "one of the three nonconstrained centre-free fusion systems on this group. The others are those of PSL5(2) and {}"
 
 # id: (name of S, |Z(S)|, |S'|, finite group, which other groups have the system, names of the essential subgroups by order,
 #      a system of the MAGMA library on the same group, references as (paper, place, about, claim))
 SYSTEMS = {
     "512.50": ("D256", 2, 128, "PSL(2,3583)", "PSL2(q) for all q = ±511 mod 1024", {4: "C2^2"}, None, [
-        ("AOV17", "Theorem 6.1(a)", "system", "the system of PSL2(q), with q = ±511 mod 1024"),
+        ("AOV17", "Theorem 6.1(a)", "system", "the fusion system of PSL2(q), with q = ±511 mod 1024"),
         ("AOV12", "Proposition 4.3", "system", CLAIM.format("dihedral"))]),
     "512.51": ("SD512", 2, 128, "PSL(3,127)", "PSL3(q) for all q = 127 mod 256", {4: "C2^2", 8: "Q8"}, None, [
-        ("AOV17", "Theorem 6.1(b)", "system", "the system of PSL3(q), with q = 127 mod 256"),
+        ("AOV17", "Theorem 6.1(b)", "system", "the fusion system of PSL3(q), with q = 127 mod 256"),
         ("AOV12", "Proposition 4.4", "system", CLAIM.format("semidihedral"))]),
     "512.52": ("SmallGroup(512,60329)", 2, 64, "HS", None, {}, None, [
-        ("AOV17", "Theorem 6.1(i) and Proposition 6.3", "system", "the system of HS, the only reduced one on this group, and it is tame")]),
+        ("AOV17", "Theorem 6.1(i) and Proposition 6.3", "system", "the fusion system of HS, the only reduced one on this group, and it is tame")]),
     "512.53": ("SmallGroup(512,58362)", 2, 64, "O'N", None, {}, None, [
-        ("AOV17", "Theorem 6.1(j) and Proposition 6.3", "system", "the system of O'N, the only reduced one on this group, and it is tame")]),
+        ("AOV17", "Theorem 6.1(j) and Proposition 6.3", "system", "the fusion system of O'N, the only reduced one on this group, and it is tame")]),
     "512.54": (None, 8, 8, "PSL(2,7)wrC3", None, {256: "C2^2*D4^2"}, "512.48", []),
     "1024.20": ("D512", 2, 256, "PSL(2,5119)", "PSL2(q) for all q = ±1023 mod 2048", {4: "C2^2"}, None, [
-        ("BGLvB26", "Theorem 4.1(a)", "system", "the system of PSL2(q), with q = ±1023 mod 2048"),
+        ("BGLvB26", "Theorem 4.1(a)", "system", "the fusion system of PSL2(q), with q = ±1023 mod 2048"),
         ("AOV12", "Proposition 4.3", "system", CLAIM.format("dihedral"))]),
     "1024.21": ("SD1024", 2, 256, "PSL(3,1279)", "PSL3(q) for all q = 255 mod 512", {4: "C2^2", 8: "Q8"}, None, [
-        ("BGLvB26", "Theorem 4.1(b)", "system", "the system of PSL3(q), with q = 255 mod 512"),
+        ("BGLvB26", "Theorem 4.1(b)", "system", "the fusion system of PSL3(q), with q = 255 mod 512"),
         ("AOV12", "Proposition 4.4", "system", CLAIM.format("semidihedral"))]),
     "1024.22": (None, 2, 64, "M24", None, {}, "1024.17", [
-        ("BGLvB26", "Theorem 4.1(g)", "system", "the system of M24"),
+        ("BGLvB26", "Theorem 4.1(g)", "system", "the fusion system of M24"),
         ("OV09", "Theorem 6.10", "system", SPORADIC.format("He"))]),
     "1024.23": (None, 2, 64, "He", None, {}, "1024.17", [
-        ("BGLvB26", "Theorem 4.1(g)", "system", "the system of He"),
+        ("BGLvB26", "Theorem 4.1(g)", "system", "the fusion system of He"),
         ("OV09", "Theorem 6.10", "system", SPORADIC.format("M24"))]),
 }
 
@@ -49,7 +49,7 @@ def named_systems(records):
     by_id = {r["id"]: r for r in records}
     found = {i: d for i, d in found_systems().items() if d["found_by"] == "named.g"}
     if found.keys() != SYSTEMS.keys():
-        raise ValueError("found.jsonl does not have the systems that are described in named_systems.py")
+        raise ValueError("found.jsonl does not have the fusion systems that are described in named_systems.py")
     systems = []
     for i, (name, centre, derived, fusion_group, also, shapes, same_group, papers) in SYSTEMS.items():
         d, (order, index) = found[i], map(int, i.split("."))

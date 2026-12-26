@@ -66,7 +66,7 @@
     page = Math.min(page, pages - 1);
     const start = page * PAGE, slice = found.slice(start, start + PAGE);
     body.innerHTML = slice.map(row).join("") ||
-      `<tr><td colspan="8">No systems match. Try removing a filter, or search for an ID such as 27.1.</td></tr>`;
+      `<tr><td colspan="8">No fusion systems match. Try removing a filter, or search for an ID such as 27.1.</td></tr>`;
     const added = found.filter(r => r[ADDED]).length, own = found.length - added;
     const total = [own || !added ? `${number(own)} fusion system${own === 1 ? "" : "s"}` : "",
       added ? `${added} added later` : ""].filter(Boolean).join(" and ");

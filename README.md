@@ -2,10 +2,10 @@
 
 A library of saturated fusion systems on finite p-groups, with what is known about each: its essential subgroups, whether it comes from a finite group, and the papers that describe it.
 
-- **5,937 systems** from the library SmallFusionSystems of the Magma package [fusion-systems](https://github.com/willendeavor/fusion-systems).
-- **230 systems** that were added later and are counted separately: 42 of order 5^6 that are in the paper of Parker and Semeraro, 179 of order 2^9, 2^10, 3^8, 5^7 and 7^6 that were built from direct products, and 9 of order 2^9 and 2^10 that were built from finite groups, 8 of them because they are in papers of Andersen, Oliver and Ventura or of Burrell, Gautam, Lynd and van Beek.
+- **5,937 fusion systems** from the library SmallFusionSystems of the Magma package [fusion-systems](https://github.com/willendeavor/fusion-systems).
+- **230 fusion systems** that were added later and are counted separately: 42 of order 5^6 that are in the paper of Parker and Semeraro, 179 of order 2^9, 2^10, 3^8, 5^7 and 7^6 that were built from direct products, and 9 of order 2^9 and 2^10 that were built from finite groups, 8 of them because they are in papers of Andersen, Oliver and Ventura or of Burrell, Gautam, Lynd and van Beek.
 
-Every system has an ID such as `27.1`: the order of the group S, then a number. IDs do not change.
+Every fusion system has an ID such as `27.1`: the order of the group S, then a number. IDs do not change.
 
 **This is not a classification.** For most orders, only some of the groups S were searched. The About page of the site has a table of what was searched, and the Methods page says how each kind of result was reached.
 
@@ -18,13 +18,13 @@ Every system has an ID such as `27.1`: the order of the group S, then a number. 
     gap> List( F.essentials, e -> [ Size( e.E ), e.order ] );
     [ [ 9, 48 ], [ 9, 48 ] ]
 
-**To find out which system you have**, `IdFusionSystem( F )` gives the ID of a fusion system, or `fail` if it is not in the library. It needs the GAP package FusionSystems of Parker and Semeraro, which does not come with GAP:
+**To find out which fusion system you have**, `IdFusionSystem( F )` gives the ID of a fusion system, or `fail` if it is not in the library. It needs the GAP package FusionSystems of Parker and Semeraro, which does not come with GAP:
 
     gap> LoadPackage( "FusionSystems" );;
     gap> IdFusionSystem( GroupFusionSystem( PSL( 3, 3 ), 3 ) );
     "27.1"
 
-`AsFusionSystem( F )` turns a system of the library into an object of that package. FusionConstructions, an add-on to it for direct products, O^p(F) and O^p'(F), was written alongside this catalogue and is not public yet.
+`AsFusionSystem( F )` turns a fusion system of the library into an object of that package. FusionConstructions, an add-on to it for direct products, O^p(F) and O^p'(F), was written alongside this catalogue and is not public yet.
 
 **As data:** `catalogue/fusion_systems.json` and `catalogue/fusion_systems.sqlite` have the properties, sources and references. `gap-library/` has the automorphisms, as one JSON object per line.
 
@@ -35,7 +35,7 @@ The public copy is at https://willendeavor.github.io/fusion-catalogue/, and `.gi
 ## Proved, or only probable
 
 - `exotic` and `realised` are only used if a paper says so, or if it follows from general theorems and such a paper.
-- `exotic_by_splitting` and `realised_by_splitting` were calculated with FusionConstructions, which found that the system is a direct product. The factors are in `computed_factors`, apart from the `factors` that Magma recorded. `tools/splittings.g` repeats the calculation. It has not been published or reviewed.
+- `exotic_by_splitting` and `realised_by_splitting` were calculated with FusionConstructions, which found that the fusion system is a direct product. The factors are in `computed_factors`, apart from the `factors` that Magma recorded. `tools/splittings.g` repeats the calculation. It has not been published or reviewed.
 - `probably_exotic` and `probably_realised` are our own calculations. They have not been published or reviewed.
 - `unknown` says nothing either way.
 
@@ -45,7 +45,7 @@ The same goes for the damage in some of the Magma records, which was found by ca
 
 | Folder | Contents |
 |---|---|
-| `gap-library/` | The systems themselves and the GAP code, with its own [README](gap-library/README.md) |
+| `gap-library/` | The fusion systems themselves and the GAP code, with its own [README](gap-library/README.md) |
 | `catalogue/` | What is known about them. Generated: do not edit |
 | `source/` | What was extracted from the Magma records. It does not change |
 | `tools/` | The scripts that build the catalogue (`build_catalogue.py`) and the site (`build_site.py`), with the links to the papers. They need Python 3.12 or later, and no packages |
@@ -62,7 +62,7 @@ The library was made in Magma, as SmallFusionSystems in the package [fusion-syst
 
 ## Versions and citing it
 
-What is known about a system can change, so say which version you used and give the IDs. The version is in `CITATION.cff`, at the start of `catalogue/fusion_systems.json` and at the foot of every page of the site. If the catalogue takes a result from a paper, please cite that paper too.
+What is known about a fusion system can change, so say which version you used and give the IDs. The version is in `CITATION.cff`, at the start of `catalogue/fusion_systems.json` and at the foot of every page of the site. If the catalogue takes a result from a paper, please cite that paper too.
 
 ## Credits
 

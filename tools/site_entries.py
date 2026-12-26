@@ -77,15 +77,15 @@ def warning(r, replaces, copies):
     elif r["status"] == "suspect":
         kind, text = "warning", f"<b>Suspect record.</b> Treat this entry with care: its Magma file appears to contradict itself, but this could not be settled. {why}"
     elif r["duplicate_of"]:
-        kind, text = "warning", f'<b>Duplicate.</b> This is the same system as <a href="{r["duplicate_of"]}.html">{r["duplicate_of"]}</a>. Both IDs are kept, because both are in the Magma library. <a href="../methods.html#duplicates">How duplicates were checked</a>.'
+        kind, text = "warning", f'<b>Duplicate.</b> This is the same fusion system as <a href="{r["duplicate_of"]}.html">{r["duplicate_of"]}</a>. Both IDs are kept, because both are in the Magma library. <a href="../methods.html#duplicates">How duplicates were checked</a>.'
     elif r["status"] == "restored":
-        kind, text = "note", f"The Magma file for this entry is damaged. The system was found again by a later search, with the same properties as listed here. {why}"
+        kind, text = "note", f"The Magma file for this entry is damaged. The fusion system was found again by a later search, with the same properties as listed here. {why}"
     elif r["repaired"]:
         kind, text = "note", f"The Magma file for this entry was damaged and has been repaired. {why}"
     elif replaces:
-        kind, text = "note", f"{replaces} was a damaged copy of this system and has been removed."
+        kind, text = "note", f"{replaces} was a damaged copy of this fusion system and has been removed."
     elif copies:
-        kind, text = "note", f'<a href="{copies}.html">{copies}</a> is the same system.'
+        kind, text = "note", f'<a href="{copies}.html">{copies}</a> is the same fusion system.'
     else:
         return ""
     return f'\n<p class="{kind}">{text}</p>'
@@ -141,7 +141,7 @@ def reference_list(r, papers):
         said = [x for x in said if x]
         return f'<li>{cite(papers, k, "../")}, <cite>{typeset(p["title"])}</cite>{year}{": " + " ".join(said) if said else ""}</li>'
     out = ""
-    for about, heading in (("system", "This system in the literature"), ("group", f"Papers on fusion systems on {math('<i>S</i>')}")):
+    for about, heading in (("system", "This fusion system in the literature"), ("group", f"Papers on fusion systems on {math('<i>S</i>')}")):
         found = collections.defaultdict(list)
         for x in r["references"]:
             if x["about"] == about:
@@ -166,7 +166,7 @@ def realised_text(r, by_id, papers):
         realised = "No, it is exotic"
         if r["projects_to"]:
             f = r["projects_to"]
-            realised += f', because it projects onto the exotic system <a href="{f}.html">{f}</a>. See {said(r["exotic_source"])}'
+            realised += f', because it projects onto the exotic fusion system <a href="{f}.html">{f}</a>. See {said(r["exotic_source"])}'
         elif r["exotic_source"]:
             realised += f", according to {said(r['exotic_source'])}"
         else:
@@ -248,20 +248,20 @@ def entry(r, by_id, papers, related):
 
     body += reference_list(r, papers)
     if related.twins:
-        body += f"\n<h2>Possible duplicates</h2>\n<p>Every property listed here is the same for these systems. They could not be compared, because the record of one of them is damaged or suspect.</p>\n{id_list(related.twins[:LIST_LIMIT])}"
+        body += f"\n<h2>Possible duplicates</h2>\n<p>Every property listed here is the same for these fusion systems. They could not be compared, because the record of one of them is damaged or suspect.</p>\n{id_list(related.twins[:LIST_LIMIT])}"
     same_group = related.same_group
     if same_group:
         reduced = " almost reduced" if r["small_group_source"] == "paper" else ""     # the others have no ID recorded
-        body += f"\n<h2>Other{reduced} systems on this group</h2>\n{id_list(same_group[:LIST_LIMIT])}"
+        body += f"\n<h2>Other{reduced} fusion systems on this group</h2>\n{id_list(same_group[:LIST_LIMIT])}"
         if len(same_group) > LIST_LIMIT:
-            body += f'\n<p><a href="../browse.html?q=SmallGroup({small[0]},{small[1]})">All {len(same_group) + 1}{reduced} systems on this group</a></p>'
+            body += f'\n<p><a href="../browse.html?q=SmallGroup({small[0]},{small[1]})">All {len(same_group) + 1}{reduced} fusion systems on this group</a></p>'
     body += system_list("Added later on this group", related.added, paper_list)
     body += system_list("Products with this factor", related.products)
     body += system_list("Products with this factor, calculated with FusionConstructions", related.computed_products)
-    body += system_list("Built from this system, added later", related.built_on, paper_list)
+    body += system_list("Built from this fusion system, added later", related.built_on, paper_list)
 
     before, after = related.neighbours
-    body += '\n<nav class="step" aria-label="Neighbouring systems">' + "".join(
+    body += '\n<nav class="step" aria-label="Neighbouring fusion systems">' + "".join(
         f'<a href="{x}.html">{text}</a>' if x else "<span></span>"
         for x, text in ((before, f"← {before}"), (after, f"{after} →"))) + "</nav>"
     return page(f"{i}: fusion system on {g['name']}", body, root="../",
@@ -273,17 +273,17 @@ def paper_entry(r, papers, others, in_library):
     g, i = r["group"], r["group"]["small_group_id"][1]
     classes, unknown = len(r["essentials"]), '<span class="note">Not recorded</span>'
     if r["listed"]:
-        notice = "The paper lists this system, and it was found again for this catalogue with a GAP version of the paper’s algorithms."
+        notice = "The paper lists this fusion system, and it was found again for this catalogue with a GAP version of the paper’s algorithms."
         source = cite(papers, "PS21, " + r["references"][0]["place"], "../")
         realised, heading = f"No, it is exotic, according to {source}", f'{r["id"]}: {paper_label(r)}'
     else:
-        notice = "The paper counts this system but does not list it. It was found for this catalogue with a GAP version of the paper’s algorithms, and the finite group was worked out here."
+        notice = "The paper counts this fusion system but does not list it. It was found for this catalogue with a GAP version of the paper’s algorithms, and the finite group was worked out here."
         if i == 240:
             base = f'two copies of <a href="{r["built_from"]}.html">{r["built_from"]}</a>'
         else:
-            base = f'<a href="{r["built_from"]}.html">{r["built_from"]}</a>, the system of {group("PSL(3,25)")},'
+            base = f'<a href="{r["built_from"]}.html">{r["built_from"]}</a>, the fusion system of {group("PSL(3,25)")},'
         realised = f"{math('<i>G</i> =')} {group(r['fusion_group'])}. This extends {base} by {r['extension']}"
-        heading = f"{r['id']}: system of {group(r['fusion_group'])}"
+        heading = f"{r['id']}: fusion system of {group(r['fusion_group'])}"
     name = f"{group(r['out_S']['name'])}, order {r['out_S']['order']}" if r["out_S"]["name"] else f"Order {r['out_S']['order']:,}"
     facts = added_facts(r, f"{group(g['name'])}, SmallGroup({r['order']}, {i})", (math(OUT_S), name), realised)
 
@@ -303,7 +303,7 @@ def paper_entry(r, papers, others, in_library):
         body += '\n<p class="note">The paper prints order 25 for the second essential subgroup, which appears to be a misprint. <a href="../references.html#misprints">Why</a>.</p>'
     body += reference_list(r, papers)
     if in_library:
-        body += f"\n<h2>Systems on this group in the original database</h2>\n{id_list(in_library)}"
+        body += f"\n<h2>Fusion systems on this group in the original database</h2>\n{id_list(in_library)}"
     body += system_list("Others added later on this group", others, paper_list)
     return page(f"{r['id']}: fusion system on {g['name']}", body, root="../",
                 description=f"Fusion system {r['id']} on {g['name']}, order 5^6, not in the original database.")
@@ -323,9 +323,9 @@ def built_entry(r, papers, others, by_id):
     else:
         what = f"It is a subsystem of index {m} in the product of {link(r['inside'][0])} and {link(r['inside'][1])}, and maps onto both."
     exotic = [i for i in dict.fromkeys(r["inside"]) if by_id[i]["realisation"] == "exotic"]
-    conjecture = f'<b>This is a conjecture</b>, worked out here from {cite(papers, "BMOR21", "../")}. No paper states it for this system. <a href="../methods.html#built">Why</a>'
+    conjecture = f'<b>This is a conjecture</b>, worked out here from {cite(papers, "BMOR21", "../")}. No paper states it for this fusion system. <a href="../methods.html#built">Why</a>'
     realised = {
-        "named": lambda: f"{math('<i>G</i> =')} {group(r['fusion_group'])}, because {link(r['inside'][0])} is the system of {group(by_id[r['inside'][0]]['fusion_group'])}",
+        "named": lambda: f"{math('<i>G</i> =')} {group(r['fusion_group'])}, because {link(r['inside'][0])} is the fusion system of {group(by_id[r['inside'][0]]['fusion_group'])}",
         "exotic": lambda: f"No, it is exotic, because its factor {link(exotic[0])} is",
         "product": lambda: "Yes, as a product of groups realising its factors: " + math(" × ").join(
             f"({group(x)})" if re.search(r"[.:*]", x) else group(x) for part in parts for x in part),
@@ -339,7 +339,7 @@ def built_entry(r, papers, others, by_id):
     body = f"""
 <h1>{r["id"]}: {paper_label(r)}</h1>
 <p class="lead">Fusion system on {group(g["name"])}, a group of order {math(f"{p}<sup>{r['n']}</sup>")}, with {plural(classes, "class", "classes")} of essential subgroups.</p>
-<p class="warning"><b>Added later. Not in the original database.</b> It was built for this catalogue from systems that are. {what} <a href="../methods.html#built">About these entries</a>.</p>
+<p class="warning"><b>Added later. Not in the original database.</b> It was built for this catalogue from fusion systems that are. {what} <a href="../methods.html#built">About these entries</a>.</p>
 {facts_list(facts)}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
     body += system_list("Others added later on this group", others, paper_list)
@@ -357,16 +357,16 @@ def named_entry(r, papers, others, in_library):
         realised += f", from {cite(papers, first['paper'] + ', ' + first['place'], '../')}"
         source = "It is in a published list, and was built for this catalogue"
     if r["same_for"]:
-        realised += f". It is also the system of {typeset(r['same_for'])}"
+        realised += f". It is also the fusion system of {typeset(r['same_for'])}"
     body = f"""
-<h1>{r["id"]}: system of {group(r["fusion_group"])}</h1>
+<h1>{r["id"]}: fusion system of {group(r["fusion_group"])}</h1>
 <p class="lead">Fusion system on {s}, a group of order {math(f"{p}<sup>{r['n']}</sup>")}, with {plural(classes, "class", "classes")} of essential subgroups.</p>
 <p class="warning"><b>Added later. Not in the original database.</b> {source}. <a href="../methods.html#named">About these entries</a>.</p>
 {facts_list(added_facts(r, s, out_s_order(r), realised))}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
     body += reference_list(r, papers)
     if in_library:
-        body += f"\n<h2>Almost reduced systems on this group in the original database</h2>\n{id_list(in_library)}"
+        body += f"\n<h2>Almost reduced fusion systems on this group in the original database</h2>\n{id_list(in_library)}"
     body += system_list("Others added later on this group", others, paper_list)
     return page(f"{r['id']}: fusion system of {r['fusion_group']}", body, root="../",
                 description=f"Fusion system {r['id']} on {g['name']}, order {p}^{r['n']}, not in the original database.")

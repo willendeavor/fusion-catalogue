@@ -10,5 +10,5 @@ fi;
 for order in ORDERS do
   ids := List( FSL_OrderLines( order ), FSL_Id );
   Perform( ids, SmallFusionSystem );
-  Print( order, ": ", Length( ids ), " systems loaded\n" );
+  Print( order, ": ", Length( ids ), " fusion systems loaded\n" );
 od;

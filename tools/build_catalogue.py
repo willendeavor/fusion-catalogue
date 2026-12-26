@@ -123,7 +123,7 @@ def add_consistency(records, not_ok):
         if r["status"] != "ok" and r["id"] in again:
             same = sorted((r["p"] ** len(e["basis"]), e["order"]) for e in again[r["id"]]["essentials"])
             if again[r["id"]]["aut_S"]["order"] != r["out_S"]["aut_order"] or same != sorted((e["order"], e["aut_order"]) for e in r["essentials"]):
-                raise ValueError(f"{r['id']} is not the system in found.jsonl")
+                raise ValueError(f"{r['id']} is not the fusion system in found.jsonl")
             r["status"] = "restored"
 
 
@@ -317,7 +317,7 @@ def main():
     named = named_systems.named_systems(records)
     described = {r["id"] for r in records if r["status"] == "restored"} | {r["id"] for r in extra + built + named}
     if described != set(paper_systems.found_systems()):
-        raise ValueError("found.jsonl does not have the systems that are described here")
+        raise ValueError("found.jsonl does not have the fusion systems that are described here")
     orders = coverage(records, extra, built, named, source["groups_searched"])
 
     papers = {k: dict(zip(("authors", "title", "published", "doi_or_url", "arxiv"), v)) for k, v in references.PAPERS.items()}

@@ -87,7 +87,7 @@ NamedSystems := function()
   end;
   primitive := function( degree, size ) return First( AllPrimitiveGroups( NrMovedPoints, degree ), G -> Size( G ) = size ); end;
   S := SmallFusionGroup( "512.u20" ); L := AllFusionSystems( S );
-  if Length( L ) <> 1 then Error( "there should be one system on the group of O'N" ); fi;
+  if Length( L ) <> 1 then Error( "there should be one fusion system on the group of O'N" ); fi;
   return [ cyclic( "512.50", "512.u17", false ), cyclic( "512.51", "512.u18", true ),
     group( "512.52", "512.u19", primitive( 100, 44352000 ) ), [ "512.53", "512.u20", L[1], IdentityMapping( S ) ],
     group( "512.54", "512.u21", WreathProduct( PSL( 2, 7 ), Group( (1,2,3) ) ) ),

@@ -6,10 +6,10 @@
 #   gap> SmallFusionSystemIds( 729 );;            # the IDs in the library of order 729
 #   gap> LoadPackage( "FusionSystems" );;  G := AsFusionSystem( F );;  IsSaturated( G );
 #
-# A system is a record with components id, p, S, aut_S and essentials (one E for each F-class). aut_S and each essential
+# A fusion system is a record with components id, p, S, aut_S and essentials (one E for each F-class). aut_S and each essential
 # are records with E, order = |Aut_F(E)|, A = Aut_F(E) as a group of automorphisms, and gens, which generate A together
 # with the action of N_S(E). Systems that are built as direct products also have factors, the IDs of the two factors.
-# Some have found_by, if they are not from the MAGMA library, or duplicate_of, the ID of the same system.
+# Some have found_by, if they are not from the MAGMA library, or duplicate_of, the ID of the same fusion system.
 #
 # Everything is checked while it is loaded: the relations of S, that the maps are automorphisms, the orders of the
 # automisers, and that Aut_F(S) and Aut_F(E) agree. Saturation is not checked.
@@ -66,7 +66,7 @@ end;
 # {"id":"27.1", ... -> 27.1
 FSL_Id := line -> line{ [ 8 .. Position( line, '"', 8 ) - 1 ] };
 
-# The group of the library with this ID, on the generators that the systems refer to
+# The group of the library with this ID, on the generators that the fusion systems refer to
 SmallFusionGroup := function( id )
   local l, d, F, x, C, word, r;
   if FSL_Groups = fail then
@@ -194,15 +194,15 @@ SmallFusionSystem := function( arg )
   return FSL_Check( F );
 end;
 
-# The same system for the package FusionSystems of Parker and Semeraro
+# The same fusion system for the package FusionSystems of Parker and Semeraro
 AsFusionSystem := function( F )
   if not IsRecord( F ) or not IsBound( F.aut_S ) then Error( "usage: AsFusionSystem( F ), where F is from SmallFusionSystem" ); fi;
   if not IsBoundGlobal( "IsFusionSystem" ) then Error( "the package FusionSystems is needed: LoadPackage( \"FusionSystems\" )" ); fi;
   return ValueGlobal( "FusionSystem" )( F.S, GeneratorsOfGroup( F.aut_S.A ), List( F.essentials, e -> e.E ), List( F.essentials, e -> GeneratorsOfGroup( e.A ) ) );
 end;
 
-# A finite group that has the system with this ID, as a name such as "PSL(3,3)", or fail if the catalogue does not name one. Other
-# groups can have the same system. The names are those of names.json, which tools/build_catalogue.py writes.
+# A finite group that has the fusion system with this ID, as a name such as "PSL(3,3)", or fail if the catalogue does not name one. Other
+# groups can have the same fusion system. The names are those of names.json, which tools/build_catalogue.py writes.
 FSL_Names := fail;
 FusionSystemName := function( id )
   local s;

@@ -109,7 +109,7 @@ def test_extend(records):
     found = collections.Counter((n, tuple(map(tuple, c))) for n, c in (
         signature(r) for r in records if r["almost_reduced"] and r["group"]["small_group_id"] == [729, 453]))
     if mine != found:
-        raise ValueError("extend() does not give the systems on SmallGroup(3^6, 453)")
+        raise ValueError("extend() does not give the fusion systems on SmallGroup(3^6, 453)")
 
 
 def found_systems():
@@ -134,9 +134,9 @@ def add_ids(systems):
             good &= order == e["order"] and aut == e["out_order"] * inner and inner in [5 ** k for k in range(6)] and inner < order
             e["aut_order"] = aut
         if not good:
-            raise ValueError(f"{r['id']} is not the system in found.jsonl")
+            raise ValueError(f"{r['id']} is not the fusion system in found.jsonl")
     if {i for i in found if int(i.split(".")[1]) >= FIRST_ID and i.startswith(f"{ORDER}.")} != {r["id"] for r in systems}:
-        raise ValueError("found.jsonl has other systems of order 5^6")
+        raise ValueError("found.jsonl has other fusion systems of order 5^6")
     return systems
 
 
@@ -158,7 +158,7 @@ def paper_systems(records):
 
     for i, (name, table, rows, a_name) in LISTED.items():
         if here[i] + len(rows) != {631: 37}.get(i, len(rows)):
-            raise ValueError(f"SmallGroup(5^6, {i}) now has {here[i]} systems in the library")
+            raise ValueError(f"SmallGroup(5^6, {i}) now has {here[i]} fusion systems in the library")
         for j, (out_s, *automisers) in enumerate(rows, 1):
             shapes = [(5 ** 5, a_name), (25, "C5^2"), (125, "He5")]
             essentials = [{"order": o, "name": n, "out_order": a[0], "out_name": a[1], "out_index": a[2]}
@@ -168,7 +168,7 @@ def paper_systems(records):
                 fusion_group=None, built_from=None, extension=None, realisation="exotic")
     for i, rows in UNLISTED.items():
         if here[i] + len(rows) != {240: 12, 276: 10}[i]:
-            raise ValueError(f"SmallGroup(5^6, {i}) now has {here[i]} systems in the library")
+            raise ValueError(f"SmallGroup(5^6, {i}) now has {here[i]} fusion systems in the library")
         for key, base, size, generators, group, what in rows:
             r = by_id[base]
             if i == 240:

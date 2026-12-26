@@ -146,7 +146,7 @@ def identify_groups(records, by_id):
         for k in indices:
             r = by_id[f"{order}.{k}"]
             if r["group"]["small_group_id"] or not r["almost_reduced"]:
-                raise ValueError(f"{r['id']} should be an almost reduced system on a group with no ID")
+                raise ValueError(f"{r['id']} should be an almost reduced fusion system on a group with no ID")
             r["group"]["small_group_id"], r["small_group_source"] = [order, i], "paper"
     for r in records:
         if r["almost_reduced"] and r["order"] in (2187, 15625, 16807) and not r["group"]["small_group_id"]:
@@ -160,7 +160,7 @@ def add_tables(reduced, by_id):
         rows = [row for row in t["rows"] if row["id"]]
         here = {r["id"] for r in reduced if r["group"]["small_group_id"] == [t["order"], t["group"]]}
         if here != {row["id"] for row in rows} or len(rows) != len(here):
-            raise ValueError(f"Table {t['table']} does not list the systems on SmallGroup({t['order']}, {t['group']})")
+            raise ValueError(f"Table {t['table']} does not list the fusion systems on SmallGroup({t['order']}, {t['group']})")
         for row in rows:
             r, n = by_id[row["id"]], row["row"]
             if signature(r) != (row["out_s"], row["essentials"]):
@@ -180,7 +180,7 @@ def add_extraspecial(reduced):
     for order, listed in RUIZ_VIRUEL.items():
         here = [r for r in reduced if r["order"] == order]
         if len(here) != len(listed):
-            raise ValueError(f"RV04 lists {len(listed)} systems of order {order}, not {len(here)}")
+            raise ValueError(f"RV04 lists {len(listed)} fusion systems of order {order}, not {len(here)}")
         for out_s, essentials, group in listed:
             found = [r for r in here if (r["out_S"]["order"], sorted(e["out_order"] for e in r["essentials"])) == (out_s, essentials)]
             if len(found) != 1:
@@ -204,7 +204,7 @@ def add_described_together(reduced, by_id):
             seen = [(o // 27, x * 4 // out_s) for o, x in seen]
             second = by_id[DIAGONAL[key][tuple(seen)]] if tuple(seen) in DIAGONAL[key] else None
             if not second:
-                raise ValueError(f"cannot tell which system {r['id']} projects to")
+                raise ValueError(f"cannot tell which fusion system {r['id']} projects to")
             r["projects_to"] = second["id"]
             source = f"{ARXIV}, A.{ {8705: '6.4', 8707: '6.5', 8709: '6.6'}[key[1]] }"
             r["exotic_source" if second["exotic_source"] else "realised_source"] = source
