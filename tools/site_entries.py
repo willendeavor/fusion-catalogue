@@ -6,7 +6,7 @@ import re
 from paper_systems import MISPRINT
 from site_text import (
     AUT_S, CORE, FOCAL, FUSION, HYPERFOCAL, LIST_LIMIT, OUT_S, REDUCTION, built_label, cite, group, group_html,
-    id_list, math, page, paper_label, paper_list, plural, power, sentence, system_name, typeset)
+    id_list, math, page, paper_label, paper_list, plural, power, sentence, shape_html, system_name, typeset)
 
 
 ################################ Parts of a page ################################
@@ -350,14 +350,19 @@ def built_entry(r, papers, others, by_id):
 def named_entry(r, papers, others, in_library):
     """The page of a system that was built from a finite group, because a paper lists it and the database does not have it."""
     g, p, classes = r["group"], r["p"], len(r["essentials"])
-    realised = f"{math('<i>G</i> =')} {group(r['fusion_group'])}, from {cite(papers, 'BGLvB26, ' + r['references'][0]['place'], '../')}"
+    s = shape_html(g["name"])
+    realised, source = f"{math('<i>G</i> =')} {group(r['fusion_group'])}", "It was built for this catalogue from that group"
+    if r["references"]:
+        first = r["references"][0]
+        realised += f", from {cite(papers, first['paper'] + ', ' + first['place'], '../')}"
+        source = "It is in a published list, and was built for this catalogue"
     if r["same_for"]:
         realised += f". It is also the system of {typeset(r['same_for'])}"
     body = f"""
 <h1>{r["id"]}: system of {group(r["fusion_group"])}</h1>
-<p class="lead">Fusion system on {group(g["name"])}, a group of order {math(f"{p}<sup>{r['n']}</sup>")}, with {plural(classes, "class", "classes")} of essential subgroups.</p>
-<p class="warning"><b>Added later. Not in the original database.</b> It is in a published list, and was built for this catalogue. <a href="../methods.html#named">About these entries</a>.</p>
-{facts_list(added_facts(r, group(g["name"]), out_s_order(r), realised))}"""
+<p class="lead">Fusion system on {s}, a group of order {math(f"{p}<sup>{r['n']}</sup>")}, with {plural(classes, "class", "classes")} of essential subgroups.</p>
+<p class="warning"><b>Added later. Not in the original database.</b> {source}. <a href="../methods.html#named">About these entries</a>.</p>
+{facts_list(added_facts(r, s, out_s_order(r), realised))}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
     body += reference_list(r, papers)
     if in_library:

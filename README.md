@@ -3,7 +3,7 @@
 A library of saturated fusion systems on finite p-groups, with what is known about each: its essential subgroups, whether it comes from a finite group, and the papers that describe it.
 
 - **5,937 systems** from the library SmallFusionSystems of the Magma package [fusion-systems](https://github.com/willendeavor/fusion-systems).
-- **217 systems** that were added later and are counted separately: 42 of order 5^6 that are in the paper of Parker and Semeraro, 171 of order 2^10, 3^8, 5^7 and 7^6 that were built from direct products, and 4 of order 2^10 that are in a paper of Burrell, Gautam, Lynd and van Beek.
+- **230 systems** that were added later and are counted separately: 42 of order 5^6 that are in the paper of Parker and Semeraro, 179 of order 2^9, 2^10, 3^8, 5^7 and 7^6 that were built from direct products, and 9 of order 2^9 and 2^10 that were built from finite groups, 8 of them because they are in papers of Andersen, Oliver and Ventura or of Burrell, Gautam, Lynd and van Beek.
 
 Every system has an ID such as `27.1`: the order of the group S, then a number. IDs do not change.
 

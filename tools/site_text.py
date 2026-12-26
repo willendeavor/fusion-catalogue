@@ -25,7 +25,7 @@ NAME = re.compile(
     r"|(?P<twist>[23]?)(?<![A-Za-z])(?P<lie>[A-G])\((?P<rank>\d+),(?P<q>\d+)\)(?P<prime>'?)"
     r"|(?P<matrix>[A-Z]{2,4})(?P<sign>[+-]?)\((?P<dim>\d+),(?P<ring>[^)]+)\)"
     r"|(?P<wreath>wr)"
-    r"|(?P<sporadic>M(?!\w)|HN|McL|Suz|Ly|Th|O'N|He(?!\d)|B(?!\d))"
+    r"|(?P<sporadic>M(?!\w)|HN|HS|McL|Suz|Ly|Th|O'N|He(?!\d)|B(?!\d))"
     r"|(?P<family>[A-Z][a-z]?|SD|OD)(?P<size>\d+)(?P<derived>'?)"
     r"|\^(?P<power>\d+)"
     r"|(?P<other>[*:.()])")

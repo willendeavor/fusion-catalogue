@@ -11,6 +11,8 @@ The IDs are those of the Magma library, so `SmallFusionSystem( 27, 1 )` is the s
 
 - **15625.308 to 15625.349** are not in the Magma library. They are in Parker and Semeraro's paper, and were found again with a GAP version of its algorithms.
 - **6561.1139 to 6561.1205, 78125.122 to 78125.138 and 117649.195 to 117649.246** were built from direct products by `products.g`. They have `inside`, the two factors, and `index`, the index in their product. With `swap`, some automorphisms swap the factors.
+- **512.50 to 512.53** are the systems of PSL2(3583), PSL3(127), HS and O'N, built by `named.g`. They complete the list of reduced systems of order 2^9 that are not direct products, in Theorem 6.1 of [arXiv:1606.05059](https://arxiv.org/abs/1606.05059). **512.54**, also built there, is the system of PSL2(7) wr C3, which is almost reduced but not reduced.
+- **512.55 to 512.62** are the direct products of order 2^9 of almost reduced systems that were missing. They only have their two `factors`.
 - **1024.20 to 1024.23** are the systems of PSL2(5119), PSL3(1279), M24 and He, built by `named.g`. They complete the list of reduced systems of order 2^10 that are not direct products, in Theorem 4.1 of [arXiv:2612.12978](https://arxiv.org/abs/2612.12978).
 - **1024.24 to 1024.58** are all the direct products of order 2^10 of almost reduced systems in the library. They only have their two `factors`.
 - **15625.294, .298 and .301** are damaged in the Magma library. These are the same systems, found again.
@@ -44,7 +46,7 @@ The IDs are those of the Magma library, so `SmallFusionSystem( 27, 1 )` is the s
 | `withheld.json` | IDs that are left out, because their Magma records are damaged or suspect |
 | `read.g` | The reader |
 | `identify.g` | `IdFusionSystem`. `read.g` loads it |
-| `named.g` | Builds 1024.20 to 1024.23. Needs the package FusionSystems |
+| `named.g` | Builds 512.50 to 512.54 and 1024.20 to 1024.23. Needs the package FusionSystems |
 | `names.json` | The groups for `FusionSystemName`. `tools/build_catalogue.py` writes it |
 | `check.g`, `check_id.g` | Tests: every system loads, and random ones are found again on another copy of S |
 | `products.g` | `SystemsInsideProducts( ids1, ids2 )` builds systems from direct products, without a search. Needs the package FusionProducts, which does the work and is not public yet |

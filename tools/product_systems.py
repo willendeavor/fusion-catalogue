@@ -3,7 +3,7 @@
 #
 # They are in gap-library/found.jsonl, with found_by "products.g", the two factors ("inside"), the index in the product and
 # "swap" if some automorphisms swap the two factors. The direct products themselves have "factors" instead. One is from
-# products.g. The others, with found_by "direct product", are all those of order 2^10: see direct_product().
+# products.g. The others, with found_by "direct product", are those of order 2^9 and 2^10 that were missing: see direct_product().
 # The names and centralisers of the subgroups are those of the entry for the product, because the subgroups are the same.
 #
 # Whether there is a finite group is worked out here. F has the same O^p'(F) as the product up to the part that the index
@@ -138,9 +138,12 @@ def product_systems(records):
             "realisation": "named" if name else ("exotic" if exotic else "product") if "factors" in d else
                            "probably_exotic" if exotic else "probably_realised",
             "references": []})
-    direct = [tuple(sorted(x["id"] for f in r["factors"] for x in base_factors(by_id[f], by_id))) for r in systems if r["order"] == 1024]
-    if len(set(direct)) != len(direct) or set(direct) != all_direct_products(records, 1024):
-        raise ValueError("the direct products of order 2^10 are not all here once")
+    # every direct product of these orders is in the MAGMA library or here, and only once
+    for order in (512, 1024):
+        direct = [tuple(sorted(x["id"] for f in r["factors"] for x in base_factors(by_id[f], by_id)))
+                  for r in records + systems if r["order"] == order and r["almost_reduced"] and r["factors"]]
+        if len(set(direct)) != len(direct) or set(direct) != all_direct_products(records, order):
+            raise ValueError(f"the direct products of order {order} are not all here once")
     systems.sort(key=lambda r: (r["p"], r["n"], r["index"]))
     return systems
 
