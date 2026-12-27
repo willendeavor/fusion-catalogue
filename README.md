@@ -36,8 +36,10 @@ The public copy is at https://willendeavor.github.io/fusion-catalogue/, and `.gi
 
 - `exotic` and `realised` are only used if a paper says so, or if it follows from general theorems and such a paper.
 - `exotic_by_splitting` and `realised_by_splitting` were calculated with FusionConstructions, which found that the fusion system is a direct product. The factors are in `computed_factors`, apart from the `factors` that Magma recorded. `tools/splittings.g` repeats the calculation. It has not been published or reviewed.
-- `exotic_by_theorem` and `realised_by_theorem` follow from published theorems, once a smaller fusion system has been identified. That was done here by computer, with an isomorphism. The smaller ones are in `tools/identifications.txt`, and `tools/identifications.g` repeats the calculation. It has not been published or reviewed.
+- `exotic_by_theorem` and `realised_by_theorem` follow from published theorems, once a smaller fusion system has been identified. That was done here by computer, with an isomorphism. The smaller ones are in `tools/identifications.txt`, and `tools/identifications.g` repeats the calculation. It has not been published or reviewed. Two more, 15625.15 and 15625.22, are there because a table in a paper appears to have a misprint: see `tools/corrections.py`.
 - `unknown` says nothing either way.
+
+`reduced` and `simple` were calculated with FusionConstructions too, for every almost reduced fusion system. `residual_index` is the index of O^p'(F). The results are in `tools/simplicity.txt`, and `tools/simplicity.g` repeats the calculation. It has not been published or reviewed.
 
 The same goes for the damage in some of the Magma records, which was found by calculation: `status` says which records are affected.
 

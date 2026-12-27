@@ -19,6 +19,7 @@
 import json
 from pathlib import Path
 
+import corrections
 import literature
 
 TABLES = Path(__file__).parent / "paper_tables.json"
@@ -166,7 +167,8 @@ def add_tables(reduced, by_id):
             if signature(r) != (row["out_s"], row["essentials"]):
                 raise ValueError(f"{r['id']} does not have the orders in Table {t['table']}, row {n}")
             place = f"Table {t['table']}, row {n if isinstance(n, int) else ' or '.join(map(str, n))}"
-            describe(r, row.get("example"), row.get("exotic", False), f"{ARXIV}, {place}")
+            if r["id"] not in corrections.CORRECTED:
+                describe(r, row.get("example"), row.get("exotic", False), f"{ARXIV}, {place}")
             r["references"].append({"paper": "PS21", "place": place, "about": "system"})
             if "drv" in row:
                 name, extension = row["drv"].removesuffix(".2"), row["drv"].endswith(".2")

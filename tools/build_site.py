@@ -14,6 +14,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from references import misprints
+from simplicity import level
 from site_entries import built_entry, entry, named_entry, paper_entry, removed_entry, small_entry
 from site_pages import about, browse, methods, missing, overview, reference_page, small_orders_page
 from site_text import paper_label, shape_html
@@ -46,10 +47,10 @@ def browse_data(records, extra):
     rows = [[r["order"], r["index"], r["p"], r["n"], position(r["group"]["name"]),
              r["group"]["small_group_id"][1] if r["group"]["small_group_id"] else 0,
              [position(e["name"]) for e in r["essentials"]], r["out_S"]["order"], r["core_order"], r["focal_order"],
-             int(r["almost_reduced"]), r["realisation"], position(r["fusion_group"]) if r["fusion_group"] else -1,
+             level(r), r["realisation"], position(r["fusion_group"]) if r["fusion_group"] else -1,
              2 if r["computed_factors"] else int(r["factors"] is not None), {"ok": 0, "restored": 0, "damaged": 1}.get(r["status"], 2)] for r in records]
     rows += [[r["order"], r["index"], r["p"], r["n"], position(r["group"]["name"]), r["group"]["small_group_id"][1] if r["group"]["small_group_id"] else 0,
-              [position(e["name"] or f"order {e['order']}") for e in r["essentials"]], r["out_S"]["order"], r.get("core_order", 1), r.get("focal_order", r["order"]), int(r["almost_reduced"]),
+              [position(e["name"] or f"order {e['order']}") for e in r["essentials"]], r["out_S"]["order"], r.get("core_order", 1), r.get("focal_order", r["order"]), level(r),
               r["realisation"], position(r["fusion_group"]) if r["fusion_group"] else -1, 2 if r.get("computed_factors") else int(bool(r.get("factors"))), 0,
               [r["id"], r.get("label") or r["fusion_group"] or " x ".join(r.get("inside", [])), paper_label(r),
                "products" if "inside" in r else "groups" if "same_for" in r else "small" if "reduction" in r else "paper"]] for r in extra]

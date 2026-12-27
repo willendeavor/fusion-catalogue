@@ -75,6 +75,7 @@ FUSION = "<i>F</i>"
 AUT_S, OUT_S = f"Aut<sub>{FUSION}</sub>(<i>S</i>)", f"Out<sub>{FUSION}</sub>(<i>S</i>)"
 CORE = f"<i>O</i><sub><i>p</i></sub>({FUSION})"
 FOCAL = f"foc({FUSION})"
+RESIDUAL = f"<i>O</i><sup><i>p</i>′</sup>({FUSION})"
 HYPERFOCAL = f"<i>O</i><sup><i>p</i></sup>({FUSION})"
 REDUCTION = f"<i>O</i><sup><i>p</i></sup>(<i>C</i><sub>{FUSION}</sub>(<i>Q</i>)/<i>Z</i>(<i>Q</i>))"
 

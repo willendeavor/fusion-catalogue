@@ -3,9 +3,11 @@
 import collections
 import re
 
+import corrections
 from paper_systems import MISPRINT
+from simplicity import is_product
 from site_text import (
-    AUT_S, CORE, FOCAL, FUSION, HYPERFOCAL, LIST_LIMIT, OUT_S, REDUCTION, built_label, cite, group, group_html,
+    AUT_S, CORE, FOCAL, FUSION, HYPERFOCAL, LIST_LIMIT, OUT_S, REDUCTION, RESIDUAL, built_label, cite, group, group_html,
     id_list, math, page, paper_label, paper_list, plural, power, sentence, shape_html, system_name, typeset)
 
 
@@ -48,10 +50,22 @@ def added_facts(r, s, out_s, realised, more=()):
         out_s,
         (math(f"|{CORE}|"), math("1")),
         (math(f"|{FOCAL}|"), math(power(p, r["order"])) + " (all of <i>S</i>)"),
-        ("Almost reduced", "Yes"),
+        *almost_reduced_facts(r),
         ("Constrained", "No"),
         ("From a finite group", realised),
     ]
+
+
+def almost_reduced_facts(r):
+    """Whether F is almost reduced, reduced and simple. The last two were calculated here, unless they follow from the first."""
+    if not r["almost_reduced"]:
+        return [("Almost reduced", "No, so it is not reduced or simple either")]
+    calculated = '. <b>Calculated with <a href="../methods.html#simple">FusionConstructions</a></b>.'
+    if not r["reduced"]:
+        reduced, simple = f"No, {math(RESIDUAL)} has index {r['residual_index']}{calculated}", "No, because it is not reduced"
+    else:
+        reduced, simple = f"Yes{calculated}", "No, because it is a direct product" if is_product(r) else f"Yes{calculated}"
+    return [("Almost reduced", "Yes"), ("Reduced", reduced), ("Simple", simple)]
 
 
 def out_s_order(r):
@@ -134,8 +148,20 @@ def by_theorem_answer(r):
     return f"<b>{'No, it is exotic' if r['realisation'] == 'exotic_by_theorem' else 'Yes'}, {BY_THEOREM}</b>. "
 
 
+def corrected_text(r, papers):
+    """Why one of the two entries in corrections.py has its status."""
+    if r["id"] == "15625.15":
+        return (f"It is reduced, and {math('<i>S</i>')} has an essential abelian subgroup of index 5. By {cite(papers, 'COS17, Theorem 2.8', '../')}, "
+                "such a fusion system is exotic unless it is in Table 2.2 there, and this one is not. That it is reduced was calculated with FusionConstructions.")
+    return (f"It is the fusion system of {group(corrections.GROUP[r['id']])}. By {cite(papers, 'PS21, Table 21', '../')}, {link('15625.35')} is that of {group('2A(5,4).C4')}, "
+            f"which has a normal subgroup {group(corrections.GROUP[r['id']])}. So its fusion system is the only subsystem of index 2 in {link('15625.35')}, and a calculation with FusionConstructions "
+            "found that this is isomorphic to the entry.")
+
+
 def by_theorem(r, by_id, papers):
     """Whether F comes from a finite group, for a status that a theorem gives from a smaller system that was identified here."""
+    if r["id"] in corrections.CORRECTED:
+        return by_theorem_answer(r) + corrected_text(r, papers) + ' <a href="../references.html#misprints">Why this differs from the paper</a>.'
     smaller = r["hyperfocal_system"] or r["reduces_to"]
     if not smaller:
         decides = sorted({f for f in r["factors"] if by_id[f]["realisation"] == r["realisation"]})
@@ -249,7 +275,7 @@ def entry(r, by_id, papers, related):
         (math(f"|{OUT_S}|"), f"{r['out_S']['order']:,}"),
         (math(f"|{CORE}|"), math(power(p, r["core_order"]))),
         (math(f"|{FOCAL}|"), math(power(p, r["focal_order"])) + (" (all of <i>S</i>)" if r["p_perfect"] else "")),
-        ("Almost reduced", yes(r["almost_reduced"])),
+        *almost_reduced_facts(r),
         ("Constrained", yes(r["constrained"])),
         ("Direct factors", factors_text(r)),
         ("From a finite group", realised_text(r, by_id, papers)),
@@ -414,7 +440,7 @@ def small_entry(r, papers, others, in_library, products):
         out_s_order(r),
         (math(f"|{CORE}|"), math(power(p, r["core_order"]))),
         (math(f"|{FOCAL}|"), math(power(p, r["focal_order"])) + (" (all of <i>S</i>)" if r["focal_order"] == r["order"] else "")),
-        ("Almost reduced", "No"),
+        *almost_reduced_facts(r),
         ("Constrained", "Yes" if r["constrained"] else "No"),
         ("Direct factors", factors_text({"factors": None, **r}) if r["computed_factors"] else f"Indecomposable, <b>{CALCULATED}</b>."),
         ("From a finite group", realised),

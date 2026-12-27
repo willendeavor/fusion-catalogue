@@ -7,11 +7,12 @@ import re
 import sys
 from math import log
 
+import corrections
 import literature
 from build_catalogue import VERSION
 from paper_systems import MISPRINT
 from site_text import (
-    CORE, FOCAL, FUSION, HYPERFOCAL, MAGMA, ORIGINAL, OUT_S, REDUCTION, REPO, cite, group, id_list, later,
+    CORE, FOCAL, FUSION, HYPERFOCAL, MAGMA, ORIGINAL, OUT_S, REDUCTION, REPO, RESIDUAL, cite, group, id_list, later,
     math, page, paper_label, paper_list, plural, power, typeset)
 
 
@@ -44,6 +45,8 @@ def overview(records, coverage, extra, small):
     reduced = [r for r in records if r["almost_reduced"]]
     views = [
         (len(reduced), "browse.html?reduced=1&source=database", "Almost reduced fusion systems"),
+        (sum(r["reduced"] for r in records), "browse.html?reduced=2&source=database", "Reduced fusion systems"),
+        (sum(r["simple"] for r in records), "browse.html?reduced=3&source=database", "Simple fusion systems"),
         (sum(r["realisation"] == "named" for r in reduced), "browse.html?reduced=1&real=named&source=database",
          "Almost reduced fusion systems with a named finite group"),
         (sum(r["realisation"] == "exotic" for r in reduced), "browse.html?reduced=1&real=exotic&source=database", "Almost reduced exotic fusion systems"),
@@ -101,14 +104,14 @@ def browse(records, extra):
 <label>Direct factors<select name="factors"><option value="">Any</option><option value="yes">Recorded</option><option value="computed">Calculated with FusionConstructions</option><option value="no">None</option></select></label>
 <label>Source<select name="source"><option value="">Any</option><option value="database">Original database</option><option value="later">Added later</option><option value="paper">Added from the paper</option><option value="products">Built from products</option><option value="groups">Built from finite groups</option><option value="small">Completing the smallest orders</option></select></label>
 <label>Record<select name="status"><option value="">Any</option><option value="ok">No known problem</option><option value="problem">Damaged or suspect</option></select></label>
-<label class="check"><input type="checkbox" name="reduced" value="1">Almost reduced only</label>
+<label>Reduced or simple<select name="reduced"><option value="">Any</option><option value="1">Almost reduced</option><option value="2">Reduced</option><option value="3">Simple</option></select></label>
 <button type="reset">Clear</button>
 </form>
 <noscript><p>This page needs JavaScript. The full data can be downloaded from the <a href="about.html#data">About page</a>.</p></noscript>
 <div class="bar"><p id="count" role="status"></p><div class="pager"><button type="button" data-step="-1">Previous</button><button type="button" data-step="1">Next</button></div></div>
 <div class="scroll"><table class="results">
 <thead><tr><th scope=col>ID</th><th scope=col><i>S</i></th><th scope=col data-key="classes"><button type="button">Essential subgroups</button></th>
-{head("out", f"|{OUT_S}|")}{head("core", f"|{CORE}|")}{head("focal", f"|{FOCAL}|")}<th scope=col>Almost reduced</th><th scope=col>Finite group</th></tr></thead>
+{head("out", f"|{OUT_S}|")}{head("core", f"|{CORE}|")}{head("focal", f"|{FOCAL}|")}<th scope=col>Kind</th><th scope=col>Finite group</th></tr></thead>
 <tbody></tbody></table></div>
 <div class="bar"><span></span><div class="pager"><button type="button" data-step="-1">Previous</button><button type="button" data-step="1">Next</button></div></div>
 <script src="catalogue.js"></script>
@@ -140,6 +143,17 @@ def coverage_rows(coverage):
     return "".join(
         f'<tr><th scope=row>{c["p"]}<sup>{c["n"]}</sup></th><td class="num">{c["total"]:,}</td><td class="num">{c["almost_reduced"]:,}</td>'
         f'<td class="num">{c["paper_almost_reduced"] or "–"}</td><td class="num">{later(c) + c["from_small"] or "–"}</td><td class="num">{c["with_group"]:,}</td><td class="num">{c["exotic"]:,}</td><td class="num">{c["decomposable"]:,}</td><td class="num">{c["decomposable_computed"] or "–"}</td><td>{searched(c)}</td></tr>' for c in coverage)
+
+
+def kind_rows(coverage):
+    """The table on the About page of the almost reduced, reduced and simple systems of each order."""
+    def cells(numbers):
+        return "".join(f'<td class="num">{n:,}{f" + {more}" if more else ""}</td>' for n, more in numbers)
+
+    columns = lambda c: [(c["almost_reduced"], later(c)), (c["reduced"], c["reduced_later"]), (c["simple"], c["simple_later"])]
+    total = [(sum(columns(c)[k][0] for c in coverage), sum(columns(c)[k][1] for c in coverage)) for k in range(3)]
+    return "".join(f'<tr><th scope=row><a href="browse.html?p={c["p"]}&amp;n={c["n"]}&amp;reduced=1">{c["p"]}<sup>{c["n"]}</sup></a></th>{cells(columns(c))}</tr>' for c in coverage) + (
+        f"<tr><th scope=row>All</th>{cells(total)}</tr>")
 
 
 def status_rows(records):
@@ -182,6 +196,8 @@ def about(records, coverage, removed, papers, extra, built, named, small):
 <dl class="facts">
 <dt>Essential subgroups</dt><dd>One representative of each class, with its automiser in {FUSION}. {math("<i>S</i>")} itself is listed separately.</dd>
 <dt>Almost reduced</dt><dd>{math(f"{CORE} = 1")} and {math(f"<i>O</i><sup><i>p</i></sup>({FUSION}) = {FUSION}")}. The second condition is the same as {math(f"{FOCAL} = <i>S</i>")}.</dd>
+<dt>Reduced</dt><dd>Almost reduced, and {math(f"{RESIDUAL} = {FUSION}")}. The index in an entry is that of {math(f"Aut<sub>{RESIDUAL}</sub>(<i>S</i>)")} in {math(f"Aut<sub>{FUSION}</sub>(<i>S</i>)")}. This was <a href="methods.html#simple">calculated with FusionConstructions</a>.</dd>
+<dt>Simple</dt><dd>{math("<i>F</i>")} has no normal subsystem other than itself and the trivial one. This was <a href="methods.html#simple">calculated</a> too. Every simple one here is reduced.</dd>
 <dt>Constrained</dt><dd>{math(CORE)} contains its own centraliser in {math("<i>S</i>")}.</dd>
 <dt>Direct factors</dt><dd>Recorded when the fusion system was built as a direct product. For {len(split):,} others they were <a href="methods.html#splittings">calculated with FusionConstructions</a>, and the entry says so. Magma recorded {indecomposable} fusion systems as indecomposable, all of order 3<sup>6</sup>.</dd>
 </dl>
@@ -200,6 +216,13 @@ def about(records, coverage, removed, papers, extra, built, named, small):
 <thead><tr><th scope=col>|<i>S</i>|</th><th scope=col class="num">Fusion systems</th><th scope=col class="num">Almost reduced</th><th scope=col class="num">Paper’s count</th><th scope=col class="num">Added later</th><th scope=col class="num">Named group</th><th scope=col class="num">Exotic</th><th scope=col class="num">Products</th><th scope=col class="num">Products, calculated</th><th scope=col>Groups searched</th></tr></thead>
 <tbody>{coverage_rows(coverage)}</tbody></table></div>
 <p>The last column comes from the search logs. <a href="methods.html#complete">More about what was searched</a>.</p>
+
+<h2 id="simple">Reduced and simple fusion systems</h2>
+<p>Every simple fusion system here is reduced, and every reduced one is almost reduced. After a plus sign are the ones <a href="#added">added later</a>. For most orders the catalogue is not complete, so these are not the numbers of all reduced or simple fusion systems of that order.</p>
+<div class="scroll"><table>
+<thead><tr><th scope=col>|<i>S</i>|</th><th scope=col class="num">Almost reduced</th><th scope=col class="num">Reduced</th><th scope=col class="num">Simple</th></tr></thead>
+<tbody>{kind_rows(coverage)}</tbody></table></div>
+<p>The last two columns were <a href="methods.html#simple">calculated with FusionConstructions</a>. Nobody has reviewed the calculation.</p>
 
 <h2 id="added">Fusion systems added later</h2>
 <p>{len(extra) + len(built) + len(named)} almost reduced fusion systems are not in the original database: {len(extra)} <a href="methods.html#paper">from Parker and Semeraro’s paper</a>, {len(built)} <a href="methods.html#built">built from direct products</a> and {len(named)} <a href="methods.html#named">built from finite groups</a>. Another {len(small)}, which are not almost reduced, <a href="small-orders.html">complete the lists for the smallest orders</a>. Their pages say so, <a href="browse.html?source=later">Browse can show or hide them</a>, and they are kept apart in the downloads. Unless it says otherwise, no number on this site includes them. Their IDs are new, so the Magma function <code>SmallFusionSystem</code> cannot load them.</p>
@@ -256,7 +279,7 @@ def methods(records, coverage, twins, removed, papers, extra, built, named, smal
     return page("Methods – Small Fusion Systems", f"""
 <h1>Methods</h1>
 <p class="lead">Where each kind of statement in the catalogue comes from, and what could be wrong with it. The <a href="about.html">About page</a> has the short version.</p>
-<nav aria-label="On this page"><ul class="ids"><li><a href="#realised">Published results</a></li><li><a href="#splittings">Direct products</a></li><li><a href="#by-theorem">By a theorem, checked by computer</a></li><li><a href="#complete">Searches</a></li><li><a href="#added">Added later</a></li><li><a href="#duplicates">Duplicates</a></li><li><a href="#damaged">Damaged records</a></li><li><a href="#checks">Checks</a></li></ul></nav>
+<nav aria-label="On this page"><ul class="ids"><li><a href="#realised">Published results</a></li><li><a href="#splittings">Direct products</a></li><li><a href="#simple">Reduced and simple</a></li><li><a href="#by-theorem">By a theorem, checked by computer</a></li><li><a href="#complete">Searches</a></li><li><a href="#added">Added later</a></li><li><a href="#duplicates">Duplicates</a></li><li><a href="#damaged">Damaged records</a></li><li><a href="#checks">Checks</a></li></ul></nav>
 
 <h2 id="realised">Results from papers and theorems</h2>
 <ul>
@@ -274,9 +297,11 @@ def methods(records, coverage, twins, removed, papers, extra, built, named, smal
 <p>{len(by_split):,} entries have a status that depends on this. {status["exotic_by_splitting"]:,} say “exotic, calculated with FusionConstructions”, because a factor is known to be exotic. {status["realised_by_splitting"]:,} say “from a finite group, calculated with FusionConstructions”, because every factor comes from one. They are not included in the numbers of exotic or realised fusion systems above or anywhere else on this site. In the downloads they are marked <code>exotic_by_splitting</code> and <code>realised_by_splitting</code>. {inherited} of them are products that Magma did record, with one of these fusion systems as a factor.</p>
 <p>The calculation looked for two strongly closed subgroups that {math("<i>S</i>")} is the direct product of, and compared the orders of the automisers with those of their images in the two factors. Every factor with essential subgroups was then matched to an entry here by an isomorphism. For all {len(split):,}, the orders that the factors predict for {math(OUT_S)}, {math(CORE)} and the essential subgroups are those stored by Magma. An error in a stored record would still make an entry wrong.</p>
 
+{simple_text(coverage, papers)}
+
 <h2 id="by-theorem">By a theorem, checked by computer</h2>
 <p>Another {len(by_thm):,} entries say “exotic, by a theorem, checked by computer” ({status["exotic_by_theorem"]:,}) or “from a finite group, by a theorem, checked by computer” ({status["realised_by_theorem"]:,}). The theorems are published, but they only apply once a smaller fusion system has been identified. <b>That was done by a calculation that no paper states and nobody has reviewed.</b> So these entries are not included in the numbers of exotic or realised fusion systems above or anywhere else on this site. In the downloads they are marked <code>exotic_by_theorem</code> and <code>realised_by_theorem</code>.</p>
-<p>For {reduced_core:,} entries the smaller fusion system is {math(REDUCTION)}, where {math(f"<i>Q</i> = {CORE}")}, and for {hyperfocal} it is {math(HYPERFOCAL)}. It was computed in {math("GAP")} from the stored automorphisms, with FusionConstructions, and matched to an entry here by an isomorphism of fusion systems. The other {len(by_thm) - reduced_core - hyperfocal} are direct products with a factor of one of these kinds.</p>
+<p>For {reduced_core:,} entries the smaller fusion system is {math(REDUCTION)}, where {math(f"<i>Q</i> = {CORE}")}, and for {hyperfocal} it is {math(HYPERFOCAL)}. It was computed in {math("GAP")} from the stored automorphisms, with FusionConstructions, and matched to an entry here by an isomorphism of fusion systems. Another {len(by_thm) - reduced_core - hyperfocal - len(corrections.CORRECTED)} are direct products with a factor of one of these kinds. The last two, <a href="fs/15625.15.html">15625.15</a> and <a href="fs/15625.22.html">15625.22</a>, <a href="references.html#misprints">differ from the paper</a> that lists them.</p>
 <ul>
 <li><b>If the smaller one is exotic, so is {FUSION}.</b> If a group {math("<i>G</i>")} realised {FUSION}, then {math("C<sub><i>G</i></sub>(<i>Q</i>)/Z(<i>Q</i>)")} would realise {math(f"C<sub>{FUSION}</sub>(<i>Q</i>)/Z(<i>Q</i>)")}, by {cite(papers, "BMOR21, Lemma 1.6")}. By Lemma 1.15 there, the hyperfocal subgroup is a Sylow subgroup of {math("O<sup><i>p</i></sup>")} of that group, and by {cite(papers, "BCGLO07, Theorem 4.3")} there is only one subsystem of {math("<i>p</i>")}-power index on it. So {math("O<sup><i>p</i></sup>")} of the group would realise the smaller fusion system.</li>
 <li><b>If the smaller one comes from a finite group, so does {FUSION}</b>, by {cite(papers, "BMOR21, Corollary D")}, because both have the same reduction, and that is the fusion system of a finite simple group in every case here. If {math("<i>Q</i> = 1")}, Theorem A there is enough. These results use the classification of finite simple groups.</li>
@@ -349,6 +374,28 @@ def named_text(named, papers):
 <li>{link["512.53"]} is the only almost reduced fusion system that a complete search found on SmallGroup(512, 58362). By Proposition 6.3 of {cite(papers, "AOV17")}, it is the fusion system of O′N. It was not compared with that group.</li>
 <li>{link["512.54"]} is the fusion system of PSL<sub>2</sub>(7) ≀ C<sub>3</sub>, where C<sub>3</sub> permutes three copies of PSL<sub>2</sub>(7). It is on the same group as 512.48, which is the direct product of the three. It is almost reduced but not reduced, so the paper does not list it. Other fusion systems like this may be missing.</li>
 </ul>"""
+
+
+def simple_text(coverage, papers):
+    """The part of the Methods page on reduced and simple fusion systems."""
+    total = lambda *keys: sum(c[k] for c in coverage for k in keys)
+    almost, reduced = total("almost_reduced") + sum(map(later, coverage)), total("reduced", "reduced_later")
+    simple = total("simple", "simple_later")
+    return f"""<h2 id="simple">Reduced and simple fusion systems</h2>
+<p>{FUSION} is <i>reduced</i> if {math(f"{CORE} = 1")} and {math(f"{HYPERFOCAL} = {RESIDUAL} = {FUSION}")}, as in {cite(papers, "AOV12")}. It is <i>simple</i> if its only normal subsystems are itself and the one on the trivial group. A fusion system can only be reduced if it is almost reduced, and here every simple one is reduced. So both were calculated in December 2026 for the {almost:,} almost reduced fusion systems, including those added later. {reduced:,} are reduced, and {simple:,} of those are simple. <b>Nobody has reviewed this calculation.</b></p>
+<ul>
+<li><b>Reduced:</b> FusionConstructions computed {math(RESIDUAL)} and compared it with {FUSION}. If they differ, the entry gives the index. For {FROM_FACTORS} fusion systems built from direct products, the index comes from the factors instead, because {math("<i>O</i><sup><i>p</i>′</sup>(<i>F</i><sub>1</sub> × <i>F</i><sub>2</sub>)")} is the product of {math("<i>O</i><sup><i>p</i>′</sup>(<i>F</i><sub>1</sub>)")} and {math("<i>O</i><sup><i>p</i>′</sup>(<i>F</i><sub>2</sub>)")} by {cite(papers, "OR17, Lemma 2.6")}. For the other {BOTH_WAYS} like this it was found both ways, with the same result.</li>
+<li><b>Simple:</b> for every strongly closed subgroup {math("<i>T</i>")} of {math("<i>S</i>")}, it tried every possible normal subsystem on {math("<i>T</i>")}. By {cite(papers, "Cra11n, Corollary 8.2")}, such a subsystem is determined by {math("<i>T</i>")} and its automorphisms of {math("<i>T</i>")}, so there are few to try.</li>
+<li><b>Direct products</b> are not simple, so most of them did not need this test. All {reduced - simple:,} reduced fusion systems that are not simple are direct products. That some of them are products was <a href="#splittings">calculated</a> too.</li>
+</ul>
+<p>The results agree with {cite(papers, "OR17, Theorem 4.8")}. If {FUSION} is the fusion system of a known finite simple group and is almost reduced, then {math(RESIDUAL)} is simple by that theorem. So {FUSION} is simple if it is reduced. Of the {FROM_SIMPLE_GROUPS} entries that name a simple group, {FROM_SIMPLE_GROUPS_REDUCED} are reduced, and all of those came out as simple. The simple group does not decide it alone: the fusion system of {math("A<sub>11</sub>")} at {math("<i>p</i> = 3")} is not reduced, and that of {math("A<sub>12</sub>")} is.</p>
+<p>In the downloads these are the fields <code>reduced</code>, <code>simple</code> and <code>residual_index</code>, and <code>tools/simplicity.g</code> repeats the calculation.</p>"""
+
+
+# Almost reduced entries whose fusion_group is a finite simple group. All of them were compared with Theorem 4.8 of OR17
+FROM_SIMPLE_GROUPS, FROM_SIMPLE_GROUPS_REDUCED = 114, 105
+# Systems from direct products: those with the index taken from the factors, and those where it was also computed
+FROM_FACTORS, BOTH_WAYS = 348, 335
 
 
 def small_text(small, papers):
@@ -425,7 +472,7 @@ addEventListener("hashchange", openOrder); openOrder();
 
 
 # Groups for which AllFusionSystems also gave the number without essential subgroups. It is too slow for some of the abelian groups
-CHECKED = 444
+CHECKED = 446
 
 
 def link_page(i):
@@ -478,8 +525,14 @@ def reference_page(records, papers, misprints, extra, named):
 <h2 id="further">Further reading</h2>
 <p>General papers, and papers on groups that are not in the database.</p>
 <ul class="papers">{"".join(further)}</ul>
-<h2 id="misprints">Orders that differ from the paper</h2>
+<h2 id="misprints">Differences from the paper</h2>
 <p>In four rows of {cite(papers, "PS21")} one order differs from the catalogue, and the printed value appears to be a misprint. In each case Sylow’s theorem, applied to the automisers in the same row, rules out the printed value.</p>
 <div class="scroll"><table><thead><tr><th scope=col>Row</th><th scope=col>Fusion system</th><th scope=col>Group</th><th scope=col class="num">Order printed</th><th scope=col class="num">Order here</th></tr></thead><tbody>{rows}</tbody></table></div>
-<p>A fifth difference is in Table 21, row 4, which is <a href="fs/{MISPRINT}.html">{MISPRINT}</a>. The row has {math(f"Out<sub>{FUSION}</sub>(<i>A</i>) = S<sub>5</sub>")} and prints {math("SL<sub>2</sub>(5)")} for an essential subgroup of order 25. A complete search on this group found no such fusion system, and one that the paper does not list, with an essential subgroup of order 125 instead. The value was probably printed in the wrong column. A calculation supports this: {math("SL<sub>2</sub>(5)")} on a subgroup of order 25 needs an automorphism of order 4 on {math("Z(<i>S</i>)")}, but with {math("S<sub>5</sub>")} acting on {math("<i>A</i>")} only order 2 is possible.</p>""",
+<p>A fifth difference is in Table 21, row 4, which is <a href="fs/{MISPRINT}.html">{MISPRINT}</a>. The row has {math(f"Out<sub>{FUSION}</sub>(<i>A</i>) = S<sub>5</sub>")} and prints {math("SL<sub>2</sub>(5)")} for an essential subgroup of order 25. A complete search on this group found no such fusion system, and one that the paper does not list, with an essential subgroup of order 125 instead. The value was probably printed in the wrong column. A calculation supports this: {math("SL<sub>2</sub>(5)")} on a subgroup of order 25 needs an automorphism of order 4 on {math("Z(<i>S</i>)")}, but with {math("S<sub>5</sub>")} acting on {math("<i>A</i>")} only order 2 is possible.</p>
+<p>The sixth is a finite group in Table 21. The paper gives {group("2A(5,4).C2")}, which it writes as {math("PSU<sub>6</sub>(4).2")}, in row 15, which is <a href="fs/15625.15.html">15625.15</a>, and no group in row 22, which is <a href="fs/15625.22.html">15625.22</a>. The group was probably printed in the wrong row:</p>
+<ul>
+<li><b>15625.22</b> has {math(RESIDUAL)} of index 2, isomorphic to the fusion system of {group("2A(5,4)")}, and is the subsystem of index 2 in that of {group("2A(5,4).C4")}. So it is the fusion system of {group("2A(5,4).C2")}.</li>
+<li><b>15625.15</b> is reduced, and the fusion system of {group("2A(5,4).C2")} is not. By {cite(papers, "COS17, Theorem 2.8")} it is exotic.</li>
+</ul>
+<p>This was found by calculation with FusionConstructions, and no paper states it. So both entries are labelled “by a theorem, checked by computer”. <code>tools/corrections.g</code> repeats the calculation.</p>""",
                 current="references.html", description="Papers on the fusion systems in the catalogue, linked to the fusion systems and groups they describe.")

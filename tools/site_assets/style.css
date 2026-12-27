@@ -130,7 +130,6 @@ td.num, th.num { padding-right: 1.4rem; }
 .filters { display: flex; flex-wrap: wrap; gap: .9rem 1.1rem; align-items: end; margin: 1.5rem 0 1rem; }
 .filters label { font-size: .875rem; color: var(--muted); display: grid; gap: .2rem; }
 .filters .wide { flex: 1 1 16rem; }
-.filters .check { display: flex; align-items: center; gap: .5rem; min-height: 2.5rem; color: var(--ink); font-size: 1rem; }
 input[type=search], input[type=text], select, button {
   font: inherit; color: var(--ink); background: #171a24;
   border: 1px solid var(--rule-strong); border-radius: 6px; min-height: 2.75rem; padding: .35rem .75rem; width: 100%;

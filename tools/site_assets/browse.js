@@ -1,12 +1,12 @@
 // Search and filter page. CATALOGUE is defined by catalogue.js:
 //   names  [plain text, html] for every group name in use
 //   rows   [order, index, p, n, S, small group id, essentials, |Out_F(S)|, |O_p(F)|, |foc(F)|,
-//           almost reduced, realisation, G, factors (0 none, 1 recorded, 2 computed here), record status (0 ok, 1 damaged, 2 suspect)]
+//           kind (0 not almost reduced, 1 almost reduced, 2 reduced, 3 simple), realisation, G, factors (0 none, 1 recorded, 2 computed here), record status (0 ok, 1 damaged, 2 suspect)]
 //           and for a system added later also [page, plain label, html label, paper, products, groups, search or small]
 // where S, essentials and G are positions in names (G is -1 if no group is recorded).
 (() => {
   const PAGE = 100;
-  const [ORDER, INDEX, P, N, S, SMALL, ESS, OUT, CORE, FOCAL, REDUCED, REAL, G, FACTORS, STATUS, ADDED] = Array(16).keys();
+  const [ORDER, INDEX, P, N, S, SMALL, ESS, OUT, CORE, FOCAL, KIND, REAL, G, FACTORS, STATUS, ADDED] = Array(16).keys();
   const { names, rows } = CATALOGUE;
   const form = document.querySelector(".filters");
   const body = document.querySelector(".results tbody");
@@ -39,7 +39,7 @@
       (!f.factors.value || r[FACTORS] === ["no", "yes", "computed"].indexOf(f.factors.value)) &&
       (!f.status.value || (r[STATUS] === 0) === (f.status.value === "ok")) &&
       (!f.source.value || (f.source.value === "later" ? r[ADDED] : f.source.value === "database" ? !r[ADDED] : r[ADDED]?.[3] === f.source.value)) &&
-      (!f.reduced.checked || r[REDUCED]) && hit(r));
+      r[KIND] >= f.reduced.value && hit(r));
     if (sort) {
       const key = sortKeys[sort], get = typeof key === "function" ? key : r => r[key];
       found.sort((a, b) => (get(a) - get(b)) * (descending ? -1 : 1));
@@ -57,7 +57,7 @@
       <td class="names"><span class="g">${names[r[S]][1]}</span></td>
       <td class="names">${essentials.join(", ") || "none"}</td>
       <td class="num">${number(r[OUT])}</td><td class="num">${number(r[CORE])}</td><td class="num">${number(r[FOCAL])}</td>
-      <td>${r[REDUCED] ? "Yes" : "No"}</td>
+      <td>${["–", "Almost reduced", "Reduced", "Simple"][r[KIND]]}</td>
       <td>${r[G] >= 0 ? `<span class="g">${names[r[G]][1]}</span>` : realised[r[REAL]]}</td></tr>`;
   }
 

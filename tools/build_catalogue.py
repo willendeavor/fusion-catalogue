@@ -7,6 +7,7 @@
 #        the papers, in references.py and literature.py
 #        tools/splittings.txt              the systems that were found here to be direct products
 #        tools/identifications.txt         the smaller systems that settle others by a theorem
+#        tools/corrections.py              two entries where a paper cannot be right about the finite group
 #        tools/small_systems.jsonl, small_orders.txt      the systems that complete the smallest orders
 # Writes catalogue/fusion_systems.json      one object per fusion system, plus totals and coverage
 #        catalogue/fusion_systems.sqlite    the same data as tables
@@ -20,16 +21,18 @@ import re
 import sqlite3
 from pathlib import Path
 
+import corrections
 import identifications
 import named_systems
 import paper_systems
 import product_systems
+import simplicity
 import small_systems
 import literature
 import references
 import splittings
 
-VERSION = "1.2"       # also in CITATION.cff. Change it when a system or a status changes
+VERSION = "1.3"       # also in CITATION.cff. Change it when a system or a status changes
 SOURCE = Path("source/magma_library.json")
 OUT = Path("catalogue")
 
@@ -62,6 +65,7 @@ def realisation_status(record, factor_statuses, computed_statuses=(), smaller_st
                   a published theorem gives it from the status of a smaller system, and that system was identified here by an
                   isomorphism found by computer, or F has a direct factor with such a status. No paper states the
                   isomorphism, so these are never counted with the others either.
+                  The two entries in corrections.py have these too.
     probably_exotic, probably_realised
                   conjectural: the same, but the smaller system was only compared with an entry, without an isomorphism
     unknown       none of these apply. This does not mean that F is exotic.
@@ -81,6 +85,8 @@ def realisation_status(record, factor_statuses, computed_statuses=(), smaller_st
     of F1 x F2 is enough: S2 is fully centralised, so if G realises F1 x F2 then C_G(S2) realises F1 x Z, where
     Z is the fusion system of Z(S2) on itself, and C_G(S2) / Z(S2) realises F1.
     """
+    if record["id"] in corrections.CORRECTED:
+        return corrections.CORRECTED[record["id"]]
     if record["fusion_group"]:
         return "named"
     if record["exotic_source"] or "exotic" in factor_statuses:
@@ -182,6 +188,10 @@ def coverage(records, extra, built, named, small, searched):
             "from_products": sum(r["order"] == p ** n for r in built),
             "from_groups": sum(r["order"] == p ** n for r in named),
             "from_small": sum(r["order"] == p ** n for r in small),
+            "reduced": sum(r["reduced"] for r in here),
+            "simple": sum(r["simple"] for r in here),
+            "reduced_later": sum(r["reduced"] for r in extra + built + named if r["order"] == p ** n),
+            "simple_later": sum(r["simple"] for r in extra + built + named if r["order"] == p ** n),
         })
     return rows
 
@@ -196,7 +206,8 @@ SCHEMA = """
             flags_source TEXT, constrained INT, indecomposable INT, fusion_group TEXT, fusion_group_source TEXT,
             other_group TEXT, realisation TEXT, realised_source TEXT, exotic_source TEXT,
             hyperfocal_system TEXT REFERENCES fusion_system(id), reduces_to TEXT REFERENCES fusion_system(id), status TEXT, repaired INT, issues TEXT,
-            duplicate_of TEXT REFERENCES fusion_system(id));
+            duplicate_of TEXT REFERENCES fusion_system(id),
+            reduced INT, simple INT, residual_index INT);       -- calculated here: see tools/simplicity.py
         CREATE TABLE release (version TEXT);
         CREATE TABLE removed (id TEXT PRIMARY KEY, copy_of TEXT REFERENCES fusion_system(id));
         CREATE TABLE essential (
@@ -211,11 +222,12 @@ SCHEMA = """
             group_name TEXT, "order" INT, small_group_id INT, out_name TEXT, out_order INT, PRIMARY KEY (system_id, position));
         CREATE TABLE coverage (
             p INT, n INT, "order" INT PRIMARY KEY, total INT, almost_reduced INT, with_group INT, exotic INT, exotic_by_theorem INT, probably_exotic INT,
-            exotic_by_splitting INT, decomposable INT, decomposable_computed INT, groups_searched INT, groups_of_order INT, paper_almost_reduced INT, from_paper INT, from_products INT, from_groups INT, from_small INT);
+            exotic_by_splitting INT, decomposable INT, decomposable_computed INT, groups_searched INT, groups_of_order INT, paper_almost_reduced INT, from_paper INT, from_products INT, from_groups INT, from_small INT,
+            reduced INT, simple INT, reduced_later INT, simple_later INT);
         CREATE TABLE paper_system (     -- not in the original database: see tools/paper_systems.py
             id TEXT PRIMARY KEY, label TEXT, p INT, n INT, "order" INT, group_name TEXT, small_group_id INT,
             centre_order INT, derived_order INT, out_s_order INT, out_s_name TEXT, aut_s_order INT, almost_reduced INT, listed INT,
-            fusion_group TEXT, built_from TEXT REFERENCES fusion_system(id), extension TEXT, realisation TEXT);
+            fusion_group TEXT, built_from TEXT REFERENCES fusion_system(id), extension TEXT, realisation TEXT, reduced INT, simple INT, residual_index INT);
         CREATE TABLE paper_essential (
             system_id TEXT REFERENCES paper_system(id), position INT, "order" INT, name TEXT,
             aut_order INT, out_order INT, out_name TEXT, out_index INT, PRIMARY KEY (system_id, position));
@@ -223,14 +235,14 @@ SCHEMA = """
         CREATE TABLE product_system (   -- not in the original database or the paper: see tools/product_systems.py
             id TEXT PRIMARY KEY, p INT, n INT, "order" INT, group_name TEXT, small_group_id INT, centre_order INT, derived_order INT,
             out_s_order INT, aut_s_order INT, almost_reduced INT, inside_1 TEXT REFERENCES fusion_system(id),
-            inside_2 TEXT REFERENCES fusion_system(id), index_in_product INT, swaps_factors INT, fusion_group TEXT, realisation TEXT);
+            inside_2 TEXT REFERENCES fusion_system(id), index_in_product INT, swaps_factors INT, fusion_group TEXT, realisation TEXT, reduced INT, simple INT, residual_index INT);
         CREATE TABLE product_essential (
             system_id TEXT REFERENCES product_system(id), position INT, "order" INT, name TEXT, aut_order INT, out_order INT,
             PRIMARY KEY (system_id, position));
         CREATE TABLE named_system (     -- not in the original database, but in a paper that names a group: see tools/named_systems.py
             id TEXT PRIMARY KEY, p INT, n INT, "order" INT, group_name TEXT, centre_order INT, derived_order INT,
             out_s_order INT, aut_s_order INT, almost_reduced INT, fusion_group TEXT, same_for TEXT,
-            same_group TEXT REFERENCES fusion_system(id), realisation TEXT);
+            same_group TEXT REFERENCES fusion_system(id), realisation TEXT, reduced INT, simple INT, residual_index INT);
         CREATE TABLE named_essential (
             system_id TEXT REFERENCES named_system(id), position INT, "order" INT, name TEXT, aut_order INT, out_order INT,
             PRIMARY KEY (system_id, position));
@@ -263,17 +275,21 @@ def factor_row(f):
     return (f["system"], *((None,) * 5 if f["system"] else (f["group"], *f["small_group_id"], f["out"], f["out_order"])))
 
 
+def simplicity_row(r):
+    return r["reduced"], r["simple"], r["residual_index"]
+
+
 def insert_records(db, records):
     """The systems of the original database."""
     for r in records:
         g, o = r["group"], r["out_S"]
-        db.execute(f"INSERT INTO fusion_system VALUES ({','.join('?' * 34)})", (
+        db.execute(f"INSERT INTO fusion_system VALUES ({','.join('?' * 37)})", (
             r["id"], r["p"], r["n"], r["order"], r["index"], g["name"],
             g["small_group_id"] and g["small_group_id"][1], r["small_group_source"], g["centre_order"], g["derived_order"],
             o["order"], o["aut_order"], o["aut_name"], len(r["essentials"]), r["core_order"], r["focal_order"],
             r["core_trivial"], r["p_perfect"], r["almost_reduced"], r["flags_source"], r["constrained"],
             r["indecomposable"], r["fusion_group"], r["fusion_group_source"], r["other_group"],
-            r["realisation"], r["realised_source"], r["exotic_source"], r["hyperfocal_system"], r["reduces_to"], r["status"], r["repaired"], "; ".join(r["issues"]) or None, r["duplicate_of"]))
+            r["realisation"], r["realised_source"], r["exotic_source"], r["hyperfocal_system"], r["reduces_to"], r["status"], r["repaired"], "; ".join(r["issues"]) or None, r["duplicate_of"], *simplicity_row(r)))
         db.executemany("INSERT INTO essential VALUES (?,?,?,?,?,?,?)", [
             (r["id"], i, e["order"], e["name"], e["aut_order"], e["aut_name"], e["out_order"])
             for i, e in enumerate(r["essentials"], 1)])
@@ -289,10 +305,10 @@ def insert_added(db, extra, built, named, small):
     """The systems that were added later. Each kind has its own tables."""
     for r in extra:
         g, o = r["group"], r["out_S"]
-        db.execute(f"INSERT INTO paper_system VALUES ({','.join('?' * 18)})", (
+        db.execute(f"INSERT INTO paper_system VALUES ({','.join('?' * 21)})", (
             r["id"], r["label"], r["p"], r["n"], r["order"], g["name"], g["small_group_id"][1], g["centre_order"],
             g["derived_order"], o["order"], o["name"], o["aut_order"], r["almost_reduced"], r["listed"], r["fusion_group"], r["built_from"],
-            r["extension"], r["realisation"]))
+            r["extension"], r["realisation"], *simplicity_row(r)))
         db.executemany("INSERT INTO paper_essential VALUES (?,?,?,?,?,?,?,?)", [
             (r["id"], i, e["order"], e["name"], e["aut_order"], e["out_order"], e["out_name"], e["out_index"])
             for i, e in enumerate(r["essentials"], 1)])
@@ -300,16 +316,16 @@ def insert_added(db, extra, built, named, small):
             (r["id"], x["paper"], x["place"], x["about"]) for x in r["references"]])
     for r in built:
         g, o = r["group"], r["out_S"]
-        db.execute(f"INSERT INTO product_system VALUES ({','.join('?' * 17)})", (
+        db.execute(f"INSERT INTO product_system VALUES ({','.join('?' * 20)})", (
             r["id"], r["p"], r["n"], r["order"], g["name"], g["small_group_id"] and g["small_group_id"][1], g["centre_order"], g["derived_order"],
-            o["order"], o["aut_order"], r["almost_reduced"], *r["inside"], r["index_in_product"], r["swaps_factors"], r["fusion_group"], r["realisation"]))
+            o["order"], o["aut_order"], r["almost_reduced"], *r["inside"], r["index_in_product"], r["swaps_factors"], r["fusion_group"], r["realisation"], *simplicity_row(r)))
         db.executemany("INSERT INTO product_essential VALUES (?,?,?,?,?,?)", [
             (r["id"], i, e["order"], e["name"], e["aut_order"], e["out_order"]) for i, e in enumerate(r["essentials"], 1)])
     for r in named:
         g, o = r["group"], r["out_S"]
-        db.execute(f"INSERT INTO named_system VALUES ({','.join('?' * 14)})", (
+        db.execute(f"INSERT INTO named_system VALUES ({','.join('?' * 17)})", (
             r["id"], r["p"], r["n"], r["order"], g["name"], g["centre_order"], g["derived_order"], o["order"], o["aut_order"],
-            r["almost_reduced"], r["fusion_group"], r["same_for"], r["same_group"], r["realisation"]))
+            r["almost_reduced"], r["fusion_group"], r["same_for"], r["same_group"], r["realisation"], *simplicity_row(r)))
         db.executemany("INSERT INTO named_essential VALUES (?,?,?,?,?,?)", [
             (r["id"], i, e["order"], e["name"], e["aut_order"], e["out_order"]) for i, e in enumerate(r["essentials"], 1)])
         db.executemany("INSERT INTO named_reference VALUES (?,?,?,?,?)", [
@@ -333,7 +349,7 @@ def write_sqlite(path, records, orders, removed, extra, built, named, small, sma
     insert_added(db, extra, built, named, small)
     db.executemany("INSERT INTO small_order VALUES (?,?,?,?,?)", [(o["order"], i, name, some, none) for o in small_orders for i, name, some, none in o["groups"]])
     db.executemany("INSERT INTO paper VALUES (?,?,?,?,?,?)", [(k, *v) for k, v in references.PAPERS.items()])
-    db.executemany(f"INSERT INTO coverage VALUES ({','.join('?' * 19)})", [tuple(o.values()) for o in orders])
+    db.executemany(f"INSERT INTO coverage VALUES ({','.join('?' * 23)})", [tuple(o.values()) for o in orders])
     db.execute("INSERT INTO release VALUES (?)", (VERSION,))
     db.executemany("INSERT INTO removed VALUES (?,?)", removed.items())
     db.commit()
@@ -369,6 +385,7 @@ def main():
     described = {r["id"] for r in records if r["status"] == "restored"} | {r["id"] for r in extra + built + named + small}
     if described != set(paper_systems.found_systems()):
         raise ValueError("found.jsonl does not have the fusion systems that are described here")
+    simplicity.add_simplicity(records + extra + built + named + small)
     orders = coverage(records, extra, built, named, small, source["groups_searched"])
 
     papers = {k: dict(zip(("authors", "title", "published", "doi_or_url", "arxiv"), v)) for k, v in references.PAPERS.items()}
@@ -390,6 +407,8 @@ def main():
     print(f"{len(extra)} more from the paper and {len(built)} built from products {product_systems.summary(built)}, kept apart")
     print(f"{len(named)} built from finite groups, kept apart")
     print(f"{len(small)} others that are not almost reduced, for the orders {[o['order'] for o in small_orders]}, kept apart")
+    print(f"{sum(o['reduced'] for o in orders)} reduced, {sum(o['simple'] for o in orders)} simple, and "
+          f"{sum(o['reduced_later'] for o in orders)} and {sum(o['simple_later'] for o in orders)} of those added later")
     print(f"flags recomputed for {sum(r['flags_source'] == 'recomputed' for r in records)} records")
     print(f"{len(repaired)} repaired, {len(removed)} removed")
     print(f"finite groups: {dict(collections.Counter(r['realisation'] for r in records))}")

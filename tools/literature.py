@@ -5,6 +5,7 @@
 # orders of the automisers. For the 2-groups, the number of F-classes of elements of each order also agrees with the
 # group named. "cited" marks claims that were only seen in other papers.
 
+import corrections
 import re
 
 # key: (authors, title, publication, DOI, arXiv number), as in references.py
@@ -30,6 +31,7 @@ PAPERS = {
     "CG10": ("D. A. Craven, A. Glesser", "Fusion systems on small p-groups", "Trans. Amer. Math. Soc. 364 (2012), 5945–5967", "10.1090/s0002-9947-2012-05580-2", "1007.1639"),
     "COS08": ("A. Chermak, B. Oliver, S. Shpectorov", "The linking systems of the Solomon 2-local finite groups are simply connected", "Proc. Lond. Math. Soc. 97 (2008), 209–238", "10.1112/plms/pdn011", None),
     "Cra11": ("D. A. Craven", "The Theory of Fusion Systems", "Cambridge Univ. Press (2011)", "10.1017/cbo9780511794506", None),
+    "Cra11n": ("D. A. Craven", "Normal subsystems of fusion systems", "J. Lond. Math. Soc. 84 (2011), 137–158", "10.1112/jlms/jdr004", "1006.2728"),
     "Gau26a": ("P. Gautam", "Fusion systems on Sylow 3-subgroups of Fischer and Monster sporadic groups – II", "Preprint (2026)", None, "2607.24674"),
     "Gau26b": ("P. Gautam", "Fusion systems on Sylow 3-subgroups of Fischer and Monster sporadic groups – I", "J. Algebra 710 (2027), 810–859", "10.1016/j.jalgebra.2026.08.025", "2604.24676"),
     "GM22": ("V. Grazian, E. Marmo", "Sharpness of saturated fusion systems on a Sylow p-subgroup of G2(p)", "Homology Homotopy Appl. 25 (2023), 329–342", "10.4310/hha.2023.v25.n2.a14", "2209.07388"),
@@ -303,6 +305,7 @@ GENERAL = {
     "Hal26": "Conditions for O^p'(F) to split over a direct product of p-groups. For two extraspecial groups of order p³ and exponent p, with p ≥ 5, it always does, up to an automorphism of S (Proposition 4.3.9).",
     "AKO11": "A book on the theory of fusion systems.",
     "AO16": "A survey.",
+    "Cra11n": "Shows that a normal subsystem is determined by its group T and its automorphisms of T (Corollary 8.2). The test for simple fusion systems uses this.",
     "BLO24": "Exotic fusion systems on finite p-groups stay exotic when certain infinite groups are allowed (Theorem A).",
     "BLO25": "The sequel to the paper on realizability by discrete groups.",
     "Bov24": "Proves the sharpness conjecture for a family of Benson–Solomon fusion systems. It was not checked whether this includes Sol(3).",
@@ -354,6 +357,11 @@ def add_consequences(records):
     """References for the theorems that settle many systems at once. Needs the statuses."""
     for r in records:
         found, source = [], r["realised_source"] or ""
+        if r["id"] in corrections.CORRECTED:
+            for x in corrections.CLAIMS[r["id"]]:
+                r["references"] = [y for y in r["references"] if (y["paper"], y["place"]) not in ((x[0], x[1]), (x[0], None))]
+                r["references"].append({"paper": x[0], "place": x[1], "about": "system", "claim": x[2], "evidence": "read"})
+            continue
         if r["realisation"] == "realised" and source in {s for _, s in TWO_GROUPS}:
             found.append((source, f"every saturated fusion system on a 2-group of order at most 2^{9 if source.startswith('AOV17') else 10} comes from a finite group" + (
                 "" if source.startswith("AOV17") else ", except Sol(3)")))
