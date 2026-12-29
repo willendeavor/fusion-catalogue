@@ -209,7 +209,7 @@ def about(records, coverage, removed, papers, extra, built, named, small):
 <div class="scroll"><table>
 <thead><tr><th scope=col>|<i>S</i>|</th><th scope=col class="num">Fusion systems</th><th scope=col class="num">Almost reduced</th><th scope=col class="num">Paper’s count</th><th scope=col class="num">Added later</th><th scope=col class="num">Named group</th><th scope=col class="num">Exotic</th><th scope=col class="num">Products</th><th scope=col class="num">Products, calculated</th><th scope=col>Groups searched</th></tr></thead>
 <tbody>{coverage_rows(coverage)}</tbody></table></div>
-<p>The last column comes from the search logs. <a href="methods.html#complete">More about what was searched</a>.</p>
+<p>The last column comes from the search logs. It also counts groups that were searched only for almost reduced fusion systems. For order {power(2, 128)}, these seem to be the groups from SmallGroup(128, 1009) on, so many fusion systems that are not almost reduced will be missing there. <a href="methods.html#complete">More about what was searched</a>.</p>
 
 <h2 id="simple">Reduced and simple fusion systems</h2>
 <p>Every simple fusion system here is reduced, and every reduced one is almost reduced. After a plus sign are the ones <a href="#added">added later</a>. For most orders the catalogue is not complete, so these are not the numbers of all reduced or simple fusion systems of that order.</p>
