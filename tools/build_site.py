@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
+from build_catalogue import VERSION
 from references import misprints
 from simplicity import level
 from site_entries import built_entry, entry, named_entry, paper_entry, removed_entry, searched_entry, small_entry
@@ -101,6 +102,12 @@ def count_library(coverage, library):
         sys.exit("The orders do not add up to the whole library")
 
 
+def totals(records, library, coverage):
+    """The numbers of fusion systems, for other sites. The main website reads this file when it is built."""
+    orders = [{"p": c["p"], "n": c["n"], "total": c["library"]["total"]} for c in coverage]
+    return json.dumps({"version": VERSION, "total": len(library), "original": len(records), "orders": orders}) + "\n"
+
+
 def write(name, text):
     (OUT / name).write_text(text, encoding="utf-8", newline="\n")
 
@@ -149,6 +156,7 @@ def main():
     write("404.html", missing())
     write("references.html", reference_page(library, papers, misprints()))
     write("catalogue.js", browse_data(records, later + small))
+    write("data/totals.json", totals(records, library, coverage))
     for name in ("style.css", "browse.js", "icon.svg", "geist.woff2", "geist-licence.txt"):
         shutil.copyfile(ASSETS / name, OUT / name)
     for name in ("fusion_systems.json", "fusion_systems.sqlite"):
