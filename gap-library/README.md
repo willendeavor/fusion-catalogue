@@ -56,7 +56,7 @@ The IDs are those of the Magma library, so `SmallFusionSystem( 27, 1 )` is the s
 | `recover.g` | Rebuilds 2187.853, 1024.15 and 1024.16. Needs the packages FusionSystems and FusionConstructions |
 | `names.json` | The groups for `FusionSystemName`. `tools/build_catalogue.py` writes it |
 | `check.g`, `check_id.g` | Tests: every fusion system loads, and random ones are found again on another copy of S |
-| `products.g` | `SystemsInsideProducts( ids1, ids2 )` builds fusion systems from direct products, without a search. Needs the package FusionConstructions, which does the work and is not public yet |
+| `products.g` | `SystemsInsideProducts( ids1, ids2 )` builds fusion systems from direct products, without a search. Needs the package [FusionConstructions](https://github.com/willendeavor/FusionConstructions), which does the work |
 | `complete.g` | `FusionSystemsOnGroup( group, file )` searches a small group for every saturated fusion system, not only the almost reduced ones. `CountWithoutEssentials( S )` counts those without essential subgroups. Needs the packages FusionSystems and FusionConstructions |
 | `write.g` | Writes fusion systems of the package FusionSystems in the format of the library, for that script |
 

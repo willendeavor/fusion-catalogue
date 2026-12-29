@@ -11,7 +11,7 @@
 # Each result is a record with factors, index = |F1 x F2 : F| (without the swap), swap, and system, which is a function
 # without arguments that builds it for the package FusionSystems.
 #
-# Needs the package FusionConstructions, which is not public yet.
+# Needs the package FusionConstructions, https://github.com/willendeavor/FusionConstructions.
 
 Read( Concatenation( INPUT_FILENAME(){ [ 1 .. Length( INPUT_FILENAME() ) - Length( "products.g" ) ] }, "read.g" ) );
 for name in [ "transgrp", "primgrp", "ctbllib", "smallgrp" ] do LoadPackage( name, false ); od;

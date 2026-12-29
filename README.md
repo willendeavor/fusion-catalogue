@@ -26,7 +26,7 @@ Every fusion system has an ID such as `27.1`: the order of the group S, then a n
     gap> IdFusionSystem( GroupFusionSystem( PSL( 3, 3 ), 3 ) );
     "27.1"
 
-`AsFusionSystem( F )` turns a fusion system of the library into an object of that package. FusionConstructions, an add-on to it for direct products, O^p(F) and O^p'(F), was written alongside this catalogue and is not public yet.
+`AsFusionSystem( F )` turns a fusion system of the library into an object of that package. [FusionConstructions](https://github.com/willendeavor/FusionConstructions), an add-on to it for direct products, O^p(F) and O^p'(F), was written alongside this catalogue.
 
 **As data:** `catalogue/fusion_systems.json` and `catalogue/fusion_systems.sqlite` have the properties, sources and references. `gap-library/` has the automorphisms, as one JSON object per line.
 
