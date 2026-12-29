@@ -2,12 +2,14 @@
 
 A library of saturated fusion systems on finite p-groups, with what is known about each: its essential subgroups, whether it comes from a finite group, and the papers that describe it.
 
-It has 14,450 fusion systems:
+It has 14,709 fusion systems:
 
 - **5,937** make up the original database, the library SmallFusionSystems of the Magma package [fusion-systems](https://github.com/willendeavor/fusion-systems).
-- **8,513** were added later: 42 of order 5^6 that are in the paper of Parker and Semeraro, 5,717 that are direct products or were built from them, 11 of order 2^9, 2^10 and 2^12 that were built from finite groups, 8 of them because they are in papers of Andersen, Oliver and Ventura or of Burrell, Gautam, Lynd and van Beek, 203 of order 3^8, 5^7 and 7^6 that were found by a search with Parker and Semeraro's GAP package and are in the lists in [their repository](https://github.com/semeraro3733-glitch/FusionSystems), and 320 of order 3^9, 3^10, 5^8 and 7^7 that Parker and Semeraro found and that are taken from those lists, with their agreement. The other 2,220 are not almost reduced. They complete the lists for the smallest orders.
+- **8,772** were added later: 42 of order 5^6 that are in the paper of Parker and Semeraro, 5,717 that are direct products or were built from them, 11 of order 2^9, 2^10 and 2^12 that were built from finite groups, 8 of them because they are in papers of Andersen, Oliver and Ventura or of Burrell, Gautam, Lynd and van Beek, 203 of order 3^8, 5^7 and 7^6 that were found by a search with Parker and Semeraro's GAP package and are in the lists in [their repository](https://github.com/semeraro3733-glitch/FusionSystems), and 320 of order 3^9, 3^10, 5^8 and 7^7 that Parker and Semeraro found and that are taken from those lists, with their agreement. The others are not almost reduced: 2,220 complete the lists for the smallest orders, and 259 are direct products of orders 2^8, 3^7, 5^7 and 7^6.
 
 Every fusion system has an ID such as `27.1`: the order of the group S, then a number. IDs do not change.
+
+The lists for the smallest orders include every direct product with an essential subgroup. For larger orders, a direct product is only added if each of its indecomposable factors has an essential subgroup. All that fit this rule are there for orders 2^8, 3^7, 5^6, 5^7, 7^5 and 7^6, and many are still missing for larger ones. The products that do not fit are easy to build, so there is [a list of factors and a function for that](gap-library/README.md#direct-products-that-are-not-listed) instead. The original database has 897 of those, and it was kept whole.
 
 **This is not a classification.** For most orders, only some of the groups S were searched. For the orders up to 2^7, 3^6, 5^5 and 7^4, a computer search found every saturated fusion system with an essential subgroup, and the site has a table of the numbers for each group. The About page of the site has a table of what was searched, and the Methods page says how each kind of result was reached.
 

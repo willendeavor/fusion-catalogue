@@ -11,6 +11,8 @@
 # with the action of N_S(E). Systems that are built as direct products also have factors, the IDs of the two factors.
 # Some have found_by, if they are not from the MAGMA library, or duplicate_of, the ID of the same fusion system.
 #
+#   gap> SmallFusionProduct( "32.39", "8.w3" );;  # the direct product of two fusion systems, here one that has no entry
+#
 # Everything is checked while it is loaded: the relations of S, that the maps are automorphisms, the orders of the
 # automisers, and that Aut_F(S) and Aut_F(E) agree. Saturation is not checked.
 
@@ -71,7 +73,8 @@ SmallFusionGroup := function( id )
   local l, d, F, x, C, word, r;
   if FSL_Groups = fail then
     FSL_Groups := rec();
-    for l in FSL_Lines( "groups.jsonl" ) do FSL_Groups.( FSL_Id( l ) ) := l; od;
+    # factor_groups.jsonl has the groups that are only needed for factors.jsonl
+    for l in Concatenation( List( [ "factor_groups.jsonl", "groups.jsonl" ], FSL_Lines ) ) do FSL_Groups.( FSL_Id( l ) ) := l; od;
   fi;
   if not IsString( id ) or not IsBound( FSL_Groups.( id ) ) then Error( "there is no group with the ID ", id, " in the library" ); fi;
   if not IsString( FSL_Groups.( id ) ) then return FSL_Groups.( id ); fi;
@@ -162,6 +165,13 @@ FSL_OrderLines := function( order )
   return FSL_Systems.( name );
 end;
 
+# Fusion systems without essential subgroups, for direct products that have no entry. They have IDs such as "8.w3" and are not in SmallFusionSystemIds
+FSL_Factors := fail;
+FSL_FactorLines := function()
+  if FSL_Factors = fail then FSL_Factors := FSL_Lines( "factors.jsonl" ); fi;
+  return FSL_Factors;
+end;
+
 SmallFusionSystemIds := function( order )
   if not IsPosInt( order ) then Error( "usage: SmallFusionSystemIds( order ), such as SmallFusionSystemIds( 729 )" ); fi;
   return List( FSL_OrderLines( order ), l -> Int( SplitString( FSL_Id( l ), "." )[2] ) );
@@ -170,10 +180,11 @@ end;
 SmallFusionSystem := function( arg )
   local id, order, line, d, F, S, el, part, x;
   if Length( arg ) = 2 and ForAll( arg, IsPosInt ) then id := Concatenation( String( arg[1] ), ".", String( arg[2] ) );
-  elif Length( arg ) = 1 and IsString( arg[1] ) and Number( arg[1], c -> c = '.' ) = 1 and ForAll( SplitString( arg[1], "." ), x -> IsPosInt( Int( x ) ) ) then id := arg[1];
+  elif Length( arg ) = 1 and IsString( arg[1] ) and Number( arg[1], c -> c = '.' ) = 1 and ForAll( SplitString( ReplacedString( arg[1], ".w", "." ), "." ), x -> IsPosInt( Int( x ) ) ) then id := arg[1];
   else Error( "usage: SmallFusionSystem( 27, 1 ) or SmallFusionSystem( \"27.1\" )" ); fi;
   order := Int( SplitString( id, "." )[1] );
-  line := First( FSL_OrderLines( order ), l -> FSL_Id( l ) = id );
+  if 'w' in id then line := First( FSL_FactorLines(), l -> FSL_Id( l ) = id );
+  else line := First( FSL_OrderLines( order ), l -> FSL_Id( l ) = id ); fi;
   if line = fail then Error( id, " is not in the library. It may be withheld: see withheld.json" ); fi;
   d := FSL_Parse( line );
   if IsBound( d.factors ) then
@@ -191,6 +202,15 @@ SmallFusionSystem := function( arg )
               essentials := List( d.essentials, e -> part( List( e.basis, el ), e ) ) );
   fi;
   for x in Intersection( [ "found_by", "duplicate_of" ], RecNames( d ) ) do F.( x ) := d.( x ); od;
+  return FSL_Check( F );
+end;
+
+# The direct product of the fusion systems with these two IDs, also if it has no entry
+SmallFusionProduct := function( id1, id2 )
+  local F1, F2, F;
+  F1 := SmallFusionSystem( id1 ); F2 := SmallFusionSystem( id2 );
+  if F1.p <> F2.p then Error( "the two fusion systems have to be for the same prime" ); fi;
+  F := FSL_Product( Concatenation( id1, " x ", id2 ), F1, F2 ); F.factors := [ id1, id2 ];
   return FSL_Check( F );
 end;
 

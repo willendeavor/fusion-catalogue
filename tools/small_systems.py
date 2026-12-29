@@ -44,7 +44,15 @@ EXOTIC = {"81.2", "81.16", "81.21", "81.22", "343.8", "343.10"}
 
 
 def group_name(name):
-    """A name from GAP's StructureDescription in the style of the MAGMA library: C2 x C2 is C2^2, and D8 of order 8 is D4."""
+    """A name from GAP's StructureDescription in the style of the MAGMA library: C2 x C2 is C2^2, and D8 of order 8 is D4.
+    GAP can give two names, as in C2 . S4 = SL(2,3) . C2, and then this is the first."""
+    while " = " in name:
+        start = at = name.index(" = ")
+        depth = 0
+        while at < len(name) and depth >= 0:
+            depth += {"(": 1, ")": -1}.get(name[at], 0)
+            at += 1
+        name = name[:start] + name[at - (depth < 0):]
     name = re.sub(r"\bQD(\d+)", r"SD\1", re.sub(r"\bD(\d+)", lambda m: f"D{int(m[1]) // 2}", name))
     name = re.sub(r"\((C[357]) x \1\) : \1(?!\d)", lambda m: f"He{m[1][1:]}", name)
     name = re.sub(r"\((He\d)\)", r"\1", name)
@@ -52,6 +60,13 @@ def group_name(name):
     name = re.sub(r"\b(C\d+)((?: x \1\b)+)", lambda m: f"{m[1]}^{1 + m[2].count('x')}", name)
     name = re.sub(r"\((C\d+\^\d+)\)", r"\1", name)
     return name.replace(" x ", "*").replace(" : ", ":").replace(" . ", ".")
+
+
+def outside_brackets(name):
+    """The name of a group without everything that is in brackets."""
+    while "(" in name:
+        name = re.sub(r"\([^()]*\)", "", name)
+    return name
 
 
 def small_orders(records):

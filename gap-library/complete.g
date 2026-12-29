@@ -107,24 +107,26 @@ end;
 # the classes of p'-subgroups in the image H of Aut(S) in GL(V). They are found from the trivial group by extensions of prime
 # index. That gives all the solvable ones, which are all of them here: for p = 2 by the theorem of Feit and Thompson, and
 # for the other orders p^n in the catalogue's table because no nonabelian simple group has an order that divides the p'-part of |GL(V)|.
-CountWithoutEssentials := function( S )
-  local p, g, V, d, H, G, points, key, layer, next, count, K, N, q, c, x, L, k, same, y;
+# They are returned as subgroups of Out, a permutation group, and lift gives generators of the automorphisms of S for one of them.
+ClassesWithoutEssentials := function( S )
+  local p, g, V, d, H, G, points, key, layer, next, found, K, N, q, c, x, L, k, same, y, act, gens, aut, lift;
   p := PrimePGroup( S ); V := NaturalHomomorphismByNormalSubgroup( S, FrattiniSubgroup( S ) );
   g := Pcgs( Image( V ) ); d := Length( g );
-  if IsElementaryAbelian( S ) then G := GL( d, p );
+  if IsElementaryAbelian( S ) then G := GL( d, p ); aut := fail;
   else
-    G := Group( List( GeneratorsOfGroup( AutomorphismGroup( S ) ), a -> List( g, x -> ExponentsOfPcElement( g, Image( V, Image( a, PreImagesRepresentative( V, x ) ) ) ) * Z( p )^0 ) ), IdentityMat( d, GF( p ) ) );
+    aut := GeneratorsOfGroup( AutomorphismGroup( S ) );
+    gens := List( aut, a -> List( g, x -> ExponentsOfPcElement( g, Image( V, Image( a, PreImagesRepresentative( V, x ) ) ) ) * Z( p )^0 ) );
+    G := Group( gens, IdentityMat( d, GF( p ) ) );
   fi;
-  if d = 1 then return Length( DivisorsInt( Size( G ) / p ^ Length( Filtered( Factors( Size( G ) ), x -> x = p ) ) ) ); fi;
   points := Filtered( AsList( GF( p ) ^ d ), v -> not IsZero( v ) );
-  H := ActionHomomorphism( G, points, OnRight, "surjective" );
+  act := ActionHomomorphism( G, points, OnRight, "surjective" ); H := act;
   y := List( ConjugacyClasses( G ), c -> Image( H, Representative( c ) ) );
   H := Image( H );
   key := K -> [ Size( K ), SortedList( OrbitLengths( K, [ 1 .. Length( points ) ] ) ), Collected( List( ConjugacyClasses( K ), c -> [ Order( Representative( c ) ), Size( c ), NrMovedPoints( Representative( c ) ) ] ) ) ];
-  layer := [ TrivialSubgroup( H ) ]; count := 0;
+  layer := [ TrivialSubgroup( H ) ]; found := [];
   # layer has the classes whose order is a product of k primes
   while layer <> [] do
-    count := count + Length( layer ); next := rec();
+    Append( found, layer ); next := rec();
     for K in layer do
       if IsTrivial( K ) then x := y;
       else
@@ -142,5 +144,22 @@ CountWithoutEssentials := function( S )
     od;
     layer := List( Concatenation( List( RecNames( next ), n -> next.( n ) ) ), M -> M[2] );
   od;
-  return count;
+  # generators of a subgroup L of H as automorphisms of S, of order prime to p modulo the kernel of the action on V
+  lift := function( L )
+    local A, m, h, P, pr;
+    if IsTrivial( L ) then return []; fi;
+    if aut = fail then
+      return List( SmallGeneratingSet( L ), function( x )
+        m := PreImagesRepresentative( act, x );
+        return GroupHomomorphismByImages( S, S, AsList( Pcgs( S ) ), List( m, v -> PcElementByExponents( Pcgs( S ), List( v, IntFFE ) ) ) );
+      end );
+    fi;
+    A := AutomorphismGroup( S ); h := NiceMonomorphism( A );
+    m := GroupHomomorphismByImages( Image( h ), H, List( aut, a -> Image( h, a ) ), List( gens, a -> Image( act, a ) ) );
+    P := PreImage( m, L ); pr := Difference( PrimeDivisors( Size( P ) ), [ p ] );
+    return List( SmallGeneratingSet( HallSubgroup( P, pr ) ), x -> PreImagesRepresentative( h, x ) );
+  end;
+  return rec( Out := H, classes := found, lift := lift );
 end;
+
+CountWithoutEssentials := S -> Length( ClassesWithoutEssentials( S ).classes );

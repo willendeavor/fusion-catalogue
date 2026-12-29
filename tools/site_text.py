@@ -203,4 +203,4 @@ def paper_list(systems, folder=""):
 
 def factor_kind(r):
     """0 if no direct factors are known, 1 if they were recorded, 2 if they were calculated here."""
-    return 2 if r.get("computed_factors") else int(bool(r.get("factors")))
+    return 1 if r.get("product_of") else 2 if r.get("computed_factors") else int(bool(r.get("factors")))

@@ -9,16 +9,27 @@
 
 FSL_Keys := rec();          # order -> a list of [ key, ID, ID of the same system or fail ] for its systems
 
+FSL_Index := rec();         # order, or "w" for factors.jsonl -> a record with the line of each ID
+
 FSL_ParsedLine := function( id )
-  return FSL_Parse( First( FSL_OrderLines( Int( SplitString( id, "." )[1] ) ), l -> FSL_Id( l ) = id ) );
+  local name, lines, l;
+  if 'w' in id then name := "w"; else name := SplitString( id, "." )[1]; fi;
+  if not IsBound( FSL_Index.( name ) ) then
+    if name = "w" then lines := FSL_FactorLines(); else lines := FSL_OrderLines( Int( name ) ); fi;
+    FSL_Index.( name ) := rec();
+    for l in lines do FSL_Index.( name ).( FSL_Id( l ) ) := l; od;
+  fi;
+  return FSL_Parse( FSL_Index.( name ).( id ) );
 end;
 
 # Orders that isomorphic systems have in common, from the line of a system: [ |Aut_F(S)|, the [ |E|, |Aut_F(E)| ] ]
+FSL_FactorKeys := rec();    # the ID of a direct factor -> its key
 FSL_Key := fail;
 FSL_Key := function( d )
-  local p, a, b, n;
+  local p, a, b, n, id;
   if IsBound( d.factors ) then
-    a := FSL_Key( FSL_ParsedLine( d.factors[1] ) ); b := FSL_Key( FSL_ParsedLine( d.factors[2] ) );
+    for id in d.factors do if not IsBound( FSL_FactorKeys.( id ) ) then FSL_FactorKeys.( id ) := FSL_Key( FSL_ParsedLine( id ) ); fi; od;
+    a := FSL_FactorKeys.( d.factors[1] ); b := FSL_FactorKeys.( d.factors[2] );
     n := List( d.factors, id -> Int( SplitString( id, "." )[1] ) );
     return [ a[1] * b[1], SortedList( Concatenation( List( a[2], e -> [ e[1] * n[2], e[2] * b[1] ] ), List( b[2], e -> [ e[1] * n[1], e[2] * a[1] ] ) ) ) ];
   fi;

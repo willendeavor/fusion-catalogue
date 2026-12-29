@@ -3,6 +3,7 @@
 #   gap -c "ORDERS := [ 27, 81, 729 ];; NUMBER := 10;;" gap-library/check_id.g        10 systems of each order
 #
 # Needs the package FusionSystems. Up to order 3^7 most systems take a few seconds, and larger ones up to two minutes or more.
+# Some direct products of orders 2^8 to 7^5 take up to ten minutes, because many others have the same orders of subgroups.
 
 for name in [ "transgrp", "primgrp", "ctbllib", "smallgrp" ] do LoadPackage( name, false ); od;
 if LoadPackage( "FusionSystems", false ) <> true then Error( "the package FusionSystems is needed" ); fi;

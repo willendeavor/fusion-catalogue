@@ -7,7 +7,7 @@ import corrections
 from build_catalogue import RECOVERED
 from paper_systems import MISPRINT
 from simplicity import FROM_PAPERS, is_product
-from small_systems import COUNTED_BY_THEORY, NOT_FINISHED
+from small_systems import COUNTED_BY_THEORY, NOT_FINISHED, outside_brackets
 from site_text import (
     AUT_S, CORE, FOCAL, FUSION, HYPERFOCAL, LIST_LIMIT, OUT_S, REDUCTION, RESIDUAL, built_label, cite, group, group_html,
     id_list, listed_html, math, page, paper_label, paper_list, plural, power, sentence, shape_html, system_name, typeset)
@@ -148,7 +148,8 @@ def factor_html(f):
     if f["system"]:
         return f'<a href="{f["system"]}.html">{f["system"]}</a>'
     s, out = f["group"], f["out"]
-    name = s if out == "1" else f"({s}):{out}" if ":" in s else f"{s}:{out}"
+    bracket = lambda x: f"({x})" if re.search(r"[:*.]", outside_brackets(x)) else x
+    name = s if out == "1" else f"{bracket(s)}:{bracket(out)}"
     return math("(") + group(name) + math(")") if ":" in name else group(name)
 
 
@@ -563,6 +564,41 @@ def small_entry(r, papers, related):
     body += related_lists(r, related)
     return page(f"{i}: fusion system on {g['name']}", body, root="../",
                 description=f"Fusion system {i} on {g['name']}, order {p}^{r['n']}, not in the original database.")
+
+
+def other_product_entry(r, papers, related, by_id):
+    """The page of a direct product that is not almost reduced: see other_products.py."""
+    g, p, i, classes = r["group"], r["p"], r["id"], len(r["essentials"])
+    number = f", SmallGroup({r['order']}, {g['small_group_id'][1]})" if g["small_group_id"] else ""
+    entries = list(dict.fromkeys(f["system"] for f in r["computed_factors"]))
+    decides = " and ".join(link(f) for f in entries if by_id[f]["realisation"] == r["realisation"])
+    realised = {
+        "constrained": lambda: "Yes, because it is constrained. No particular group is recorded.",
+        "product": lambda: "Yes, because its factors come from finite groups",
+        "exotic": lambda: f"No, it is exotic, because its factor {decides} is",
+    }.get(r["realisation"], lambda: f"{by_theorem_answer(r)}That depends on its factor {decides}.")()
+    factors = math(" × ").join(map(factor_html, r["computed_factors"]))
+    facts = [
+        (math("<i>S</i>"), group(g["name"]) + number),
+        (math("|Z(<i>S</i>)|, |<i>S</i>′|"), math(f"{power(p, g['centre_order'])}, {power(p, g['derived_order'])}")),
+        (math(f"|{AUT_S}|"), f"{r['out_S']['aut_order']:,}"),
+        out_s_order(r),
+        (math(f"|{CORE}|"), math(power(p, r["core_order"]))),
+        (math(f"|{FOCAL}|"), math(power(p, r["focal_order"])) + (" (all of <i>S</i>)" if r["focal_order"] == r["order"] else "")),
+        *almost_reduced_facts(r),
+        ("Constrained", "Yes" if r["constrained"] else "No"),
+        ("Direct factors", factors),
+        ("From a finite group", realised),
+    ]
+    body = f"""
+<h1>{i}</h1>
+<p class="lead">Direct product of fusion systems on {group(g["name"])}, a group of order {math(f"{p}<sup>{r['n']}</sup>")}, with {plural(classes, "class", "classes")} of essential subgroups.</p>
+<p class="warning"><b>Added later. Not in the original database.</b> It was built for this catalogue from its direct factors, and not found by a search. <a href="../methods.html#products">About these entries</a>.</p>
+{facts_list(facts)}"""
+    body += essentials_table(r, added_columns(p, "not recorded"))
+    body += related_lists(r, related)
+    return page(f"{i}: fusion system on {g['name']}", body, root="../",
+                description=f"Fusion system {i} on {g['name']}, order {p}^{r['n']}, a direct product.")
 
 
 def removed_entry(i, copy):

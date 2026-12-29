@@ -14,11 +14,12 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from build_catalogue import VERSION
+from other_products import indecomposable
 from product_systems import group_factors
 from references import misprints
 from simplicity import level
-from site_entries import built_entry, entry, listed_entry, named_entry, paper_entry, removed_entry, searched_entry, small_entry
-from site_pages import about, browse, methods, missing, overview, reference_page, small_orders_page
+from site_entries import built_entry, entry, listed_entry, named_entry, other_product_entry, paper_entry, removed_entry, searched_entry, small_entry
+from site_pages import OLD_PRODUCTS, about, browse, methods, missing, overview, reference_page, small_orders_page
 from site_text import factor_kind, paper_label, shape_html
 
 CATALOGUE = Path("catalogue")
@@ -38,7 +39,7 @@ def browse_data(records, extra):
               [position(e["name"] or f"order {e['order']}") for e in r["essentials"]], r["out_S"]["order"], r.get("core_order", 1), r.get("focal_order", r["order"]), level(r),
               r["realisation"], position(r["fusion_group"]) if r["fusion_group"] else -1, factor_kind(r),
               [r["id"], r.get("label") or r["fusion_group"] or " x ".join(r.get("inside", [])), paper_label(r),
-               "products" if "inside" in r else "groups" if "same_for" in r else "search" if "library_group" in r else "lists" if "listed_in" in r else "small" if "reduction" in r else "paper"]] for r in extra]
+               "others" if "product_of" in r else "products" if "inside" in r else "groups" if "same_for" in r else "search" if "library_group" in r else "lists" if "listed_in" in r else "small" if "reduction" in r else "paper"]] for r in extra]
     data = {"names": [[n, shape_html(n)] for n in names], "rows": rows}
     return "const CATALOGUE = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n"
 
@@ -65,7 +66,7 @@ class Links:
             for f in sorted(set(r.get("factors") or [])):
                 self.products[f].append(r)
             for f in sorted({f["system"] for f in r.get("computed_factors") or []} - {None}):
-                self.computed_products[f].append(r)
+                (self.products if "product_of" in r else self.computed_products)[f].append(r)
             if not r.get("factors"):
                 for f in set(r.get("inside", [])):
                     self.built_on[f].append(r)
@@ -138,6 +139,9 @@ def write_entries(data, links):
         write(f"fs/{r['id']}.html", listed_entry(r, papers, links.entry(r)))
     for r in data["small_systems"]:
         write(f"fs/{r['id']}.html", small_entry(r, papers, links.entry(r)))
+    whole = known | {r["id"]: r for r in data["small_systems"]}
+    for r in data["other_products"]:
+        write(f"fs/{r['id']}.html", other_product_entry(r, papers, links.entry(r), whole))
     for i, copy in data["removed"].items():
         write(f"fs/{i}.html", removed_entry(i, copy))
 
@@ -150,28 +154,32 @@ def main():
     records, coverage, papers = data["fusion_systems"], data["coverage"], data["papers"]
     extra, built, named, found = (data[k] for k in ("paper_systems", "product_systems", "named_systems", "search_systems"))
     small, small_orders, listed = data["small_systems"], data["small_orders"], data["list_systems"]
+    products = data["other_products"]
     later = extra + built + named + found + listed
-    library = sorted(records + later + small, key=lambda r: (r["order"], r["index"]))      # the pages count all of these
+    library = sorted(records + later + small + products, key=lambda r: (r["order"], r["index"]))      # the pages count all of these
     links = Links(data, library)
     count_library(coverage, library)
+    entries, complete = {r["id"]: r for r in library}, {o["order"] for o in small_orders}
+    if sum(r["order"] not in complete and r["essentials"] != [] and not all(x and x["essentials"] for x in indecomposable(r, entries)) for r in library) != OLD_PRODUCTS:
+        sys.exit("The direct products do not follow the rule in tools/other_products.py")
 
     (OUT / "fs").mkdir(parents=True, exist_ok=True)
     (OUT / "data").mkdir(exist_ok=True)
     write_entries(data, links)
     write("index.html", overview(records, library, coverage))
     write("browse.html", browse(library))
-    write("about.html", about(records, library, coverage, data["removed"], papers, extra, built, named, found, listed, small))
-    write("methods.html", methods(records, library, coverage, data["removed"], papers, extra, built, named, found, listed, small))
+    write("about.html", about(records, library, coverage, data["removed"], papers, extra, built, named, found, listed, small, products))
+    write("methods.html", methods(records, library, coverage, data["removed"], papers, extra, built, named, found, listed, small, products, data["product_counts"]))
     write("small-orders.html", small_orders_page(records, papers, small, small_orders))
     write("404.html", missing())
     write("references.html", reference_page(library, papers, misprints()))
-    write("catalogue.js", browse_data(records, later + small))
+    write("catalogue.js", browse_data(records, later + small + products))
     write("data/totals.json", totals(records, library, coverage))
     for name in ("style.css", "browse.js", "icon.svg", "geist.woff2", "geist-licence.txt"):
         shutil.copyfile(ASSETS / name, OUT / name)
     for name in ("fusion_systems.json", "fusion_systems.sqlite"):
         shutil.copyfile(CATALOGUE / name, OUT / "data" / name)
-    print(f"Wrote {len(library):,} entries to {OUT}/, {len(later) + len(small):,} of them added later")
+    print(f"Wrote {len(library):,} entries to {OUT}/, {len(library) - len(records):,} of them added later")
 
 
 if __name__ == "__main__":
