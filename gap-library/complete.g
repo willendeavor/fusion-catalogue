@@ -83,7 +83,7 @@ FusionSystemsOnGroup := function( group, file )
   known := [];
   for l in FSL_OrderLines( id[1] ) do
     d := FSL_Parse( l );
-    if IsBound( d.factors ) or d.group <> group then continue; fi;
+    if not IsBound( d.group ) or d.group <> group then continue; fi;
     Add( known, [ d.id, AsFusionSystem( SmallFusionSystem( d.id ) ) ] );
   od;
   new := []; hit := [];

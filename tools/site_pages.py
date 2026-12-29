@@ -217,7 +217,7 @@ def about(records, library, coverage, removed, papers, extra, built, named, foun
 
 <h2 id="complete">Is it complete?</h2>
 <p><b>No. This is a record of what was found, not a classification.</b> For most orders only some groups were searched. The exceptions are the almost reduced fusion systems of the orders with a number under “Paper’s count”: <a href="references.html#PS21">Parker and Semeraro’s paper</a> lists all of those, and each has an entry here. The same goes for the orders 3<sup>8</sup>, 3<sup>9</sup>, 5<sup>7</sup>, 5<sup>8</sup>, 7<sup>6</sup> and 7<sup>7</sup>, according to the lists in <a href="references.html#PS26">their repository</a>. The proofs for those are in a paper that is still being written.</p>
-<p>For the smallest orders, up to 2<sup>6</sup>, 3<sup>5</sup>, 5<sup>4</sup> and 7<sup>4</sup>, there is an entry for every saturated fusion system with an essential subgroup, <b>according to a computer search</b> that is not a proof. <a href="small-orders.html">The smallest orders</a> has the numbers for each group, also of those without essential subgroups.</p>
+<p>For the smallest orders, up to 2<sup>6</sup>, 3<sup>5</sup>, 5<sup>5</sup> and 7<sup>4</sup>, there is an entry for every saturated fusion system with an essential subgroup, <b>according to a computer search</b> that is not a proof. <a href="small-orders.html">The smallest orders</a> has the numbers for each group, also of those without essential subgroups.</p>
 <div class="scroll"><table>
 <thead><tr><th scope=col>|<i>S</i>|</th><th scope=col class="num">Fusion systems</th><th scope=col class="num">In the original database</th><th scope=col class="num">Almost reduced</th><th scope=col class="num">Paper’s count</th><th scope=col class="num">Named group</th><th scope=col class="num">Exotic</th><th scope=col class="num">Products</th><th scope=col class="num">Products, calculated</th><th scope=col>Groups searched</th></tr></thead>
 <tbody>{coverage_rows(coverage)}</tbody></table></div>
@@ -525,11 +525,13 @@ def small_orders_page(records, papers, small, orders):
         tables += (f'<details id="order{order}"><summary>Order {name}: {plural(len(groups), "group")}</summary><div class="scroll"><table><thead><tr><th scope=col class="num">SmallGroup number</th>'
                    f'<th scope=col>{math("<i>S</i>")}</th><th scope=col class="num">With essential subgroups</th><th scope=col class="num">Without</th></tr></thead><tbody>{lines}</tbody></table></div></details>')
     unknown = [(o["order"], g[1]) for o in orders for g in o["groups"] if g[3] is None]
-    note = (f' For {" and ".join(f"{group(g)}, of order {n}," for n, g in unknown)} there are too many subgroups to look through, so '
+    note = (f' For {", ".join(f"{group(g)} (order {n:,})" for n, g in unknown)} the count is too slow, so '
             f'{"it is" if len(unknown) == 1 else "they are"} not counted.') if unknown else ""
     too_big = [r["id"] for r in records for n, g in unknown if r["order"] == n and r["group"]["name"] == g]
     unmatched = f", except the {len(too_big)} on {' and '.join(group(g) for g in dict.fromkeys(r['group']['name'] for r in records if r['id'] in too_big))}, for which the search is too slow ({', '.join(map(link_page, too_big))})" if too_big else ""
-    counted = sum(g[3] is not None for o in orders for g in o["groups"])
+    only_counted = [r for r in records if tuple(r["group"]["small_group_id"] or ()) in ONLY_COUNTED and r["essentials"]]
+    listed = lambda rows: ", ".join(f"SmallGroup({a}, {b})" for a, b in sorted({tuple(r["group"]["small_group_id"]) for r in rows}))
+    counted = sum(g[3] is not None and (o["order"], g[0]) != FROM_SEARCH for o in orders for g in o["groups"])
     return page("The smallest orders – Small Fusion Systems", f"""
 <h1>The smallest orders</h1>
 <p class="lead">For {len(orders)} orders, how many saturated fusion systems there are on each group {math("<i>S</i>")}, up to isomorphism, according to a computer search.</p>
@@ -547,8 +549,8 @@ def small_orders_page(records, papers, small, orders):
 
 <h2>How the numbers were checked</h2>
 <ul>
-<li><b>Original database:</b> every fusion system in it at these orders was found again by the new search, exactly once{unmatched}. The original search used the Magma package of Parker and Semeraro, and the new one their GAP package.</li>
-<li><b>Without essential subgroups:</b> the classes of subgroups of {math("Out(<i>S</i>)")} were counted by a separate program for {counted} groups. For the {CHECKED} groups on which the search was run too, it gives the same numbers.</li>
+<li><b>Original database:</b> every fusion system in it at these orders was found again by the new search, exactly once{unmatched}. The exceptions are the {len(only_counted)} on {listed(only_counted)}. There the numbers are the same, but the fusion systems have not been compared one by one. The original search used the Magma package of Parker and Semeraro, and the new one their GAP package.</li>
+<li><b>Without essential subgroups:</b> the classes of subgroups of {math("Out(<i>S</i>)")} were counted by a separate program for {counted} groups. For the {CHECKED} groups on which the search was run too, it gives the same numbers. For SmallGroup({FROM_SEARCH[0]}, {FROM_SEARCH[1]}) the number comes from the search alone.</li>
 <li><b>Finite groups:</b> for orders 2<sup>3</sup>, 2<sup>4</sup>, 2<sup>5</sup>, 3<sup>3</sup> and 3<sup>4</sup>, the fusion systems of many finite groups with these Sylow subgroups were computed. Each is in the lists exactly once.</li>
 <li><b>Essential subgroups:</b> the search first chooses the subgroups that could be essential. For orders 2<sup>4</sup>, 2<sup>5</sup> and 3<sup>3</sup>, and about half of the groups of order 3<sup>4</sup>, it was repeated with every centric subgroup, and found nothing more.</li>
 </ul>
@@ -563,7 +565,10 @@ addEventListener("hashchange", openOrder); openOrder();
 
 
 # Groups for which AllFusionSystems also gave the number without essential subgroups. It is too slow for some of the abelian groups
-CHECKED = 451
+CHECKED = 454
+# The group for which only AllFusionSystems gave that number, and those on which the old and new lists were compared by number only
+FROM_SEARCH = (3125, 72)
+ONLY_COUNTED = ((3125, 30), (3125, 31), (3125, 61), (3125, 62))
 
 
 def link_page(i):
