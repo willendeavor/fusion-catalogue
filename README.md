@@ -2,8 +2,10 @@
 
 A library of saturated fusion systems on finite p-groups, with what is known about each: its essential subgroups, whether it comes from a finite group, and the papers that describe it.
 
-- **5,937 fusion systems** from the library SmallFusionSystems of the Magma package [fusion-systems](https://github.com/willendeavor/fusion-systems).
-- **1,942 fusion systems** that were added later and are counted separately: 42 of order 5^6 that are in the paper of Parker and Semeraro, 1,400 that are direct products or were built from them, 11 of order 2^9, 2^10 and 2^12 that were built from finite groups, 8 of them because they are in papers of Andersen, Oliver and Ventura or of Burrell, Gautam, Lynd and van Beek, and 203 of order 3^8, 5^7 and 7^6 that were found by a search with Parker and Semeraro's GAP package and are in the lists in [their repository](https://github.com/semeraro3733-glitch/FusionSystems). The other 286 are not almost reduced. They complete the lists for the smallest orders.
+It has 7,879 fusion systems:
+
+- **5,937** make up the original database, the library SmallFusionSystems of the Magma package [fusion-systems](https://github.com/willendeavor/fusion-systems).
+- **1,942** were added later: 42 of order 5^6 that are in the paper of Parker and Semeraro, 1,400 that are direct products or were built from them, 11 of order 2^9, 2^10 and 2^12 that were built from finite groups, 8 of them because they are in papers of Andersen, Oliver and Ventura or of Burrell, Gautam, Lynd and van Beek, and 203 of order 3^8, 5^7 and 7^6 that were found by a search with Parker and Semeraro's GAP package and are in the lists in [their repository](https://github.com/semeraro3733-glitch/FusionSystems). The other 286 are not almost reduced. They complete the lists for the smallest orders.
 
 Every fusion system has an ID such as `27.1`: the order of the group S, then a number. IDs do not change.
 

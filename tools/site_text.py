@@ -185,6 +185,6 @@ def paper_list(systems, folder=""):
     return '<ul class="ids">' + "".join(f'<li><a href="{folder}{r["id"]}.html">{r["id"]}</a> {paper_label(r)}</li>' for r in systems) + "</ul>"
 
 
-def later(c):
-    """How many almost reduced systems of one order were added later. from_small has the others."""
-    return sum(c[k] for k in ("from_paper", "from_products", "from_groups", "from_search"))
+def factor_kind(r):
+    """0 if no direct factors are known, 1 if they were recorded, 2 if they were calculated here."""
+    return 2 if r.get("computed_factors") else int(bool(r.get("factors")))

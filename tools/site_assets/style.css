@@ -92,11 +92,10 @@ td.num, th.num { padding-right: 1.4rem; }
 .grid th, .grid td { padding: 0; border: 0; text-align: center; }
 .grid th { padding: .4rem 0; vertical-align: middle; font: 400 1.1rem var(--math); color: var(--muted); }
 .grid th:first-child { width: 4rem; text-align: left; }
-.grid td { height: 4.4rem; border-radius: 6px; background: color-mix(in oklab, #3a4fb0 calc(var(--shade, 0%) * .85), var(--tint)); vertical-align: middle; }
+.grid td { height: 3.6rem; border-radius: 6px; background: color-mix(in oklab, #3a4fb0 calc(var(--shade, 0%) * .85), var(--tint)); vertical-align: middle; }
 .grid td a { display: flex; flex-direction: column; justify-content: center; height: 100%; border-radius: 6px; text-decoration: none; color: var(--ink); }
 .grid td a:hover { box-shadow: inset 0 0 0 1px var(--accent); }
 .grid .total { font-size: 1.45rem; font-weight: 300; line-height: 1.25; letter-spacing: -.02em; }
-.grid .reduced { font-size: .875rem; color: var(--body); }
 .grid .none { background: none; color: var(--rule-strong); }
 
 .views { list-style: none; padding: 0; margin: 0; }
@@ -158,7 +157,6 @@ button:disabled { opacity: .45; cursor: default; }
   .facts dd { padding-top: 0; }
   .grid { border-spacing: 3px; }
   .grid th:first-child { width: 2.25rem; }
-  .grid td { height: 3.9rem; }
+  .grid td { height: 3.2rem; }
   .grid .total { font-size: 1.2rem; }
-  .grid .reduced { font-size: .78rem; }
 }
