@@ -60,7 +60,7 @@ After a change to the papers or the library, run these two. Together they take l
 
 ## Where it came from
 
-The library was made in Magma, as SmallFusionSystems in the package [fusion-systems](https://github.com/willendeavor/fusion-systems). That repository is kept as it was, with the original records. In December 2026 the library was moved here without Magma: scripts read the records as text, checked each one for contradictions, repaired five, removed four damaged copies, and wrote the rest as plain data. [history/](history/README.md) has those scripts and explains the steps.
+The library was made in Magma, as SmallFusionSystems in the package [fusion-systems](https://github.com/willendeavor/fusion-systems). That repository is kept as it was, with the original records. In December 2026 the library was moved here without Magma: scripts read the records as text, checked each one for contradictions, repaired five, removed four damaged copies, and wrote the rest as plain data. Six more had damaged records and were found again or rebuilt with GAP. [history/](history/README.md) has those scripts and explains the steps.
 
 ## Versions and citing it
 

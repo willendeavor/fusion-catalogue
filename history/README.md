@@ -7,7 +7,7 @@ The original is the library SmallFusionSystems of [fusion-systems](https://githu
 1. **Check** (`check_records.py`). Some records contradicted themselves, because automorphisms had been attached to the wrong generators of a subgroup. The result is in `consistency.json`.
 2. **Repair** (`repair_records.py`). Three records were restored from an older dataset in the history of `fusion-systems`, and two products were built again. Four damaged copies of other records were removed. That left 5,937, called dataset `v5937_u83011`. It was never loaded in Magma.
 3. **Extract** (`export_records.py`). The properties went into `source/magma_library.json`, from which the catalogue is built.
-4. **Convert** (`convert_library.py`, `match_groups.py`, `build_library.py`). The automorphisms were written as plain data in `gap-library/`, with one copy of each group S for all the fusion systems on it. Six records that were still damaged or suspect were left out, and three of those fusion systems were later found again by a search.
+4. **Convert** (`convert_library.py`, `match_groups.py`, `build_library.py`). The automorphisms were written as plain data in `gap-library/`, with one copy of each group S for all the fusion systems on it. Six records that were still damaged or suspect were left out, and three of those fusion systems were later found again by a search. The other three were rebuilt later, by `gap-library/recover.g`.
 
 ## Running it again
 

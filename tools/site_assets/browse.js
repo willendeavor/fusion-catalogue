@@ -1,12 +1,12 @@
 // Search and filter page. CATALOGUE is defined by catalogue.js:
 //   names  [plain text, html] for every group name in use
 //   rows   [order, index, p, n, S, small group id, essentials, |Out_F(S)|, |O_p(F)|, |foc(F)|,
-//           kind (0 not almost reduced, 1 almost reduced, 2 reduced, 3 simple), realisation, G, factors (0 none, 1 recorded, 2 computed here), record status (0 ok, 1 damaged, 2 suspect)]
+//           kind (0 not almost reduced, 1 almost reduced, 2 reduced, 3 simple), realisation, G, factors (0 none, 1 recorded, 2 computed here)]
 //           and for a system added later also [page, plain label, html label, paper, products, groups, search or small]
 // where S, essentials and G are positions in names (G is -1 if no group is recorded).
 (() => {
   const PAGE = 100;
-  const [ORDER, INDEX, P, N, S, SMALL, ESS, OUT, CORE, FOCAL, KIND, REAL, G, FACTORS, STATUS, ADDED] = Array(16).keys();
+  const [ORDER, INDEX, P, N, S, SMALL, ESS, OUT, CORE, FOCAL, KIND, REAL, G, FACTORS, ADDED] = Array(15).keys();
   const { names, rows } = CATALOGUE;
   const form = document.querySelector(".filters");
   const body = document.querySelector(".results tbody");
@@ -37,7 +37,6 @@
       (!f.classes.value || r[ESS].length == f.classes.value) &&
       (!f.real.value || (f.real.value === "any" ? ["named", "constrained", "product", "realised"].includes(r[REAL]) : r[REAL] === f.real.value)) &&
       (!f.factors.value || r[FACTORS] === ["no", "yes", "computed"].indexOf(f.factors.value)) &&
-      (!f.status.value || (r[STATUS] === 0) === (f.status.value === "ok")) &&
       (!f.source.value || (f.source.value === "later" ? r[ADDED] : f.source.value === "database" ? !r[ADDED] : r[ADDED]?.[3] === f.source.value)) &&
       r[KIND] >= f.reduced.value && hit(r));
     if (sort) {
@@ -53,7 +52,7 @@
     const tally = new Map();
     r[ESS].forEach(e => tally.set(e, (tally.get(e) || 0) + 1));
     const essentials = [...tally].map(([e, k]) => `<span class="g">${names[e][1]}</span>${k > 1 ? ` (${k})` : ""}`);
-    return `<tr><td><a href="fs/${id}.html">${id}</a>${label}${r[ADDED] ? " <small>added later</small>" : ""}${["", " <small>damaged</small>", " <small>suspect</small>"][r[STATUS]]}</td>
+    return `<tr><td><a href="fs/${id}.html">${id}</a>${label}${r[ADDED] ? " <small>added later</small>" : ""}</td>
       <td class="names"><span class="g">${names[r[S]][1]}</span></td>
       <td class="names">${essentials.join(", ") || "none"}</td>
       <td class="num">${number(r[OUT])}</td><td class="num">${number(r[CORE])}</td><td class="num">${number(r[FOCAL])}</td>

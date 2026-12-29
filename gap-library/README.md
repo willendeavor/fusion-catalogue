@@ -17,8 +17,9 @@ The IDs are those of the Magma library, so `SmallFusionSystem( 27, 1 )` is the s
 - **1024.24 to 1024.58** are all the direct products of order 2^10 of almost reduced fusion systems in the library. They only have their two `factors`.
 - **16.10 to 16.12, 32.39 to 32.48, 64.214 to 64.235, 81.33 to 81.49, 243.199 to 243.310 and 625.52 to 625.77** are not almost reduced. They were found by `complete.g` on 20 groups that the original search had skipped. With them, the library has every saturated fusion system with an essential subgroup on the groups of order up to 2^6, 3^5, 5^4 and 7^3, according to that search.
 - **15625.294, .298 and .301** are damaged in the Magma library. These are the same fusion systems, found again.
+- **2187.853, 1024.15 and 1024.16** are damaged in the Magma library too. These are the same fusion systems, rebuilt by `recover.g` from the undamaged part of their records.
 
-625.49 is the same fusion system as 625.44, and has `duplicate_of`.
+625.49 is the same fusion system as 625.44, and 1024.16 is the same as 1024.15. Both have `duplicate_of`.
 
 ## Which fusion system is it?
 
@@ -33,7 +34,7 @@ The IDs are those of the Magma library, so `SmallFusionSystem( 27, 1 )` is the s
 `FusionSystemName( "243.21" )` gives a finite group with that fusion system, here `"A12"`, or `fail` if the catalogue does not name one. Other groups can have the same fusion system: 8.1 is that of PSL(2,7) and also of Alt(6).
 
 - **An ID is certain:** it is only given after an isomorphism with that fusion system was found.
-- **`fail` means that F is not in the library.** It does not mean that F is new, because the library is not a classification. The IDs in `withheld.json` are not found either.
+- **`fail` means that F is not in the library.** It does not mean that F is new, because the library is not a classification.
 - **Time:** a few seconds for most fusion systems up to order 3^7, and usually up to two minutes for larger ones. A few took longer, the slowest of those tested nine minutes. It is too slow for the 16 fusion systems of order 5^8 and the five on the group 512.u1: those that were tried gave no answer, some of them after nine minutes.
 - **Tested** on 452 fusion systems of all orders up to 7^6, each moved to a copy of S on other generators. No answer was wrong.
 
@@ -44,10 +45,11 @@ The IDs are those of the Magma library, so `SmallFusionSystem( 27, 1 )` is the s
 | `groups.jsonl` | The groups S, one per line. `729.95` is SmallGroup(729, 95) on its own generators. `512.u1` is a group with no SmallGroup ID |
 | `systems/N.jsonl` | The fusion systems on groups of order N, one per line |
 | `found.jsonl` | The fusion systems that were added or found again later. They are also in `systems/` |
-| `withheld.json` | IDs that are left out, because their Magma records are damaged or suspect |
+| `withheld.json` | IDs that are left out, because their Magma records are damaged. There are none since December 2026 |
 | `read.g` | The reader |
 | `identify.g` | `IdFusionSystem`. `read.g` loads it |
 | `named.g` | Builds 512.50 to 512.54 and 1024.20 to 1024.23. Needs the package FusionSystems |
+| `recover.g` | Rebuilds 2187.853, 1024.15 and 1024.16. Needs the packages FusionSystems and FusionConstructions |
 | `names.json` | The groups for `FusionSystemName`. `tools/build_catalogue.py` writes it |
 | `check.g`, `check_id.g` | Tests: every fusion system loads, and random ones are found again on another copy of S |
 | `products.g` | `SystemsInsideProducts( ids1, ids2 )` builds fusion systems from direct products, without a search. Needs the package FusionConstructions, which does the work and is not public yet |

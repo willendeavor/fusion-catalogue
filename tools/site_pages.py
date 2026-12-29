@@ -9,10 +9,10 @@ from math import log
 
 import corrections
 import literature
-from build_catalogue import VERSION
+from build_catalogue import RECOVERED, VERSION
 from paper_systems import MISPRINT
 from site_text import (
-    CORE, FOCAL, FUSION, HYPERFOCAL, MAGMA, ORIGINAL, OUT_S, REDUCTION, REPO, RESIDUAL, cite, group, id_list, later,
+    AUT_S, CORE, FOCAL, FUSION, HYPERFOCAL, MAGMA, ORIGINAL, OUT_S, REDUCTION, REPO, RESIDUAL, cite, group, id_list, later,
     math, page, paper_label, paper_list, plural, power, typeset)
 
 
@@ -56,7 +56,6 @@ def overview(records, coverage, extra, small):
         (sum(r["factors"] is not None for r in records), "browse.html?factors=yes", "Direct products of smaller fusion systems"),
         (sum(r["computed_factors"] is not None for r in records), "browse.html?factors=computed", "More direct products, calculated with FusionConstructions"),
         (sum(not r["essentials"] for r in records), "browse.html?classes=0", "Fusion systems with no essential subgroups"),
-        (sum(r["status"] in ("damaged", "suspect") for r in records), "browse.html?status=problem", "Entries with a damaged or suspect record"),
         (len(extra), "browse.html?source=later&reduced=1", "Almost reduced fusion systems added later, not in the original database"),
         (len(small), "browse.html?source=small", "Others added later, to complete the lists for the smallest orders"),
     ]
@@ -103,7 +102,6 @@ def browse(records, extra):
 <label>Finite group<select name="real"><option value="">Any</option><optgroup label="Published, or follows from it"><option value="any">From a finite group</option><option value="named">Named group</option><option value="constrained">Constrained</option><option value="product">Product of realised</option><option value="realised">Realised, not named</option><option value="exotic">Exotic</option></optgroup><optgroup label="Calculated with FusionConstructions"><option value="exotic_by_splitting">Exotic, calculated</option><option value="realised_by_splitting">From a finite group, calculated</option></optgroup><optgroup label="By a theorem, checked by computer"><option value="exotic_by_theorem">Exotic, by a theorem</option><option value="realised_by_theorem">From a finite group, by a theorem</option></optgroup>{'<optgroup label="Conjectural"><option value="probably_exotic">Probably exotic</option><option value="probably_realised">Probably realised</option></optgroup>' if any(r["realisation"].startswith("probably") for r in records + extra) else ""}{'<option value="unknown">Not known</option>' if any(r["realisation"] == "unknown" for r in records + extra) else ""}</select></label>
 <label>Direct factors<select name="factors"><option value="">Any</option><option value="yes">Recorded</option><option value="computed">Calculated with FusionConstructions</option><option value="no">None</option></select></label>
 <label>Source<select name="source"><option value="">Any</option><option value="database">Original database</option><option value="later">Added later</option><option value="paper">Added from the paper</option><option value="products">Built from products</option><option value="groups">Built from finite groups</option><option value="small">Completing the smallest orders</option></select></label>
-<label>Record<select name="status"><option value="">Any</option><option value="ok">No known problem</option><option value="problem">Damaged or suspect</option></select></label>
 <label>Reduced or simple<select name="reduced"><option value="">Any</option><option value="1">Almost reduced</option><option value="2">Reduced</option><option value="3">Simple</option></select></label>
 <button type="reset">Clear</button>
 </form>
@@ -125,10 +123,6 @@ def entry_links(records):
 def duplicates_text(records):
     return [f'<a href="fs/{r["id"]}.html">{r["id"]}</a> is the same fusion system as <a href="fs/{r["duplicate_of"]}.html">{r["duplicate_of"]}</a>'
             for r in records if r["duplicate_of"]]
-
-
-def with_status(records, status):
-    return [r for r in records if r["status"] == status]
 
 
 def coverage_rows(coverage):
@@ -185,7 +179,7 @@ def about(records, coverage, removed, papers, extra, built, named, small):
     indecomposable = sum(r["indecomposable"] is True for r in records)
     repaired = [r for r in records if r["repaired"]]
     split = [r for r in records if r["computed_factors"]]
-    damaged, suspect, restored = (with_status(records, x) for x in ("damaged", "suspect", "restored"))
+    restored = [r for r in records if r["status"] == "restored"]
     return page("About – Small Fusion Systems", f"""
 <h1>About the catalogue</h1>
 <p class="lead">What is known about {len(records):,} saturated fusion systems on small {math("<i>p</i>")}-groups, and {len(extra) + len(built) + len(named) + len(small)} that were added later.</p>
@@ -228,7 +222,7 @@ def about(records, coverage, removed, papers, extra, built, named, small):
 <p>{len(extra) + len(built) + len(named)} almost reduced fusion systems are not in the original database: {len(extra)} <a href="methods.html#paper">from Parker and Semeraro’s paper</a>, {len(built)} <a href="methods.html#built">built from direct products</a> and {len(named)} <a href="methods.html#named">built from finite groups</a>. Another {len(small)}, which are not almost reduced, <a href="small-orders.html">complete the lists for the smallest orders</a>. Their pages say so, <a href="browse.html?source=later">Browse can show or hide them</a>, and they are kept apart in the downloads. Unless it says otherwise, no number on this site includes them. Their IDs are new, so the Magma function <code>SmallFusionSystem</code> cannot load them.</p>
 
 <h2 id="problems">Known problems</h2>
-<p>The record of {entry_links(damaged)} is damaged, and those of {" and ".join(f'<a href="fs/{r["id"]}.html">{r["id"]}</a>' for r in suspect)} may be. {len(repaired) + len(restored)} others were damaged and have been repaired or found again, and {len(removed)} damaged copies were removed. {" and ".join(duplicates_text(records))}. <a href="methods.html#damaged">How this was found</a>.</p>
+<p>No entry has a known problem. {len(repaired) + len(restored)} of the Magma records were damaged. All of them have been repaired, found again or rebuilt, and {len(removed)} damaged copies of other entries were removed. {". ".join(duplicates_text(records))}. <a href="methods.html#damaged">How this was found</a>.</p>
 
 <h2 id="data">Data</h2>
 <p>Download everything as <a href="data/fusion_systems.json" download>JSON</a> or <a href="data/fusion_systems.sqlite" download>SQLite</a>. The generators needed to rebuild a fusion system are in the <a href="{REPO}">repository</a>, with a reader for {math("GAP")}.</p>
@@ -252,12 +246,13 @@ def about(records, coverage, removed, papers, extra, built, named, small):
                 current="about.html", description="What the entries mean, how certain they are, what was searched, and how to cite the Small Fusion Systems catalogue.")
 
 
-def methods(records, coverage, twins, removed, papers, extra, built, named, small):
+def methods(records, coverage, removed, papers, extra, built, named, small):
     """The Methods page."""
     status = collections.Counter(r["realisation"] for r in records)
     recomputed = sum(r["flags_source"] == "recomputed" for r in records)
     repaired = [r for r in records if r["repaired"]]
-    damaged, suspect, restored = (with_status(records, x) for x in ("damaged", "suspect", "restored"))
+    restored = [r for r in records if r["status"] == "restored"]
+    again, recovered = ([r for r in restored if (r["id"] in RECOVERED) == x] for x in (False, True))
     duplicates = duplicates_text(records)
     listed, he5 = [r for r in extra if r["listed"]], math("He<sub>5</sub> × He<sub>5</sub>")
     direct = sum(r["exotic_source"] is not None for r in records)
@@ -328,16 +323,15 @@ def methods(records, coverage, twins, removed, papers, extra, built, named, smal
 {small_text(small, papers)}
 
 <h2 id="duplicates">Duplicates</h2>
-<p>Fusion systems that agree in every property listed here were compared, and are different with {"one exception" if len(duplicates) == 1 else f"{len(duplicates)} exceptions"}: {", ".join(duplicates)}. Both IDs are kept and counted. For direct products the comparison uses Oliver’s <a href="https://arxiv.org/abs/2103.11158">theorem</a> that a factorisation into indecomposable fusion systems is unique up to isomorphism. In another {len(twins)} entries that agree, one of the records is damaged or suspect, so they could not be compared. Those entries say so.</p>
+<p>Fusion systems that agree in every property listed here were compared, and are different with {"one exception" if len(duplicates) == 1 else f"{len(duplicates)} exceptions"}: {", ".join(duplicates)}. Both IDs are kept and counted. For direct products the comparison uses Oliver’s <a href="https://arxiv.org/abs/2103.11158">theorem</a> that a factorisation into indecomposable fusion systems is unique up to isomorphism.</p>
 
 <h2 id="damaged">Damaged records</h2>
 <p>An automorphism of {math("<i>S</i>")} in the fusion system that maps an essential subgroup to itself must restrict to one of that subgroup’s own automorphisms. Every record was tested for this. Where it fails however the generators are numbered, the file cannot describe a fusion system. The likely cause is that automorphisms were attached to the wrong generators when the file was saved.</p>
 <ul>
 <li><b>Removed</b> ({len(removed)}): {", ".join(f'<a href="fs/{i}.html">{i}</a>' for i in removed)}. These were damaged copies of almost reduced fusion systems that a later search had found again. Their IDs are not reused.</li>
 <li><b>Repaired</b> ({len(repaired)}): {entry_links(repaired)}. Three were restored from an earlier version of the library, and two were rebuilt as products of their factors. The repairs were checked by a separate program, but have not been loaded in Magma.</li>
-<li><b>Found again</b> ({len(restored)}): {entry_links(restored)}. The Magma files are damaged and could not be repaired, but the later search found fusion systems with the same properties, and nothing else on these groups that was missing. Those have the same IDs in the new version of the library, for GAP.</li>
-<li><b>Still damaged</b> ({len(damaged)}): {entry_links(damaged)}. The fusion system itself may be fine, but its file needs repairing.</li>
-<li><b>Suspect</b> ({len(suspect)}): {entry_links(suspect)}. These also fail the test, but there were too many ways of numbering the generators to rule out every one.</li>
+<li><b>Found again</b> ({len(again)}): {entry_links(again)}. The Magma files are damaged and could not be repaired, but the later search found fusion systems with the same properties, and nothing else on these groups that was missing. Those have the same IDs in the new version of the library, for GAP.</li>
+<li><b>Rebuilt</b> ({len(recovered)}): {entry_links(recovered)}. The Magma files are damaged, but a part of each does not depend on the numbering of the generators: the group {math("<i>S</i> ⋊ Out<sub><i>F</i></sub>(<i>S</i>)")}, and for the two of order {power(2, 1024)} a finite group with the fusion system. That group is {group("2A(2,8).C2")} for both, so they are the same fusion system. For the one of order {power(3, 2187)}, a search of all fusion systems on {math("<i>S</i>")} found just one that was missing, and its {math(AUT_S)} is the one in the file.</li>
 </ul>
 
 <h2 id="checks">Checks on the data</h2>

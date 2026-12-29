@@ -4,6 +4,7 @@ import collections
 import re
 
 import corrections
+from build_catalogue import RECOVERED
 from paper_systems import MISPRINT
 from simplicity import is_product
 from site_text import (
@@ -86,14 +87,15 @@ def link(i):
 
 def warning(r, replaces, copies):
     why = '<a href="../methods.html#damaged">What this means</a>.'
-    if r["status"] == "damaged":
-        kind, text = "warning", f"<b>Damaged record.</b> The Magma file for this entry contradicts itself, so its core and focal subgroup may be wrong. {why}"
-    elif r["status"] == "suspect":
-        kind, text = "warning", f"<b>Suspect record.</b> Treat this entry with care: its Magma file appears to contradict itself, but this could not be settled. {why}"
-    elif r["duplicate_of"]:
+    if r["duplicate_of"]:
         kind, text = "warning", f'<b>Duplicate.</b> This is the same fusion system as <a href="{r["duplicate_of"]}.html">{r["duplicate_of"]}</a>. Both IDs are kept, because both are in the Magma library. <a href="../methods.html#duplicates">How duplicates were checked</a>.'
+        if r["status"] == "restored":
+            text += f" The Magma file for this entry is damaged. {why}"
     elif r["status"] == "restored":
-        kind, text = "note", f"The Magma file for this entry is damaged. The fusion system was found again by a later search, with the same properties as listed here. {why}"
+        how = "rebuilt from the undamaged part of the file" if r["id"] in RECOVERED else "found again by a later search"
+        kind, text = "note", f"The Magma file for this entry is damaged. The fusion system was {how}, with the same properties as listed here. {why}"
+        if copies:
+            text += f' <a href="{copies}.html">{copies}</a> is the same fusion system.'
     elif r["repaired"]:
         kind, text = "note", f"The Magma file for this entry was damaged and has been repaired. {why}"
     elif replaces:
@@ -296,8 +298,6 @@ def entry(r, by_id, papers, related):
             (math(f"|{OUT_E}|"), True, lambda e: f"{e['out_order']:,}")])
 
     body += reference_list(r, papers)
-    if related.twins:
-        body += f"\n<h2>Possible duplicates</h2>\n<p>Every property listed here is the same for these fusion systems. They could not be compared, because the record of one of them is damaged or suspect.</p>\n{id_list(related.twins[:LIST_LIMIT])}"
     same_group = related.same_group
     if same_group:
         reduced = " almost reduced" if r["small_group_source"] == "paper" else ""     # the others have no ID recorded

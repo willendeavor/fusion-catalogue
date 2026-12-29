@@ -32,7 +32,7 @@ import literature
 import references
 import splittings
 
-VERSION = "1.3"       # also in CITATION.cff. Change it when a system or a status changes
+VERSION = "1.4"       # also in CITATION.cff. Change it when a system or a status changes
 SOURCE = Path("source/magma_library.json")
 OUT = Path("catalogue")
 
@@ -135,26 +135,33 @@ def add_statuses(records):
 def add_consistency(records, not_ok):
     """Mark the records that contradict themselves.
 
-    damaged     the stored automorphisms cannot all belong to one fusion system
-    suspect     probably damaged, but there were too many numberings to rule out every one
-    restored    the MAGMA record is damaged, but a search has found the system again: the GAP library has that copy
+    restored    the MAGMA record is damaged, but the system was found again by a search, or built again from the sound
+                part of its record: the GAP library has that copy
     ok          no contradiction was found
     """
-    labels = {"damaged": "damaged", "undecided": "suspect"}
     again = paper_systems.found_systems()
     for r in records:
-        r["status"] = labels.get(not_ok.get(r["id"]), "ok")
-        if r["status"] != "ok" and r["id"] in again:
-            same = sorted((r["p"] ** len(e["basis"]), e["order"]) for e in again[r["id"]]["essentials"])
-            if again[r["id"]]["aut_S"]["order"] != r["out_S"]["aut_order"] or same != sorted((e["order"], e["aut_order"]) for e in r["essentials"]):
-                raise ValueError(f"{r['id']} is not the fusion system in found.jsonl")
-            r["status"] = "restored"
+        r["status"] = "restored" if not_ok.get(r["id"]) in ("damaged", "undecided") else "ok"      # the others are "renumbered"
+        if r["status"] == "ok":
+            continue
+        if r["id"] not in again:
+            raise ValueError(f"{r['id']} has a damaged record, and is not in found.jsonl")
+        same = sorted((r["p"] ** len(e["basis"]), e["order"]) for e in again[r["id"]]["essentials"])
+        if again[r["id"]]["aut_S"]["order"] != r["out_S"]["aut_order"] or same != sorted((e["order"], e["aut_order"]) for e in r["essentials"]):
+            raise ValueError(f"{r['id']} is not the fusion system in found.jsonl")
+        if (again[r["id"]]["found_by"] == "recover.g") != (r["id"] in RECOVERED):
+            raise ValueError(f"RECOVERED does not agree with found.jsonl about {r['id']}")
+
+
+# The damaged records that gap-library/recover.g builds again. The other ones were found by a search
+RECOVERED = {"2187.853", "1024.15", "1024.16"}
 
 
 # Two records of one system. In 625.44 and 625.49, S = 5^4 is the only subgroup with an automiser and Aut_F(S) is
 # cyclic of order 312. That is divisible by 13, and 5 has order 4 modulo 13, so Aut_F(S) is irreducible and lies in a
 # Singer cycle of GL_4(5). Those are all conjugate, and each has one subgroup of order 312.
-DUPLICATES = {"625.49": "625.44"}
+# 1024.15 and 1024.16 are both that of PSU3(8).2: see gap-library/recover.g.
+DUPLICATES = {"625.49": "625.44", "1024.16": "1024.15"}
 
 
 def add_duplicates(records):
