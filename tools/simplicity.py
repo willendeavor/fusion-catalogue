@@ -13,6 +13,12 @@ from pathlib import Path
 
 LIST = Path(__file__).with_name("simplicity.txt")
 
+# The fusion systems on SmallGroup(117649, 302), a Sylow 7-subgroup of PSL3(49), need more memory than was available. Two papers
+# settle them. Each is F_S(G) for a group G with F*(G) = PSL3(49), by Proposition 7.1 of GPSvB25. The fusion system of PSL3(49) is
+# simple, by Proposition 4.1(b) of OR17, and has |Out_F(S)| = 768. So it is O^p'(F), and the index is |Out_F(S)| / 768. The same rule
+# gives the computed index for all 15 fusion systems on the Sylow subgroups of PSL3(9) and PSL3(25).
+FROM_PAPERS = {f"117649.{k}" for k in range(247, 257)}
+
 
 def add_simplicity(systems):
     """Set reduced, simple and residual_index, the index of O^p'(F), which is None if F is not almost reduced."""
@@ -37,6 +43,9 @@ def add_simplicity(systems):
         # A reduced system here is either simple or a direct product. A simple one is not a product.
         if r["reduced"] and r["simple"] == is_product(r):
             raise ValueError(f"{r['id']} is reduced, and has to be either simple or a direct product")
+    for i in FROM_PAPERS & set(by_id):
+        if by_id[i]["residual_index"] * 768 != by_id[i]["out_S"]["order"]:
+            raise ValueError(f"the index of {i} is not |Out_F(S)| / 768")
     for r in systems:
         index = index_from_factors(r, by_id)
         if r["almost_reduced"] and index and index != r["residual_index"]:

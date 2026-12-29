@@ -187,4 +187,4 @@ def paper_list(systems, folder=""):
 
 def later(c):
     """How many almost reduced systems of one order were added later. from_small has the others."""
-    return sum(c[k] for k in ("from_paper", "from_products", "from_groups"))
+    return sum(c[k] for k in ("from_paper", "from_products", "from_groups", "from_search"))

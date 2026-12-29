@@ -6,7 +6,7 @@ import re
 import corrections
 from build_catalogue import RECOVERED
 from paper_systems import MISPRINT
-from simplicity import is_product
+from simplicity import FROM_PAPERS, is_product
 from site_text import (
     AUT_S, CORE, FOCAL, FUSION, HYPERFOCAL, LIST_LIMIT, OUT_S, REDUCTION, RESIDUAL, built_label, cite, group, group_html,
     id_list, math, page, paper_label, paper_list, plural, power, sentence, shape_html, system_name, typeset)
@@ -40,7 +40,7 @@ def added_columns(p, no_name):
             (f"|{math(OUT_E)}|", True, lambda e: f"{e['out_order']:,}")]
 
 
-def added_facts(r, s, out_s, realised, more=()):
+def added_facts(r, s, out_s, realised, more=(), papers=None):
     """The facts about a system that was added later. All of these are almost reduced, and none is constrained."""
     g, p = r["group"], r["p"]
     return [
@@ -51,17 +51,19 @@ def added_facts(r, s, out_s, realised, more=()):
         out_s,
         (math(f"|{CORE}|"), math("1")),
         (math(f"|{FOCAL}|"), math(power(p, r["order"])) + " (all of <i>S</i>)"),
-        *almost_reduced_facts(r),
+        *almost_reduced_facts(r, papers),
         ("Constrained", "No"),
         ("From a finite group", realised),
     ]
 
 
-def almost_reduced_facts(r):
+def almost_reduced_facts(r, papers=None):
     """Whether F is almost reduced, reduced and simple. The last two were calculated here, unless they follow from the first."""
     if not r["almost_reduced"]:
         return [("Almost reduced", "No, so it is not reduced or simple either")]
     calculated = '. <b>Calculated with <a href="../methods.html#simple">FusionConstructions</a></b>.'
+    if r["id"] in FROM_PAPERS:
+        calculated = f". This follows from {cite(papers, 'GPSvB25, Proposition 7.1', '../')} and {cite(papers, 'OR17, Proposition 4.1', '../')}"
     if not r["reduced"]:
         reduced, simple = f"No, {math(RESIDUAL)} has index {r['residual_index']}{calculated}", "No, because it is not reduced"
     else:
@@ -325,11 +327,11 @@ def paper_entry(r, papers, others, in_library):
     g, i = r["group"], r["group"]["small_group_id"][1]
     classes, unknown = len(r["essentials"]), '<span class="note">Not recorded</span>'
     if r["listed"]:
-        notice = "The paper lists this fusion system, and it was found again for this catalogue with a GAP version of the paper’s algorithms."
+        notice = "The paper lists this fusion system, and it was found again for this catalogue with the authors’ GAP package."
         source = cite(papers, "PS21, " + r["references"][0]["place"], "../")
         realised, heading = f"No, it is exotic, according to {source}", f'{r["id"]}: {paper_label(r)}'
     else:
-        notice = "The paper counts this fusion system but does not list it. It was found for this catalogue with a GAP version of the paper’s algorithms, and the finite group was worked out here."
+        notice = "The paper counts this fusion system but does not list it. It was found for this catalogue with the authors’ GAP package, and the finite group was worked out here."
         if i == 240:
             base = f'two copies of <a href="{r["built_from"]}.html">{r["built_from"]}</a>'
         else:
@@ -400,6 +402,10 @@ def built_entry(r, papers, others, by_id):
                 description=f"Fusion system {r['id']} on {g['name']}, order {p}^{r['n']}, not in the original database.")
 
 
+# The simple group whose extensions give the systems on a Sylow subgroup of it, by the number of the SmallGroup of order 7^6
+SIMPLE = {302: "PSL<sub>3</sub>(49)", 773: "PSL<sub>4</sub>(7)", 780: "PSU<sub>4</sub>(7)"}
+
+
 def named_entry(r, papers, others, in_library):
     """The page of a system that was built from a finite group, because a paper lists it and the database does not have it."""
     g, p, classes = r["group"], r["p"], len(r["essentials"])
@@ -422,6 +428,73 @@ def named_entry(r, papers, others, in_library):
         body += f"\n<h2>Almost reduced fusion systems on this group in the original database</h2>\n{id_list(in_library)}"
     body += system_list("Others added later on this group", others, paper_list)
     return page(f"{r['id']}: fusion system of {r['fusion_group']}", body, root="../",
+                description=f"Fusion system {r['id']} on {g['name']}, order {p}^{r['n']}, not in the original database.")
+
+
+def searched_realised(r, papers, found):
+    """Whether a system that a search found comes from a finite group, and why."""
+    g, p, known, k = r["group"], r["p"], r["realisation"], r["extension_order"]
+    by_id = {x["id"]: x for x in found}
+    largest = next(x["id"] for x in found if x["library_group"] == "6561.u1" and x["out_S"]["order"] == 128 and x["realisation"] == "exotic")
+    simple = SIMPLE.get(g["small_group_id"] and g["small_group_id"][1])
+    size = f"{math(f'|{OUT_S}|')} is that of an extension of {math(simple)} by a group of order {k}" if simple else ""
+    source = lambda key, place="": cite(papers, key + (f", {place}" if place else ""), "../")
+    given = source(r["status_source"][0], r["status_source"][1] or "") if r["status_source"] else ""
+    listed = "is exotic" if known == "probably_exotic" else "comes from a finite group"
+    conjecture = f'<b>This is a conjecture</b>, worked out here. {source("PS26")} also say that it {listed}. <a href="../methods.html#searched">Why</a>'
+    if known == "named":
+        G = math(f"<i>G</i> = {group_html(r['fusion_group'])}")
+        if simple:
+            realised = f"{G}. There is a group by {given}. Which one was worked out here from {math(f'|{OUT_S}|')} and the number of essential classes"
+        elif r["library_group"] == "117649.807":
+            realised = f"{G}. {given} prove that two fusion systems on this group are not exotic, and this one has the automisers of {math(group_html(r['fusion_group']))}"
+        else:
+            realised = f"{G}, by {given}"
+    elif known == "realised":
+        realised = f"Yes, according to {given}. {size}. There is more than one of these, so the group is not named here"
+    elif known == "exotic":
+        realised = f"No, it is exotic, according to {given}"
+    elif simple:
+        realised = f"Probably, from {'' if k == 1 else 'an extension of '}{math(simple)}{'' if k == 1 else f' by a group of order {k}'}. {conjecture}"
+    else:
+        below = [by_id[i] for i in r["reduces_to"] or []]
+        residual = math(f"O<sup>{p}′</sup>({FUSION})")
+        smaller = f"{residual} is {'one of ' if len(below) > 1 else ''}{' and '.join(link(x['id']) for x in below)}"
+        because = {
+            "isomorphism": lambda: f"a calculation in GAP found an isomorphism with the fusion system of {math(typeset(r['probable_group']))}",
+            "classical": lambda: f"{math(f'Aut<sub>{FUSION}</sub>(5<sup>6</sup>)')} and {math(f'|{OUT_S}|')} are those of {math(typeset(r['probable_group']))}",
+            "strongly_closed": lambda: "a subgroup of order 3<sup>6</sup> is strongly closed, and no normal subsystem is on it",
+            "polynomial": lambda: f"{math(FUSION)} has the same {math(f'O<sup>{p}′</sup>')} as the exotic fusion system {link(largest)}",
+            "residual": lambda: f"{smaller}, and {'both are exotic' if len(below) > 1 else 'that is exotic' if known == 'probably_exotic' else 'that comes from a finite group' if below[0]['realisation'] != 'probably_realised' else 'that probably does'}",
+        }[r["reason"]]()
+        if r["reason"] == "isomorphism":
+            conjecture = conjecture.replace("This is a conjecture</b>, worked out here", "This was computed here</b> and has not been reviewed")
+        realised = f"{'Probably not' if known == 'probably_exotic' else 'Probably'}: {because}. {conjecture}"
+    return realised
+
+
+def searched_entry(r, papers, others, in_library, found):
+    """The page of a system that a search found, and that is neither in the paper nor built from products."""
+    g, p, classes = r["group"], r["p"], len(r["essentials"])
+    small = "SmallGroup({}, {})".format(*g["small_group_id"]) if g["small_group_id"] else ""
+    named = not g["name"].startswith("SmallGroup")
+    name = (group(g["name"]) + (f", {small}" if small else "")) if named else small
+    if r["about_group"]:
+        name += f", {'which is ' if r['about_group'].startswith('a ') else ''}{typeset(r['about_group'])}"
+    facts = added_facts(r, name, out_s_order(r), searched_realised(r, papers, found), papers=papers)
+    title = f"{r['id']}: fusion system of {group(r['fusion_group'])}" if r["fusion_group"] else r["id"]
+    on = group(g["name"]) if named else small
+    body = f"""
+<h1>{title}</h1>
+<p class="lead">Fusion system on {on}, a group of order {math(f"{p}<sup>{r['n']}</sup>")}, with {plural(classes, "class", "classes")} of essential subgroups.</p>
+<p class="warning"><b>Added later. Not in the original database.</b> It was found for this catalogue with the GAP package of {cite(papers, "PS26", "../")}, and is in their lists. <a href="../methods.html#searched">About these entries</a>.</p>
+{facts_list(facts)}"""
+    body += essentials_table(r, added_columns(p, "not recorded"))
+    body += reference_list(r, papers)
+    if in_library:
+        body += f"\n<h2>Almost reduced fusion systems on this group in the original database</h2>\n{id_list(in_library)}"
+    body += system_list("Others added later on this group", others, paper_list)
+    return page(f"{r['id']}: fusion system on {g['name']}", body, root="../",
                 description=f"Fusion system {r['id']} on {g['name']}, order {p}^{r['n']}, not in the original database.")
 
 

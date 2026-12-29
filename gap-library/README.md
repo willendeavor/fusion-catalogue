@@ -9,7 +9,8 @@ The fusion systems of the Magma library, as plain data that GAP 4.11 or later ca
 
 The IDs are those of the Magma library, so `SmallFusionSystem( 27, 1 )` is the same fusion system there. Fusion systems that were found later have new IDs, and `found_by`:
 
-- **15625.308 to 15625.349** are not in the Magma library. They are in Parker and Semeraro's paper, and were found again with a GAP version of its algorithms.
+- **15625.308 to 15625.349** are not in the Magma library. They are in Parker and Semeraro's paper, and were found again with their GAP package.
+- **6561.1206 to 6561.1237, 78125.139 to 78125.178 and 117649.247 to 117649.377** were found with the same package, on 17 groups. They are in the lists in [Parker and Semeraro's repository](https://github.com/semeraro3733-glitch/FusionSystems), and `tools/published_lists.txt` says where.
 - **6561.1139 to 6561.1205, 78125.122 to 78125.138 and 117649.195 to 117649.246** were built from direct products by `products.g`. They have `inside`, the two factors, and `index`, the index in their product. With `swap`, some automorphisms swap the factors.
 - **512.50 to 512.53** are the fusion systems of PSL2(3583), PSL3(127), HS and O'N, built by `named.g`. They complete the list of reduced fusion systems of order 2^9 that are not direct products, in Theorem 6.1 of [arXiv:1606.05059](https://arxiv.org/abs/1606.05059). **512.54**, also built there, is the fusion system of PSL2(7) wr C3, which is almost reduced but not reduced.
 - **512.55 to 512.62** are the direct products of order 2^9 of almost reduced fusion systems that were missing. They only have their two `factors`.
@@ -26,7 +27,7 @@ The IDs are those of the Magma library, so `SmallFusionSystem( 27, 1 )` is the s
 
 ## Which fusion system is it?
 
-`IdFusionSystem( F )` looks up a saturated fusion system F in the library. It needs the GAP package FusionSystems of Parker and Semeraro, and F is an object of that package. It does not come with GAP.
+`IdFusionSystem( F )` looks up a saturated fusion system F in the library. It needs the GAP package [FusionSystems](https://github.com/semeraro3733-glitch/FusionSystems) of Parker and Semeraro, and F is an object of that package. It does not come with GAP.
 
     gap> LoadPackage( "FusionSystems" );;
     gap> IdFusionSystem( GroupFusionSystem( AlternatingGroup( 12 ), 3 ) );
@@ -75,7 +76,7 @@ Names of groups, references and whether a fusion system is exotic are not here. 
 
 The fusion systems of the Magma library were converted once, by `build_library.py` in [history/](../history/README.md). All fusion systems on isomorphic groups were moved to one copy of the group, by isomorphisms that were checked on every element. Those lines do not change any more.
 
-The fusion systems in `found.jsonl` were added afterwards. Those of order 5^6 are described in `tools/paper_systems.py`, the direct products and those from `products.g` in `tools/product_systems.py`, those from `named.g` in `tools/named_systems.py`, and those from `complete.g` in `tools/small_systems.py`. `tools/build_catalogue.py` stops if a fusion system there has no description.
+The fusion systems in `found.jsonl` were added afterwards. Those of order 5^6 are described in `tools/paper_systems.py`, the direct products and those from `products.g` in `tools/product_systems.py`, those from `named.g` in `tools/named_systems.py`, those from `complete.g` in `tools/small_systems.py`, and the others in `tools/search_systems.py`. `tools/build_catalogue.py` stops if a fusion system there has no description.
 
 ## Fusion systems on p^(1+2) x p^(1+2)
 
