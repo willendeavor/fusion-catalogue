@@ -7,6 +7,7 @@ import corrections
 from build_catalogue import RECOVERED
 from paper_systems import MISPRINT
 from simplicity import FROM_PAPERS, is_product
+from small_systems import PARTIAL
 from site_text import (
     AUT_S, CORE, FOCAL, FUSION, HYPERFOCAL, LIST_LIMIT, OUT_S, REDUCTION, RESIDUAL, built_label, cite, group, group_html,
     id_list, listed_html, math, page, paper_label, paper_list, plural, power, sentence, shape_html, system_name, typeset)
@@ -530,7 +531,7 @@ def listed_entry(r, papers, related):
 
 
 def small_entry(r, papers, related):
-    """The page of a system that is not almost reduced, and was added to complete the list for a small order."""
+    """The page of a system that is not almost reduced, and was added later: see small_systems.py."""
     g, p, i, classes = r["group"], r["p"], r["id"], len(r["essentials"])
     s = f"{group(g['name'])}, SmallGroup({r['order']}, {g['small_group_id'][1]})"
     if r["constrained"]:
@@ -539,7 +540,7 @@ def small_entry(r, papers, related):
         realised = (f"{by_theorem_answer(r)}Its <a href=\"../methods.html#small\">reduction</a> is {link(r['reduction'])}, which is exotic. "
                     f"A calculation made for this catalogue found the isomorphism, and {cite(papers, 'BMOR21, Lemma 1.6', '../')} is used for the rest.")
     else:
-        realised = (f"{by_theorem_answer(r)}Its <a href=\"../methods.html#small\">reduction</a> is {link(r['reduction'])}, the fusion system of a finite simple group. "
+        realised = (f"{by_theorem_answer(r)}Its <a href=\"../methods.html#small\">reduction</a> is {link(r['reduction'])}, the fusion system of a finite group. "
                     f"A calculation made for this catalogue found the isomorphism, and {cite(papers, 'BMOR21, Corollary D', '../')} does the rest.")
     facts = [
         (math("<i>S</i>"), s),
@@ -556,7 +557,7 @@ def small_entry(r, papers, related):
     body = f"""
 <h1>{i}</h1>
 <p class="lead">Fusion system on {group(g["name"])}, a group of order {math(f"{p}<sup>{r['n']}</sup>")}, with {plural(classes, "class", "classes")} of essential subgroups.</p>
-<p class="warning"><b>Added later. Not in the original database.</b> The original search skipped this group. It was found for this catalogue with Parker and Semeraro’s GAP package. <a href="../small-orders.html">About these entries</a>.</p>
+<p class="warning"><b>Added later. Not in the original database.</b> {"The original search went through this group only for almost reduced fusion systems." if r["order"] in PARTIAL else "The original search skipped this group."} It was found for this catalogue with Parker and Semeraro’s GAP package. <a href="../methods.html#small">About these entries</a>.</p>
 {facts_list(facts)}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
     body += related_lists(r, related)

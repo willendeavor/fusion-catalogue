@@ -1,13 +1,17 @@
 # The saturated fusion systems with essential subgroups that the MAGMA library does not have, for the orders in small_orders.txt.
 # Imported by tools/build_catalogue.py, which keeps them apart from the original records.
 #
-# None of them is almost reduced. The groups S are nonabelian with |S:Z(S)| = p^2 and |S| >= p^4. Until December 2025 the MAGMA
-# package skipped these groups, even in a search for every saturated fusion system. That is right only for almost reduced ones.
+# None of them is almost reduced. For the orders in small_orders.txt the groups S are nonabelian with |S:Z(S)| = p^2 and |S| >= p^4.
+# Until December 2025 the MAGMA package skipped these groups, even in a search for every saturated fusion system. That is right only
+# for almost reduced ones.
+#
+# Those of the orders in PARTIAL do not complete a list. They are on groups that the original search went through only for almost
+# reduced fusion systems, and other groups of that order still have fusion systems that are missing.
 #
 # tools/small_systems.jsonl has a line for each, written by FactsLine in gap-library/complete.g: names of the groups, |Z(S)|,
 # |S'|, |O_p(F)|, |foc(F)|, the direct factors, and the reduction. That is the ID of red(F), found by an isomorphism, or
 # "constrained" if red(F) is trivial. Those come from finite groups by the model theorem. If red(F) is the fusion system of a
-# finite simple group, F comes from a finite group by Corollary D of BMOR21. If red(F) is in EXOTIC, F is exotic: here E = C_F(Q)/Z(Q),
+# finite group, then so is F, by Corollary D of BMOR21. If red(F) is in EXOTIC, F is exotic: here E = C_F(Q)/Z(Q),
 # with Q = O_p(F), is almost reduced on the group 7^(1+2), and every one of those with red(E) in EXOTIC is exotic. If F were the
 # fusion system of G, then E would be that of C_G(Q)/Z(Q), by Lemma 1.6 of BMOR21. "central" in
 # small_systems.jsonl is the ID of E, found by an isomorphism.
@@ -21,9 +25,11 @@ from paper_systems import found_systems
 
 FACTS = Path(__file__).with_name("small_systems.jsonl")
 ORDERS = Path(__file__).with_name("small_orders.txt")
-# The fusion systems red(F) that occur, with a finite simple group
-SIMPLE = {"8.1": "PSL(2,7)", "27.1": "PSL(3,3)", "27.2": "2F(4,2)'", "125.1": "PSL(3,5)", "125.3": "Th",
-          "343.1": "PSL(3,7)", "343.2": "He", "343.3": "O'N", "343.6": "Fi24'"}
+# Orders for which only some of the missing fusion systems were added
+PARTIAL = (128,)
+# The fusion systems red(F) that occur, with a finite group. All of them are simple but 64.22
+FINITE = {"8.1": "PSL(2,7)", "64.22": "PSL(2,7)^2", "64.30": "PSL(3,4)", "27.1": "PSL(3,3)", "27.2": "2F(4,2)'",
+          "125.1": "PSL(3,5)", "125.3": "Th", "343.1": "PSL(3,7)", "343.2": "He", "343.3": "O'N", "343.6": "Fi24'"}
 # Exotic reduced fusion systems that occur as red(F), with the fusion systems E on the same group for which red(E) is that one
 EXOTIC = {"343.8": ("343.8", "343.13"), "343.10": ("343.10",)}
 
@@ -67,9 +73,11 @@ def small_systems(records, orders):
     facts = {f["id"]: f for f in map(json.loads, FACTS.read_text(encoding="utf-8").splitlines())}
     if added.keys() != facts.keys():
         raise ValueError("small_systems.jsonl does not have the fusion systems from complete.g in found.jsonl")
-    for i, name in SIMPLE.items():
+    for i, name in FINITE.items():
         if by_id[i]["fusion_group"] != name:
             raise ValueError(f"{i} is not the fusion system of {name}")
+    names = {(o["order"], g[0]): g[1] for o in orders for g in o["groups"]}
+    names.update({tuple(r["group"]["small_group_id"]): r["group"]["name"] for r in records if r["order"] in PARTIAL and r["group"]["small_group_id"]})
     systems = []
     for i, d in added.items():
         f, (order, index) = facts[i], map(int, i.split("."))
@@ -77,22 +85,23 @@ def small_systems(records, orders):
         essentials = [{"order": size, "name": group_name(name), "aut_order": aut, "out_order": aut // inner} for size, name, aut, inner in f["essentials"]]
         if sorted((e["order"], e["aut_order"]) for e in essentials) != sorted((p ** len(e["basis"]), e["order"]) for e in d["essentials"]) or not essentials:
             raise ValueError(f"{i}: the essential subgroups in small_systems.jsonl and found.jsonl differ")
-        if f["centre"] * p * p != order or d["aut_S"]["order"] % (p * p) or f["saturated"] is not True:
+        inner = order // f["centre"]      # |Inn(S)|
+        if (inner != p * p and order not in PARTIAL) or d["aut_S"]["order"] % inner or f["saturated"] is not True:
             raise ValueError(f"{i} is not one of the fusion systems that this file describes")
         if f["core"] == 1 and f["focal"] == order:
             raise ValueError(f"{i} is almost reduced, and the MAGMA library should have those")
         constrained = f["reduction"] == "constrained"
         exotic = f["reduction"] in EXOTIC
-        if not constrained and not exotic and f["reduction"] not in SIMPLE:
-            raise ValueError(f"{i}: it is not known that {f['reduction']} comes from a finite simple group")
+        if not constrained and not exotic and f["reduction"] not in FINITE:
+            raise ValueError(f"{i}: it is not known that {f['reduction']} comes from a finite group")
         if exotic and not (f["central"] in EXOTIC[f["reduction"]] and by_id[f["central"]]["exotic_source"]):
             raise ValueError(f"{i}: it is not known to be exotic")
         small = [order, int(d["group"].split(".")[1])]
-        name = next(g[1] for o in orders if o["order"] == order for g in o["groups"] if g[0] == small[1])
+        name = names.get(tuple(small)) or group_name(f["group"])
         systems.append({
             "id": i, "index": index, "p": p, "n": round(math.log(order, p)), "order": order,
             "group": {"name": name, "centre_order": f["centre"], "derived_order": f["derived"], "small_group_id": small},
-            "almost_reduced": False, "out_S": {"order": d["aut_S"]["order"] // (p * p), "aut_order": d["aut_S"]["order"]}, "essentials": essentials,
+            "almost_reduced": False, "out_S": {"order": d["aut_S"]["order"] // inner, "aut_order": d["aut_S"]["order"]}, "essentials": essentials,
             "core_order": f["core"], "focal_order": f["focal"], "constrained": constrained, "reduction": None if constrained else f["reduction"],
             "computed_factors": [factor(x) for x in f["factors"]] if len(f["factors"]) > 1 else None,
             "fusion_group": None, "realisation": "constrained" if constrained else "exotic_by_theorem" if exotic else "realised_by_theorem", "references": []})
