@@ -11,6 +11,7 @@ import corrections
 import literature
 from build_catalogue import RECOVERED, VERSION
 from paper_systems import MISPRINT
+from product_systems import COMPLETE
 from site_text import (
     AUT_S, CORE, FOCAL, FUSION, HYPERFOCAL, MAGMA, ORIGINAL, OUT_S, REDUCTION, REPO, RESIDUAL, cite, group, factor_kind, id_list,
     math, page, paper_label, paper_list, plural, power, typeset)
@@ -279,8 +280,8 @@ def methods(records, library, coverage, removed, papers, extra, built, named, sm
         sys.exit("Some almost reduced fusion system or 2-group is not settled: rewrite the paragraph about it")
     if any(c["library"]["almost_reduced"] != c["paper_almost_reduced"] for c in compared):
         sys.exit("Some fusion system in the paper has no entry: rewrite the paragraph about it")
-    if [r["id"] for r in library if r["p"] == 2 and "exotic" in r["realisation"]] != ["1024.2"]:
-        sys.exit("1024.2 is not the only exotic fusion system on a 2-group: rewrite the sentence about it")
+    if [r["id"] for r in library if r["p"] == 2 and "exotic" in r["realisation"]] != ["1024.2", "8192.37"]:
+        sys.exit("The exotic fusion systems on 2-groups have changed: rewrite the sentence about them")
     if sum(later_theorem.values()) + len(by_thm) != status["exotic_by_theorem"] + status["realised_by_theorem"]:
         sys.exit("Some entries with a status by a theorem are not explained on the Methods page")
     if [(c["order"], c["almost_reduced"], c["from_paper"]) for c in short] != [(5 ** 6, 60, 42)]:
@@ -298,7 +299,7 @@ def methods(records, library, coverage, removed, papers, extra, built, named, sm
 <li><b>Realised, not named</b> ({status["realised"]:,}): a paper shows that there is a group, without naming it for that fusion system. For {by_theorem:,} of these it is a theorem on every fusion system on a 2-group of order at most 2<sup>9</sup>, from {cite(papers, "AOV17")}.</li>
 <li><b>Exotic</b> ({status["exotic"]:,}): a paper says that {direct:,} of these are exotic. The other {status["exotic"] - direct:,} are direct products with an exotic factor. If {math("<i>G</i>")} realised {math("<i>F</i><sub>1</sub> × <i>F</i><sub>2</sub>")}, then {math("C<sub><i>G</i></sub>(<i>S</i><sub>2</sub>)/Z(<i>S</i><sub>2</sub>)")} would realise {math("<i>F</i><sub>1</sub>")}, so one exotic factor is enough.</li>
 </ul>
-<p>The only exotic fusion system here with {math("<i>p</i> = 2")} is 1024.2, the smallest Benson–Solomon fusion system Sol(3). That agrees with a preprint by {cite(papers, "BGLvB26")}, who show that it is the only one on any 2-group of order at most 2<sup>10</sup>.</p>
+<p>The only exotic fusion systems here with {math("<i>p</i> = 2")} are 1024.2, the smallest Benson–Solomon fusion system Sol(3), and 8192.37, its product with 8.1. That agrees with a preprint by {cite(papers, "BGLvB26")}, who show that 1024.2 is the only one on any 2-group of order at most 2<sup>10</sup>.</p>
 <p>Fusion systems were matched to the papers by {math("<i>S</i>")} and the orders of the automisers. <a href="references.html">The references</a> list every paper with the fusion systems it describes.</p>
 
 <h2 id="splittings">Direct products calculated with FusionConstructions</h2>
@@ -357,17 +358,17 @@ def methods(records, library, coverage, removed, papers, extra, built, named, sm
 def built_text(built, coverage):
     """The part of the Methods page on these systems."""
     order = lambda c: f"{c['p']}<sup>{c['n']}</sup>"
-    counts = ", ".join(f"{c['from_products']} of order {order(c)}" for c in coverage if c["from_products"])
+    counts = ", ".join(f"{c['from_products']:,} of order {order(c)}" for c in coverage if c["from_products"])
     # those that only have their factors, for the orders with every direct product
     direct = [r for r in built if r["factors"] and r["order"] in DIRECT]
     others = [r for r in built if r not in direct]
-    sizes = ", ".join(f"{sum(r['order'] == c['order'] for r in direct)} of order {order(c)}" for c in coverage if c["order"] in DIRECT)
+    sizes = ", ".join(f"{sum(r['order'] == c['order'] for r in direct):,} of order {order(c)}" for c in coverage if c["order"] in DIRECT)
     status = collections.Counter(r["realisation"] for r in others)
     he7 = [r for r in built if r["group"]["small_group_id"] == [7 ** 6, 262]]
     known = next(c["almost_reduced"] for c in coverage if c["order"] == 7 ** 6)
     return f"""<h3 id="built">Built from direct products</h3>
 <p>{len(built):,} fusion systems were built from pairs of smaller ones in December 2026: {counts}. {len(direct):,} of them are direct products, and the other {len(others)} are related to direct products as described below.</p>
-<p><b>Direct products</b> ({len(direct):,}: {sizes}). With those that the original database has, these are all the products of two or more almost reduced fusion systems in the catalogue that have these orders. No two are isomorphic, because the factorisation into indecomposable fusion systems is unique. An entry follows from its factors, and it is exotic if one of the factors is. The groups of orders 2<sup>11</sup>, 2<sup>12</sup>, 5<sup>8</sup> and 7<sup>7</sup> were not searched, so there will be many more fusion systems of these orders. For order 2<sup>10</sup>, Table 2 of {{BGLvB}} has 23 groups on which every reduced fusion system is a direct product. There is at least one of these on each of them, and there are two on the group of 1024.6. Some, such as {next(r["id"] for r in direct if "64.31" in r["factors"])}, are almost reduced but not reduced. No paper lists those, so others may be missing.</p>
+<p><b>Direct products</b> ({len(direct):,}: {sizes}). With those that the original database has, these are all the products of two or more almost reduced fusion systems in the catalogue that have these orders. No two are isomorphic, because the factorisation into indecomposable fusion systems is unique. An entry follows from its factors, and it is exotic if one of the factors is. Apart from 2<sup>9</sup> and 2<sup>10</sup>, the groups of these orders were not searched, so <b>there are more fusion systems of these orders that are not direct products</b>. For order 2<sup>10</sup>, Table 2 of {{BGLvB}} has 23 groups on which every reduced fusion system is a direct product. There is at least one of these on each of them, and there are two on the group of 1024.6. Some, such as {next(r["id"] for r in direct if "64.31" in r["factors"])}, are almost reduced but not reduced. No paper lists those, so others may be missing.</p>
 <p><b>The other {len(others)}.</b> If {math("<i>F</i><sub>1</sub>")} and {math("<i>F</i><sub>2</sub>")} are saturated, then so are the subsystems of {math("<i>F</i><sub>1</sub> × <i>F</i><sub>2</sub>")} of index prime to {math("<i>p</i>")}, and if the two are equal and {math("<i>p</i>")} is odd there are also fusion systems with automorphisms that swap them. Every such fusion system that maps onto both factors was built from the pairs that were used. One of them, {next(r["id"] for r in others if r["factors"])}, is itself a direct product that was missing. For orders 3<sup>8</sup>, 5<sup>7</sup> and 7<sup>6</sup>, a package for {math("GAP")} tested that the others are saturated and almost reduced. For the larger orders the test for saturation took too long. Those are saturated by {{BCGLO}}, Theorems 5.4 and 5.7.</p>
 <p>The same method gives every fusion system that the paper of Parker and Semeraro has on the product groups of order 3<sup>6</sup> and 5<sup>6</sup>, He<sub>3</sub> × He<sub>3</sub> and He<sub>5</sub> × He<sub>5</sub>, and the number it has on three groups of order 3<sup>7</sup>.</p>
 <p>For He<sub>7</sub> × He<sub>7</sub>, of order 7<sup>6</sup>, the {known} almost reduced fusion systems in the original database and these {len(he7)} are all there are, {known + len(he7)} in total. By the main theorem of {{vB24}}, and by Proposition 4.3.9 of {{Hal26}}, {math("<i>O</i><sup><i>p</i>′</sup>(<i>F</i>)")} is a direct product for every such fusion system, so the construction finds them all. The number itself was calculated for this catalogue and is not published. On the other groups there can be more fusion systems that do not come from products.</p>
@@ -375,7 +376,7 @@ def built_text(built, coverage):
 
 
 # The orders for which every direct product is in the catalogue: COMPLETE in product_systems.py
-DIRECT = (512, 1024, 2048, 4096, 390625, 823543)
+DIRECT = COMPLETE
 
 
 def named_text(named, papers):
@@ -409,7 +410,7 @@ def simple_text(coverage, papers):
 # Almost reduced entries whose fusion_group is a finite simple group. All of them were compared with Theorem 4.8 of OR17
 FROM_SIMPLE_GROUPS, FROM_SIMPLE_GROUPS_REDUCED = 114, 105
 # Systems from direct products: those with the index taken from the factors, and those where it was also computed
-FROM_FACTORS, BOTH_WAYS = 1571, 335
+FROM_FACTORS, BOTH_WAYS = 5745, 335
 
 
 def small_text(small, papers):

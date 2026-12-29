@@ -14,6 +14,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from build_catalogue import VERSION
+from product_systems import group_factors
 from references import misprints
 from simplicity import level
 from site_entries import built_entry, entry, named_entry, paper_entry, removed_entry, small_entry
@@ -49,11 +50,16 @@ class Links:
         self.replaced = {copy: i for i, copy in data["removed"].items()}
         self.copies = {r["duplicate_of"]: r["id"] for r in data["fusion_systems"] if r["duplicate_of"]}
         self.original = {r["id"] for r in data["fusion_systems"]}
+        by_id = {r["id"]: r for r in library}
+        self.parts = {r["id"]: group_factors(r, by_id) if r["almost_reduced"] else None for r in library}
+        self.on_parts = collections.defaultdict(list)
         self.on_group, self.on_name, self.products, self.computed_products, self.built_on = (collections.defaultdict(list) for _ in range(5))
         self.step = {r["id"]: (before, after) for before, r, after in zip([None] + library, library, library[1:] + [None])}
         for r in library:
             if r["group"].get("small_group_id"):
                 self.on_group[tuple(r["group"]["small_group_id"])].append(r)
+            if self.parts[r["id"]]:
+                self.on_parts[self.parts[r["id"]]].append(r)
             for name in self.names(r):
                 self.on_name[r["order"], name].append(r)
             for f in sorted(set(r.get("factors") or [])):
@@ -71,8 +77,10 @@ class Links:
     def same_group(self, r, x):
         """Whether two entries with the same name of S are on the same group. A name can belong to several groups, so this only
         says yes for almost reduced ones, and not for two from the original database. Direct products can have groups of the same
-        name that are not isomorphic, and then the direct factors of the groups tell them apart."""
+        name that are not isomorphic, or groups with several names, and then the direct factors of the groups decide."""
         a, b = r["group"], x["group"]
+        if self.parts[r["id"]] and self.parts[x["id"]]:
+            return self.parts[r["id"]] == self.parts[x["id"]]
         if a.get("small_group_id") and b.get("small_group_id"):
             return a["small_group_id"] == b["small_group_id"]
         old = (r["id"] in self.original) + (x["id"] in self.original)
@@ -81,7 +89,7 @@ class Links:
     def entry(self, r):
         i, small = r["id"], tuple(r["group"].get("small_group_id") or ())
         by_id = self.on_group.get(small, [])
-        near = {x["id"]: x for x in by_id + [x for name in self.names(r) for x in self.on_name[r["order"], name] if self.same_group(r, x)] if x is not r}
+        near = {x["id"]: x for x in by_id + self.on_parts.get(self.parts[i], []) + [x for name in self.names(r) for x in self.on_name[r["order"], name] if self.same_group(r, x)] if x is not r}
         return SimpleNamespace(
             neighbours=[x["id"] if x and x["order"] == r["order"] else None for x in self.step[i]],
             same_group=sorted(near.values(), key=lambda x: x["index"]), with_id=len(by_id),
@@ -115,7 +123,7 @@ def write(name, text):
 def write_entries(data, links):
     records, papers = data["fusion_systems"], data["papers"]
     by_id = {r["id"]: r for r in records}
-    known = by_id | {r["id"]: r for r in data["product_systems"] + data["named_systems"]}      # any of these can be a factor
+    known = by_id | {r["id"]: r for r in data["product_systems"] + data["named_systems"] + data["paper_systems"]}      # any of these can be a factor
     for r in records:
         write(f"fs/{r['id']}.html", entry(r, by_id, papers, links.entry(r)))
     for r in data["paper_systems"]:

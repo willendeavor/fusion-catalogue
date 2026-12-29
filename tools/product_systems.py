@@ -3,7 +3,7 @@
 #
 # They are in gap-library/found.jsonl, with found_by "products.g", the two factors ("inside"), the index in the product and
 # "swap" if some automorphisms swap the two factors. The direct products themselves have "factors" instead. One is from
-# products.g. The others, with found_by "direct product", are those of the orders in COMPLETE that were missing: see direct_product().
+# products.g. The others, with found_by "direct product", are those of the orders in COMPLETE that were missing: see direct_product() and add_products.py.
 # The names and centralisers of the subgroups are those of the entry for the product, because the subgroups are the same.
 #
 # Whether there is a finite group follows from published theorems, once the images F1 and F2 on the two factors are known. Those
@@ -24,7 +24,7 @@ from paper_systems import found_systems
 SMALL_GROUPS = {"117649.262": [117649, 262], "78125.32953": [78125, 32953]}
 WREATH = "{}wrC2"
 # The orders for which every direct product of almost reduced fusion systems of smaller order is here or in the MAGMA library
-COMPLETE = (512, 1024, 2048, 4096, 390625, 823543)
+COMPLETE = (512, 1024, 2048, 4096, 8192, 19683, 59049, 390625, 1953125, 823543, 5764801)
 # Factors with one component, which is the fusion system of a finite simple group, as computed with ComponentsOfFusionSystem
 FROM_GROUPS = {
     "27.3": "27.1", "27.4": "27.2", "81.4": "81.3", "81.5": "81.1", "81.24": "81.20", "125.2": "125.1", "243.7": "81.20", "243.22": "243.17",
@@ -37,6 +37,27 @@ FROM_GROUPS = {
 def base_factors(r, by_id):
     """The indecomposable direct factors of a system, which can have factors that are products themselves."""
     return [x for f in r["factors"] for x in base_factors(by_id[f], by_id)] if r.get("factors") else [r]
+
+
+# Groups that are direct products although an indecomposable fusion system on them is a factor here. DirectFactorsOfGroup of GAP gave
+# them, for every group of such a factor. The three of order 2^9 and 2^10 have no SmallGroup ID, so they have their name instead
+SPLIT_GROUPS = {
+    (243, 51): [(3, 1), (81, 7)], (729, 453): [(27, 3)] * 2, (729, 479): [(3, 1)] * 2 + [(81, 7)], (2187, 8705): [(27, 3), (81, 7)],
+    (2187, 8707): [(27, 3), (81, 8)], (2187, 8709): [(27, 3), (81, 9)],
+    (15625, 240): [(125, 3)] * 2, ("D4*D4^2",): [(8, 3)] * 3, ("D4^2.C2*D4",): [(8, 3), (128, 928)],
+    ("C2^4.C2^5.C2",): [(8, 3), (128, 928)],
+}
+
+
+def group_factors(r, by_id):
+    """The indecomposable direct factors of S, for an entry that is a direct product or was built from one. Otherwise None."""
+    if not r.get("factors") and not r.get("inside"):
+        return None
+    out = []
+    for f in r.get("factors") or r["inside"]:
+        g = tuple(by_id[f]["group"]["small_group_id"] or (by_id[f]["group"]["name"],))
+        out += group_factors(by_id[f], by_id) or SPLIT_GROUPS.get(g, [g])
+    return tuple(sorted(out, key=str))
 
 
 def times(names):
@@ -57,6 +78,15 @@ def times(names):
 SAME_GROUP = {((8, 3), (128, 928)): "1024.6"}
 
 
+# A status that is given by a theorem and a calculation. A product has it if it depends on such a factor
+BY_THEOREM = ("exotic_by_theorem", "realised_by_theorem")
+
+
+def product_status(factors):
+    status = {r["realisation"] for r in factors}
+    return next((s for s in ("exotic", *BY_THEOREM) if s in status), "product")
+
+
 def direct_product(d, by_id):
     """A direct product of two almost reduced systems. Its essential subgroups are E x S2 and S1 x E.
 
@@ -66,7 +96,7 @@ def direct_product(d, by_id):
     factors = base_factors(F1, by_id) + base_factors(F2, by_id)
     groups = tuple(tuple(r["group"]["small_group_id"] or (r["group"]["name"],)) for r in factors)
     order = math.prod(r["order"] for r in factors)
-    if not all(r["almost_reduced"] and r["realisation"] in ("named", "exotic") for r in factors) or int(d["id"].split(".")[0]) != order:
+    if not all(r["almost_reduced"] and r["realisation"] in ("named", "realised", "exotic", *BY_THEOREM) for r in factors) or int(d["id"].split(".")[0]) != order:
         raise ValueError(f"{d['id']}: the factors do not fit")
     essentials = []
     for i, r in enumerate(factors):
@@ -85,7 +115,7 @@ def direct_product(d, by_id):
                   "small_group_id": None, "direct_factors": [list(g) for g in groups]},
         "almost_reduced": True, "inside": d["factors"], "index_in_product": 1, "swaps_factors": False, "factors": d["factors"],
         "out_S": {k: math.prod(r["out_S"][k] for r in factors) for k in ("order", "aut_order")}, "essentials": essentials,
-        "fusion_group": None, "realisation": "exotic" if any(r["realisation"] == "exotic" for r in factors) else "product", "references": []}
+        "fusion_group": None, "realisation": product_status(factors), "references": []}
 
 
 def all_direct_products(systems, order):
@@ -98,8 +128,9 @@ def all_direct_products(systems, order):
     return {tuple(sorted(a + b)) for m in of_order for a in of_order[m] for b in of_order.get(order // m, [])}
 
 
-def product_systems(records, named):
-    by_id = {r["id"]: r for r in records + named}
+def product_systems(records, extra, named):
+    """The systems. The factors can be from the MAGMA library (records), from the paper (extra) or from named_systems.py."""
+    by_id = {r["id"]: r for r in records + extra + named}
     product = {tuple(sorted(r["factors"])): r for r in records if r["factors"] and len(r["factors"]) == 2}
     here = {tuple(sorted(r["group"]["name"] for r in (by_id[a], by_id[b]))): r for (a, b), r in product.items()
             if by_id[a]["almost_reduced"] and by_id[b]["almost_reduced"]}
@@ -168,7 +199,7 @@ def product_systems(records, named):
     for order in COMPLETE:
         direct = [tuple(sorted(x["id"] for f in r["factors"] for x in base_factors(by_id[f], by_id)))
                   for r in records + systems if r["order"] == order and r["almost_reduced"] and r["factors"]]
-        if len(set(direct)) != len(direct) or set(direct) != all_direct_products(records + named + systems, order):
+        if len(set(direct)) != len(direct) or set(direct) != all_direct_products(records + extra + named + systems, order):
             raise ValueError(f"the direct products of order {order} are not all here once")
     systems.sort(key=lambda r: (r["p"], r["n"], r["index"]))
     return systems

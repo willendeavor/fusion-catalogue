@@ -380,11 +380,17 @@ def built_entry(r, papers, related, by_id):
         "named": lambda: f"{math('<i>G</i> =')} {group(r['fusion_group'])}, because {link(r['inside'][0])} is the fusion system of {group(by_id[r['inside'][0]]['fusion_group'])}",
         "exotic": lambda: f"No, it is exotic, because its factor {link(exotic[0])} is",
         "product": lambda: "Yes, as a product of groups realising its factors: " + math(" × ").join(
-            f"({group(x)})" if re.search(r"[.:*]", x) else group(x) for part in parts for x in part),
+            f"({group(x)})" if re.search(r"[.:*]", x) else group(x) for part in parts for x in part) if all(parts) else
+            f"Yes, because its factors {' and '.join(map(link, dict.fromkeys(r['factors'])))} do",
         "exotic_by_theorem": lambda: f"{by_theorem_answer(r)}It maps onto {' and '.join(map(link, exotic))}, which {'is' if len(exotic) == 1 else 'are'} exotic, "
                                      f"and {cite(papers, 'PS21, Appendix A', '../')} shows that this is enough. {identified}",
         "realised_by_theorem": lambda: f"{by_theorem_answer(r)}All of its components come from finite simple groups, and by {cite(papers, 'BMOR21, Corollary B', '../')} that is enough. {identified}",
-    }[r["realisation"]]()
+    }
+    if r["factors"] and r["realisation"].endswith("_by_theorem"):
+        why = [i for i in dict.fromkeys(r["factors"]) if by_id[i]["realisation"] == r["realisation"]]
+        realised = f"{by_theorem_answer(r)}That depends on its factor {' and '.join(map(link, why))}, whose status is given in the same way"
+    else:
+        realised = realised[r["realisation"]]()
     small = ", SmallGroup({}, {})".format(*g["small_group_id"]) if g["small_group_id"] else ""
     if g.get("direct_factors"):
         small = ", the direct product of " + ", ".join(f"SmallGroup({x[0]}, {x[1]})" if len(x) == 2 else group(x[0]) for x in g["direct_factors"])
