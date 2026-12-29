@@ -35,7 +35,7 @@ def overview(records, coverage, extra, small):
         row = f"<th scope=row><i>p</i><sup>{n}</sup></th>"
         for p in primes:
             c = cells.get((p, n))
-            shade = round(100 * log(c["total"]) / log(most)) if c else 0     # by logarithm, so that 5 and 1,318 can both be seen
+            shade = round(100 * log(max(c["total"], 1)) / log(most)) if c else 0     # by logarithm, so that 5 and 1,318 can both be seen
             row += (f'<td style="--shade: {shade}%"><a href="browse.html?p={p}&amp;n={n}" aria-label="Order {p}^{n}: {c["total"]} fusion systems, '
                     f'{c["almost_reduced"]} almost reduced{f", and {later(c)} more almost reduced ones added later" if later(c) else ""}{f", and {c['from_small']} others added later" if c["from_small"] else ""}"><span class="total">{c["total"]:,}{f"<small> + {c['from_small']}</small>" if c["from_small"] else ""}</span>'
                     f'<span class="reduced">{c["almost_reduced"]}{f" + {later(c)}" if later(c) else ""}</span></a></td>' if c else '<td class="none">–</td>')
@@ -62,7 +62,7 @@ def overview(records, coverage, extra, small):
     items = "".join(f'<li><b>{n:,}</b><a href="{html.escape(url)}">{text}</a></li>' for n, url, text in views if n)
     return page("Small Fusion Systems", f"""
 <h1>Small Fusion Systems</h1>
-<p class="lead">A catalogue of {len(records):,} saturated fusion systems on small {math("<i>p</i>")}-groups, and {len(extra) + len(small)} added later, with their essential subgroups, automisers and basic properties.</p>
+<p class="lead">A catalogue of {len(records):,} saturated fusion systems on small {math("<i>p</i>")}-groups, and {len(extra) + len(small):,} added later, with their essential subgroups, automisers and basic properties.</p>
 <form class="jump" id="jump"><label>Go to a fusion system by ID, such as 27.1
 <input type="text" name="id" inputmode="decimal" autocomplete="off" required pattern="\\s*\\d+\\.\\d+\\s*" title="An ID is the order of S, a dot, then an index: 27.1"></label><button>Open</button></form>
 <h2>Fusion systems by order of <i>S</i></h2>
@@ -81,7 +81,7 @@ document.querySelector("#jump").addEventListener("submit", e => {{
   const last = {json.dumps(last)};
   location.href = index >= 1 && index <= last[order] ? `fs/${{order}}.${{index}}.html` : `browse.html?q=${{order}}.${{index}}`;
 }});
-</script>""", current="index.html", description=f"A catalogue of {len(records):,} saturated fusion systems on small p-groups, and {len(extra) + len(small)} added later, with their essential subgroups, automisers and basic properties.")
+</script>""", current="index.html", description=f"A catalogue of {len(records):,} saturated fusion systems on small p-groups, and {len(extra) + len(small):,} added later, with their essential subgroups, automisers and basic properties.")
 
 
 def browse(records, extra):
@@ -97,7 +97,7 @@ def browse(records, extra):
 <form class="filters">
 <label class="wide"><span>ID, SmallGroup ID, or name of <i>S</i> or <i>G</i></span><input type="search" name="q" placeholder="27.1, SmallGroup(27,3), He3 or PSL(3,3)" autocomplete="off"></label>
 <label><span><i>p</i></span><select name="p">{options(sorted({r["p"] for r in records}), "Any")}</select></label>
-<label><span><i>n</i></span><select name="n">{options(sorted({r["n"] for r in records}), "Any")}</select></label>
+<label><span><i>n</i></span><select name="n">{options(sorted({r["n"] for r in records + extra}), "Any")}</select></label>
 <label>Essential classes<select name="classes">{options(classes, "Any")}</select></label>
 <label>Finite group<select name="real"><option value="">Any</option><optgroup label="Published, or follows from it"><option value="any">From a finite group</option><option value="named">Named group</option><option value="constrained">Constrained</option><option value="product">Product of realised</option><option value="realised">Realised, not named</option><option value="exotic">Exotic</option></optgroup><optgroup label="Calculated with FusionConstructions"><option value="exotic_by_splitting">Exotic, calculated</option><option value="realised_by_splitting">From a finite group, calculated</option></optgroup><optgroup label="By a theorem, checked by computer"><option value="exotic_by_theorem">Exotic, by a theorem</option><option value="realised_by_theorem">From a finite group, by a theorem</option></optgroup>{'<optgroup label="Conjectural"><option value="probably_exotic">Probably exotic</option><option value="probably_realised">Probably realised</option></optgroup>' if any(r["realisation"].startswith("probably") for r in records + extra) else ""}{'<option value="unknown">Not known</option>' if any(r["realisation"] == "unknown" for r in records + extra) else ""}</select></label>
 <label>Direct factors<select name="factors"><option value="">Any</option><option value="yes">Recorded</option><option value="computed">Calculated with FusionConstructions</option><option value="no">None</option></select></label>
@@ -129,7 +129,7 @@ def coverage_rows(coverage):
     """The table on the About page with a row for each order."""
     def searched(c):
         if not c["groups_searched"]:
-            return "Not searched group by group"
+            return "Not searched group by group" if c["total"] else "None. Direct products only"
         if c["groups_searched"] == c["groups_of_order"]:
             return f"All {c['groups_of_order']:,}"
         return f"{c['groups_searched']:,}" + (f" of {c['groups_of_order']:,}" if c["groups_of_order"] else "")
@@ -182,7 +182,7 @@ def about(records, coverage, removed, papers, extra, built, named, small):
     restored = [r for r in records if r["status"] == "restored"]
     return page("About – Small Fusion Systems", f"""
 <h1>About the catalogue</h1>
-<p class="lead">What is known about {len(records):,} saturated fusion systems on small {math("<i>p</i>")}-groups, and {len(extra) + len(built) + len(named) + len(small)} that were added later.</p>
+<p class="lead">What is known about {len(records):,} saturated fusion systems on small {math("<i>p</i>")}-groups, and {len(extra) + len(built) + len(named) + len(small):,} that were added later.</p>
 <p>The fusion systems were found with a <a href="{MAGMA}">refactored version</a> of the Magma package that <a href="{ORIGINAL}">Chris Parker and Jason Semeraro</a> wrote for their paper <a href="references.html#PS21">“Algorithms for fusion systems with applications to <i>p</i>-groups of small order”</a>. Some came from searching every saturated fusion system on a given group, some from finite simple and almost simple groups, and some from direct products of fusion systems already found.</p>
 <p>The ID 27.1 is the first fusion system on a group of order 27, which the Magma library calls <code>SmallFusionSystem(27, 1)</code>. IDs do not change.</p>
 
@@ -205,7 +205,7 @@ def about(records, coverage, removed, papers, extra, built, named, small):
 
 <h2 id="complete">Is it complete?</h2>
 <p><b>No. This is a record of what was found, not a classification.</b> For most orders only some groups were searched. The exceptions are the almost reduced fusion systems of the orders with a number under “Paper’s count”: <a href="references.html#PS21">Parker and Semeraro’s paper</a> lists all of those, and each has an entry here, if the ones added later are included.</p>
-<p>For the smallest orders, up to 2<sup>6</sup>, 3<sup>5</sup>, 5<sup>4</sup> and 7<sup>3</sup>, there is an entry for every saturated fusion system with an essential subgroup, <b>according to a computer search</b> that is not a proof. <a href="small-orders.html">The smallest orders</a> has the numbers for each group, also of those without essential subgroups.</p>
+<p>For the smallest orders, up to 2<sup>6</sup>, 3<sup>5</sup>, 5<sup>4</sup> and 7<sup>4</sup>, there is an entry for every saturated fusion system with an essential subgroup, <b>according to a computer search</b> that is not a proof. <a href="small-orders.html">The smallest orders</a> has the numbers for each group, also of those without essential subgroups.</p>
 <div class="scroll"><table>
 <thead><tr><th scope=col>|<i>S</i>|</th><th scope=col class="num">Fusion systems</th><th scope=col class="num">Almost reduced</th><th scope=col class="num">Paper’s count</th><th scope=col class="num">Added later</th><th scope=col class="num">Named group</th><th scope=col class="num">Exotic</th><th scope=col class="num">Products</th><th scope=col class="num">Products, calculated</th><th scope=col>Groups searched</th></tr></thead>
 <tbody>{coverage_rows(coverage)}</tbody></table></div>
@@ -219,7 +219,7 @@ def about(records, coverage, removed, papers, extra, built, named, small):
 <p>The last two columns were <a href="methods.html#simple">calculated with FusionConstructions</a>. Nobody has reviewed the calculation.</p>
 
 <h2 id="added">Fusion systems added later</h2>
-<p>{len(extra) + len(built) + len(named)} almost reduced fusion systems are not in the original database: {len(extra)} <a href="methods.html#paper">from Parker and Semeraro’s paper</a>, {len(built)} <a href="methods.html#built">built from direct products</a> and {len(named)} <a href="methods.html#named">built from finite groups</a>. Another {len(small)}, which are not almost reduced, <a href="small-orders.html">complete the lists for the smallest orders</a>. Their pages say so, <a href="browse.html?source=later">Browse can show or hide them</a>, and they are kept apart in the downloads. Unless it says otherwise, no number on this site includes them. Their IDs are new, so the Magma function <code>SmallFusionSystem</code> cannot load them.</p>
+<p>{len(extra) + len(built) + len(named):,} almost reduced fusion systems are not in the original database: {len(extra)} <a href="methods.html#paper">from Parker and Semeraro’s paper</a>, {len(built):,} <a href="methods.html#built">built from direct products</a> and {len(named)} <a href="methods.html#named">built from finite groups</a>. Another {len(small)}, which are not almost reduced, <a href="small-orders.html">complete the lists for the smallest orders</a>. Their pages say so, <a href="browse.html?source=later">Browse can show or hide them</a>, and they are kept apart in the downloads. Unless it says otherwise, no number on this site includes them. Their IDs are new, so the Magma function <code>SmallFusionSystem</code> cannot load them.</p>
 
 <h2 id="problems">Known problems</h2>
 <p>No entry has a known problem. {len(repaired) + len(restored)} of the Magma records were damaged. All of them have been repaired, found again or rebuilt, and {len(removed)} damaged copies of other entries were removed. {". ".join(duplicates_text(records))}. <a href="methods.html#damaged">How this was found</a>.</p>
@@ -310,7 +310,7 @@ def methods(records, coverage, removed, papers, extra, built, named, small):
 <p>For 2-groups of order at most 2<sup>9</sup>, {cite(papers, "AOV17")} list every reduced fusion system that is not a direct product. The database has all of those up to order 2<sup>8</sup>. For order 2<sup>9</sup> there are 12: it has 8 of them, and the other 4 have been <a href="#named">added</a>. For order 2<sup>10</sup>, {cite(papers, "BGLvB26")} list 13: it has 9, and the other 4 have been added too.</p>
 
 <h2 id="added">Fusion systems added later</h2>
-<p>{len(extra) + len(built) + len(named)} almost reduced fusion systems, and {len(small)} others, are not in the original database.</p>
+<p>{len(extra) + len(built) + len(named):,} almost reduced fusion systems, and {len(small)} others, are not in the original database.</p>
 <h3 id="paper">From Parker and Semeraro’s paper</h3>
 <p>{len(extra)} fusion systems of order 5<sup>6</sup>, {extra[0]["id"]} to {extra[-1]["id"]}, are described by {cite(papers, "PS21")}. They were found again for this catalogue with a GAP version of the paper’s algorithms, which also tested that they are saturated and almost reduced.</p>
 <p>Each was matched to the paper by {math("<i>S</i>")} and the orders of the automisers, except that three pairs with equal orders were told apart by their structure. Whether there is a finite group is taken from the paper, not from the search.</p>
@@ -318,7 +318,7 @@ def methods(records, coverage, removed, papers, extra, built, named, small):
 <li><b>Listed in the paper</b> ({len(listed)}): all are exotic. Labels such as {paper_label(listed[0])} are the paper’s: row 1 on SmallGroup(5<sup>6</sup>, {listed[0]["group"]["small_group_id"][1]}).</li>
 <li><b>Only counted in the paper</b> ({len(extra) - len(listed)}): for {he5} and for a Sylow subgroup of {math("PSL<sub>3</sub>(25)")}, the paper only says that the fusion systems correspond to classes of subgroups of outer automorphism groups. These are the ones the database does not have, named by a finite group that realises them. The group was worked out here from how the outer automorphisms permute the essential subgroups, and the orders this predicts are those of the fusion systems found. The same method gives all 21 fusion systems on SmallGroup(3<sup>6</sup>, 453), where the database is complete.</li>
 </ul>
-{built_text(built, coverage).replace("{BMOR}", cite(papers, "BMOR21")).replace("{PS21}", cite(papers, "PS21")).replace("{HL25}", cite(papers, "HL25")).replace("{vB24}", cite(papers, "vB24")).replace("{BGLvB}", cite(papers, "BGLvB26")).replace("{Hal26}", cite(papers, "Hal26"))}
+{built_text(built, coverage).replace("{BCGLO}", cite(papers, "BCGLO07")).replace("{BMOR}", cite(papers, "BMOR21")).replace("{PS21}", cite(papers, "PS21")).replace("{HL25}", cite(papers, "HL25")).replace("{vB24}", cite(papers, "vB24")).replace("{BGLvB}", cite(papers, "BGLvB26")).replace("{Hal26}", cite(papers, "Hal26"))}
 {named_text(named, papers)}
 {small_text(small, papers)}
 
@@ -343,17 +343,24 @@ def built_text(built, coverage):
     """The part of the Methods page on these systems."""
     order = lambda c: f"{c['p']}<sup>{c['n']}</sup>"
     counts = ", ".join(f"{c['from_products']} of order {order(c)}" for c in coverage if c["from_products"])
-    direct = [r for r in built if r["p"] == 2]
-    of_order = {n: [r["id"] for r in direct if r["n"] == n] for n in (9, 10)}
-    status = collections.Counter(r["realisation"] for r in built if r not in direct)
+    # those that only have their factors, for the orders with every direct product
+    direct = [r for r in built if r["factors"] and r["order"] in DIRECT]
+    others = [r for r in built if r not in direct]
+    sizes = ", ".join(f"{sum(r['order'] == c['order'] for r in direct)} of order {order(c)}" for c in coverage if c["order"] in DIRECT)
+    status = collections.Counter(r["realisation"] for r in others)
     he7 = [r for r in built if r["group"]["small_group_id"] == [7 ** 6, 262]]
     known = next(c["almost_reduced"] for c in coverage if c["order"] == 7 ** 6)
     return f"""<h3 id="built">Built from direct products</h3>
-<p>{len(built)} fusion systems were built from pairs of smaller ones in December 2026: {counts}. If {math("<i>F</i><sub>1</sub>")} and {math("<i>F</i><sub>2</sub>")} are saturated, then so are the subsystems of {math("<i>F</i><sub>1</sub> × <i>F</i><sub>2</sub>")} of index prime to {math("<i>p</i>")}, and if the two are equal there are also fusion systems with automorphisms that swap them. For every order except 2<sup>9</sup> and 2<sup>10</sup>, every such fusion system that maps onto both factors was built from the pairs that were used. One of them, {next(r["id"] for r in built if r["factors"] and r not in direct)}, is itself a direct product that was missing. A package for {math("GAP")} tested that all the others are saturated and almost reduced.</p>
+<p>{len(built):,} fusion systems were built from pairs of smaller ones in December 2026: {counts}. {len(direct):,} of them are direct products, and the other {len(others)} are related to direct products as described below.</p>
+<p><b>Direct products</b> ({len(direct):,}: {sizes}). With those that the original database has, these are all the products of two or more almost reduced fusion systems in the catalogue that have these orders. No two are isomorphic, because the factorisation into indecomposable fusion systems is unique. An entry follows from its factors, and it is exotic if one of the factors is. The groups of orders 2<sup>11</sup>, 2<sup>12</sup>, 5<sup>8</sup> and 7<sup>7</sup> were not searched, so there will be many more fusion systems of these orders. For order 2<sup>10</sup>, Table 2 of {{BGLvB}} has 23 groups on which every reduced fusion system is a direct product. There is at least one of these on each of them, and there are two on the group of 1024.6. Some, such as {next(r["id"] for r in direct if "64.31" in r["factors"])}, are almost reduced but not reduced. No paper lists those, so others may be missing.</p>
+<p><b>The other {len(others)}.</b> If {math("<i>F</i><sub>1</sub>")} and {math("<i>F</i><sub>2</sub>")} are saturated, then so are the subsystems of {math("<i>F</i><sub>1</sub> × <i>F</i><sub>2</sub>")} of index prime to {math("<i>p</i>")}, and if the two are equal and {math("<i>p</i>")} is odd there are also fusion systems with automorphisms that swap them. Every such fusion system that maps onto both factors was built from the pairs that were used. One of them, {next(r["id"] for r in others if r["factors"])}, is itself a direct product that was missing. For orders 3<sup>8</sup>, 5<sup>7</sup> and 7<sup>6</sup>, a package for {math("GAP")} tested that the others are saturated and almost reduced. For the larger orders the test for saturation took too long. Those are saturated by {{BCGLO}}, Theorems 5.4 and 5.7.</p>
 <p>The same method gives every fusion system that the paper of Parker and Semeraro has on the product groups of order 3<sup>6</sup> and 5<sup>6</sup>, He<sub>3</sub> × He<sub>3</sub> and He<sub>5</sub> × He<sub>5</sub>, and the number it has on three groups of order 3<sup>7</sup>.</p>
 <p>For He<sub>7</sub> × He<sub>7</sub>, of order 7<sup>6</sup>, the {known} almost reduced fusion systems in the database and these {len(he7)} are all there are, {known + len(he7)} in total. By the main theorem of {{vB24}}, and by Proposition 4.3.9 of {{Hal26}}, {math("<i>O</i><sup><i>p</i>′</sup>(<i>F</i>)")} is a direct product for every such fusion system, so the construction finds them all. The number itself was calculated for this catalogue and is not published. On the other groups there can be more fusion systems that do not come from products.</p>
-<p>{status["named"]} of these, for {math("<i>p</i>")} odd, are the fusion systems of a wreath product {math("<i>G</i> ≀ C<sub>2</sub>")}. For {status["exotic_by_theorem"] + status["realised_by_theorem"]} the page says “exotic” ({status["exotic_by_theorem"]}) or “from a finite group” ({status["realised_by_theorem"]}), <a href="#by-theorem">by a theorem, checked by computer</a>. The images {math("<i>F</i><sub>1</sub>")} and {math("<i>F</i><sub>2</sub>")} on the two factors of {math("<i>S</i>")} were identified in {math("GAP")} by isomorphisms. If one is exotic then so is {math("<i>F</i>")}, by the argument at the start of Appendix A of {{PS21}}. In all the other cases every component of {math("<i>F</i>")} comes from a finite simple group, so {math("<i>F</i>")} comes from a finite group, by Corollary B of {{BMOR}}. For {math("<i>p</i>")} at least 5 it would not be enough that both images come from finite groups: Example 6 of {{HL25}} is exotic.</p>
-<p>The {len(of_order[9])} of order 2<sup>9</sup>, {of_order[9][0]} to {of_order[9][-1]}, and the {len(of_order[10])} of order 2<sup>10</sup>, {of_order[10][0]} to {of_order[10][-1]}, are direct products themselves. With the 7 of order 2<sup>9</sup> that the database has, they are all the products of two or more almost reduced fusion systems in the database that have these orders. No two are isomorphic, because the factorisation into indecomposable fusion systems is unique. For order 2<sup>10</sup>, Table 2 of {{BGLvB}} has 23 groups on which every reduced fusion system is a direct product. There is at least one of these on each of them, and there are two on the group of 1024.6. Some, such as {next(r["id"] for r in direct if "64.31" in r["factors"])}, are almost reduced but not reduced. No paper lists those, so others may be missing.</p>"""
+<p>{status["named"]} of the {len(others)} are the fusion systems of a wreath product {math("<i>G</i> ≀ C<sub>2</sub>")}. For {status["exotic_by_theorem"] + status["realised_by_theorem"]} the page says “exotic” ({status["exotic_by_theorem"]}) or “from a finite group” ({status["realised_by_theorem"]}), <a href="#by-theorem">by a theorem, checked by computer</a>. The images {math("<i>F</i><sub>1</sub>")} and {math("<i>F</i><sub>2</sub>")} on the two factors of {math("<i>S</i>")} were identified in {math("GAP")} by isomorphisms. If one is exotic then so is {math("<i>F</i>")}, by the argument at the start of Appendix A of {{PS21}}. In all the other cases every component of {math("<i>F</i>")} comes from a finite simple group, so {math("<i>F</i>")} comes from a finite group, by Corollary B of {{BMOR}}. For {math("<i>p</i>")} at least 5 it would not be enough that both images come from finite groups: Example 6 of {{HL25}} is exotic.</p>"""
+
+
+# The orders for which every direct product is in the catalogue: COMPLETE in product_systems.py
+DIRECT = (512, 1024, 2048, 4096, 390625, 823543)
 
 
 def named_text(named, papers):
@@ -361,12 +368,12 @@ def named_text(named, papers):
     link = {r["id"]: f'<a href="fs/{r["id"]}.html">{r["id"]}</a>' for r in named}
     count = collections.Counter(r["n"] for r in named)
     return f"""<h3 id="named">Built from finite groups</h3>
-<p>{len(named)} fusion systems on 2-groups were built in December 2026: {count[9]} of order 2<sup>9</sup> and {count[10]} of order 2<sup>10</sup>. All but {link["512.54"]} are in Theorem 6.1 of {cite(papers, "AOV17")} or Theorem 4.1 of {cite(papers, "BGLvB26")}, and were missing from the database. All {len(named)} were tested in {math("GAP")} to be saturated and almost reduced.</p>
+<p>{len(named)} fusion systems on 2-groups were built in December 2026: {count[9]} of order 2<sup>9</sup>, {count[10]} of order 2<sup>10</sup> and {count[12]} of order 2<sup>12</sup>. Those of orders 2<sup>9</sup> and 2<sup>10</sup>, except {link["512.54"]}, are in Theorem 6.1 of {cite(papers, "AOV17")} or Theorem 4.1 of {cite(papers, "BGLvB26")}, and were missing from the database. All {len(named)} were tested in {math("GAP")} to be saturated and almost reduced.</p>
 <ul>
 <li>{link["512.50"]}, {link["512.51"]}, {link["1024.20"]} and {link["1024.21"]}, on dihedral and semidihedral groups, were built from their essential subgroups, because the smallest finite groups with the fusion systems of order 2<sup>10</sup> are large. By {cite(papers, "AOV12")}, each is the only reduced fusion system on its group.</li>
 <li>{link["512.52"]}, {link["1024.22"]} and {link["1024.23"]} were computed from HS, M<sub>24</sub> and He as permutation groups, and the stored automorphisms were compared with those of the groups again. The last two are on the same group as 1024.17, the fusion system of PSL<sub>5</sub>(2), and the three are not isomorphic.</li>
 <li>{link["512.53"]} is the only almost reduced fusion system that a complete search found on SmallGroup(512, 58362). By Proposition 6.3 of {cite(papers, "AOV17")}, it is the fusion system of O′N. It was not compared with that group.</li>
-<li>{link["512.54"]} is the fusion system of PSL<sub>2</sub>(7) ≀ C<sub>3</sub>, where C<sub>3</sub> permutes three copies of PSL<sub>2</sub>(7). It is on the same group as 512.48, which is the direct product of the three. It is almost reduced but not reduced, so the paper does not list it. Other fusion systems like this may be missing.</li>
+<li>{link["512.54"]} is the fusion system of PSL<sub>2</sub>(7) ≀ C<sub>3</sub>, where C<sub>3</sub> permutes three copies of PSL<sub>2</sub>(7). It is on the same group as 512.48, which is the direct product of the three. It is almost reduced but not reduced, so the paper does not list it. Two of order 2<sup>12</sup> are like it: {link["4096.116"]}, of {group("PSL(2,17)wrC3")}, and {link["4096.117"]}, of {group("PSL(3,3)wrC3")}. They were built from {", ".join(f'<a href="fs/{i}.html">{i}</a>' for i in ("16.1", "16.3")).replace(", ", " and ")}, the fusion systems of the smaller groups. Other fusion systems like this may be missing.</li>
 </ul>"""
 
 
@@ -389,16 +396,20 @@ def simple_text(coverage, papers):
 # Almost reduced entries whose fusion_group is a finite simple group. All of them were compared with Theorem 4.8 of OR17
 FROM_SIMPLE_GROUPS, FROM_SIMPLE_GROUPS_REDUCED = 114, 105
 # Systems from direct products: those with the index taken from the factors, and those where it was also computed
-FROM_FACTORS, BOTH_WAYS = 348, 335
+FROM_FACTORS, BOTH_WAYS = 1571, 335
 
 
 def small_text(small, papers):
     """The part of the Methods page on these systems."""
     constrained, split = sum(r["constrained"] for r in small), sum(r["computed_factors"] is not None for r in small)
+    exotic = [r for r in small if r["realisation"] == "exotic_by_theorem"]
+    realised = len(small) - constrained - len(exotic)
+    reductions = lambda rows: ", ".join(f'<a href="fs/{i}.html">{i}</a>' for i in sorted({r["reduction"] for r in rows}, key=lambda i: [int(x) for x in i.split(".")]))
     return f"""<h3 id="small">Completing the smallest orders</h3>
 <p>{len(small)} fusion systems on {len({tuple(r["group"]["small_group_id"]) for r in small})} groups were found in December 2026 with Parker and Semeraro’s GAP package. They have essential subgroups but are not almost reduced. The original search had skipped these groups. <a href="small-orders.html">The smallest orders</a> says how the lists were checked.</p>
 <p>The stored records were read back into {math("GAP")}, which tested that every one is saturated. Each was also moved to a copy of {math("<i>S</i>")} on other generators and looked up in the library, and found only itself. The direct factors were <a href="#splittings">calculated with FusionConstructions</a>: {split} are direct products and {len(small) - split} are indecomposable.</p>
-<p>All of them come from finite groups. {constrained} are constrained, so they have a model by the model theorem. For the other {len(small) - constrained} the entry says “from a finite group, <a href="#by-theorem">by a theorem, checked by computer</a>”. The <i>reduction</i> of {FUSION} is what is left after taking {math(f"C<sub>{FUSION}</sub>(<i>Q</i>)/Z(<i>Q</i>)")} with {math(f"<i>Q</i> = {CORE}")}, and then {math("<i>O</i><sup><i>p</i></sup>")} and {math("<i>O</i><sup><i>p</i>′</sup>")} until nothing changes. Here it is always one of {", ".join(f'<a href="fs/{i}.html">{i}</a>' for i in sorted({r["reduction"] for r in small} - {None}, key=lambda i: [int(x) for x in i.split(".")]))}, the fusion systems of finite simple groups, so {cite(papers, "BMOR21, Corollary D")} applies.</p>"""
+<p>{constrained + realised} of them come from finite groups. {constrained} are constrained, so they have a model by the model theorem. For the other {realised} the entry says “from a finite group, <a href="#by-theorem">by a theorem, checked by computer</a>”. The <i>reduction</i> of {FUSION} is what is left after taking {math(f"C<sub>{FUSION}</sub>(<i>Q</i>)/Z(<i>Q</i>)")} with {math(f"<i>Q</i> = {CORE}")}, and then {math("<i>O</i><sup><i>p</i></sup>")} and {math("<i>O</i><sup><i>p</i>′</sup>")} until nothing changes. Here it is one of {reductions([r for r in small if r["realisation"] == "realised_by_theorem"])}, the fusion systems of finite simple groups, so {cite(papers, "BMOR21, Corollary D")} applies.</p>
+<p>The other {len(exotic)}, all of order {power(7, 7 ** 4)}, are exotic. Their reduction is {reductions(exotic).replace(", ", " or ")}, and {math(f"C<sub>{FUSION}</sub>(<i>Q</i>)/Z(<i>Q</i>)")} is one of the exotic fusion systems on {group("He7")} found by {cite(papers, "RV04")}. If {FUSION} were the fusion system of a finite group, then this would be too, by {cite(papers, "BMOR21, Lemma 1.6")}. The isomorphisms were found by computer, so these entries say “exotic, by a theorem, checked by computer”.</p>"""
 
 
 def small_orders_page(records, papers, small, orders):
@@ -429,9 +440,10 @@ def small_orders_page(records, papers, small, orders):
         tables += (f'<details id="order{order}"><summary>Order {name}: {plural(len(groups), "group")}</summary><div class="scroll"><table><thead><tr><th scope=col class="num">SmallGroup number</th>'
                    f'<th scope=col>{math("<i>S</i>")}</th><th scope=col class="num">With essential subgroups</th><th scope=col class="num">Without</th></tr></thead><tbody>{lines}</tbody></table></div></details>')
     unknown = [(o["order"], g[1]) for o in orders for g in o["groups"] if g[3] is None]
-    note = f' {"; ".join(f"{group(g)}, of order {n}," for n, g in unknown)} has too many subgroups to look through, so it is not counted.' if unknown else ""
+    note = (f' For {" and ".join(f"{group(g)}, of order {n}," for n, g in unknown)} there are too many subgroups to look through, so '
+            f'{"it is" if len(unknown) == 1 else "they are"} not counted.') if unknown else ""
     too_big = [r["id"] for r in records for n, g in unknown if r["order"] == n and r["group"]["name"] == g]
-    unmatched = f", except the {len(too_big)} on {' and '.join(group(g) for n, g in unknown)}, for which the search is too slow ({', '.join(map(link_page, too_big))})" if too_big else ""
+    unmatched = f", except the {len(too_big)} on {' and '.join(group(g) for g in dict.fromkeys(r['group']['name'] for r in records if r['id'] in too_big))}, for which the search is too slow ({', '.join(map(link_page, too_big))})" if too_big else ""
     counted = sum(g[3] is not None for o in orders for g in o["groups"])
     return page("The smallest orders – Small Fusion Systems", f"""
 <h1>The smallest orders</h1>
@@ -466,7 +478,7 @@ addEventListener("hashchange", openOrder); openOrder();
 
 
 # Groups for which AllFusionSystems also gave the number without essential subgroups. It is too slow for some of the abelian groups
-CHECKED = 446
+CHECKED = 451
 
 
 def link_page(i):

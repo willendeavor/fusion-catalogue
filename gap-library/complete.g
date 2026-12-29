@@ -45,9 +45,12 @@ FactorName := function( R )
   return [ StructureDescription( S ), IdGroup( S )[1], IdGroup( S )[2], StructureDescription( A ), Size( A ) ];
 end;
 
+# The exotic reduced fusion systems in tools/small_systems.py
+FCT_Exotic := [ "343.8", "343.10" ];
+
 # What tools/small_systems.py needs to know about a fusion system of the library, as a line of tools/small_systems.jsonl
 FactsLine := function( id )
-  local F, S, Q, red, reduction, factors, json;
+  local F, S, Q, red, reduction, factors, central, json;
   F := AsFusionSystem( SmallFusionSystem( id ) ); S := UnderlyingGroup( F ); Q := OpF( F );
   json := x -> ReplacedString( FSL_ToJson( x ), "\"\"", "\"" );
   if IsSubset( Q, Centralizer( S, Q ) ) then reduction := "constrained";
@@ -57,11 +60,17 @@ FactsLine := function( id )
     if reduction = fail then reduction := Concatenation( "unknown, on ", StructureDescription( UnderlyingGroup( red ) ) ); fi;
   fi;
   factors := List( IndecomposableFactors( F ), FactorName );
+  # for an exotic reduction, C_F(Q)/Z(Q) as well
+  central := "";
+  if reduction in FCT_Exotic then
+    red := CentralizerSubsystem( F, Q ); red := QuotientFusionSystem( red, PreImage( EmbeddingOfSubsystem( red ), Center( Q ) ) );
+    central := Concatenation( ",\"central\":", json( IdFusionSystem( red ) ) );
+  fi;
   return Concatenation( "{\"id\":\"", id, "\",\"group\":", json( StructureDescription( S ) ), ",\"centre\":", String( Size( Center( S ) ) ),
     ",\"derived\":", String( Size( DerivedSubgroup( S ) ) ), ",\"core\":", String( Size( Q ) ), ",\"focal\":", String( Size( FocalSubgroup( F ) ) ),
     ",\"reduction\":", json( reduction ), ",\"saturated\":", String( IsSaturated( F ) ),
     ",\"essentials\":", json( List( EssentialSubgroups( F ), E -> [ Size( E ), StructureDescription( E ), Size( AutF( F, E ) ), Size( E ) / Size( Center( E ) ) ] ) ),
-    ",\"factors\":", json( factors ), "}" );
+    ",\"factors\":", json( factors ), central, "}" );
 end;
 
 FusionSystemsOnGroup := function( group, file )

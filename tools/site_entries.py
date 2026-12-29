@@ -111,7 +111,7 @@ def product_group(r, by_id):
     """Names of groups realising each direct factor, if every one of them has a name."""
     if r["fusion_group"]:
         return [r["fusion_group"]]
-    parts = [product_group(by_id[f], by_id) for f in r["factors"] or []]
+    parts = [product_group(by_id[f], by_id) for f in r.get("factors") or []]
     return [x for part in parts for x in part] if parts and all(parts) else []
 
 
@@ -387,12 +387,12 @@ def built_entry(r, papers, others, by_id):
     }[r["realisation"]]()
     small = ", SmallGroup({}, {})".format(*g["small_group_id"]) if g["small_group_id"] else ""
     if g.get("direct_factors"):
-        small = ", the direct product of " + ", ".join(f"SmallGroup({a}, {b})" for a, b in g["direct_factors"])
+        small = ", the direct product of " + ", ".join(f"SmallGroup({x[0]}, {x[1]})" if len(x) == 2 else group(x[0]) for x in g["direct_factors"])
     facts = added_facts(r, group(g["name"]) + small, out_s_order(r), realised, more=[("Built from", label)])
     body = f"""
 <h1>{r["id"]}: {paper_label(r)}</h1>
 <p class="lead">Fusion system on {group(g["name"])}, a group of order {math(f"{p}<sup>{r['n']}</sup>")}, with {plural(classes, "class", "classes")} of essential subgroups.</p>
-<p class="warning"><b>Added later. Not in the original database.</b> It was built for this catalogue from fusion systems that are. {what} <a href="../methods.html#built">About these entries</a>.</p>
+<p class="warning"><b>Added later. Not in the original database.</b> It was built for this catalogue from smaller fusion systems. {what} <a href="../methods.html#built">About these entries</a>.</p>
 {facts_list(facts)}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
     body += system_list("Others added later on this group", others, paper_list)
@@ -431,6 +431,9 @@ def small_entry(r, papers, others, in_library, products):
     s = f"{group(g['name'])}, SmallGroup({r['order']}, {g['small_group_id'][1]})"
     if r["constrained"]:
         realised = "Yes, because it is constrained. No particular group is recorded."
+    elif r["realisation"] == "exotic_by_theorem":
+        realised = (f"{by_theorem_answer(r)}Its <a href=\"../methods.html#small\">reduction</a> is {link(r['reduction'])}, which is exotic. "
+                    f"A calculation made for this catalogue found the isomorphism, and {cite(papers, 'BMOR21, Lemma 1.6', '../')} is used for the rest.")
     else:
         realised = (f"{by_theorem_answer(r)}Its <a href=\"../methods.html#small\">reduction</a> is {link(r['reduction'])}, the fusion system of a finite simple group. "
                     f"A calculation made for this catalogue found the isomorphism, and {cite(papers, 'BMOR21, Corollary D', '../')} does the rest.")

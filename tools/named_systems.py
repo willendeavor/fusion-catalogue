@@ -5,6 +5,7 @@
 # theorem are 512.2 to .7, .19 and .24. 512.54 is not in the theorem, because it is not reduced.
 # Order 2^10: the four in Theorem 4.1 of BGLvB26 with no entry in the MAGMA library. The other nine in that theorem are
 # 1024.1, .2, .4 to .9 and .17.
+# Order 2^12: two that are like 512.54, on groups that were not searched.
 
 from paper_systems import found_systems
 
@@ -37,11 +38,13 @@ SYSTEMS = {
     "1024.23": (None, 2, 64, "He", None, {}, "1024.17", [
         ("BGLvB26", "Theorem 4.1(g)", "system", "the fusion system of He"),
         ("OV09", "Theorem 6.10", "system", SPORADIC.format("M24"))]),
+    "4096.116": ("D8^3", 8, 64, "PSL(2,17)wrC3", None, {1024: "C2^2*D8^2"}, None, []),
+    "4096.117": ("SD16^3", 8, 64, "PSL(3,3)wrC3", None, {1024: "C2^2*SD16^2", 2048: "Q8*SD16^2"}, None, []),
 }
 
 
 # |Out_F(E)| or |Out_F(S)| by the order of the subgroup, if it is not 6 or 1
-OUT = {"512.53": {64: 60}, "512.54": {512: 3}}
+OUT = {"512.53": {64: 60}, "512.54": {512: 3}, "4096.116": {4096: 3}, "4096.117": {4096: 3}}
 SMALL_GROUPS = {"512.52": [512, 60329], "512.53": [512, 58362]}
 
 

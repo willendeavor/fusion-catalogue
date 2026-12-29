@@ -6,8 +6,11 @@
 #
 # tools/small_systems.jsonl has a line for each, written by FactsLine in gap-library/complete.g: names of the groups, |Z(S)|,
 # |S'|, |O_p(F)|, |foc(F)|, the direct factors, and the reduction. That is the ID of red(F), found by an isomorphism, or
-# "constrained" if red(F) is trivial. Every other red(F) here is the fusion system of a finite simple group, so by Corollary D of
-# BMOR21 all of these come from finite groups. The constrained ones do by the model theorem.
+# "constrained" if red(F) is trivial. Those come from finite groups by the model theorem. If red(F) is the fusion system of a
+# finite simple group, F comes from a finite group by Corollary D of BMOR21. If red(F) is in EXOTIC, F is exotic: here E = C_F(Q)/Z(Q),
+# with Q = O_p(F), is almost reduced on the group 7^(1+2), and every one of those with red(E) in EXOTIC is exotic. If F were the
+# fusion system of G, then E would be that of C_G(Q)/Z(Q), by Lemma 1.6 of BMOR21. "central" in
+# small_systems.jsonl is the ID of E, found by an isomorphism.
 
 import json
 import math
@@ -19,7 +22,10 @@ from paper_systems import found_systems
 FACTS = Path(__file__).with_name("small_systems.jsonl")
 ORDERS = Path(__file__).with_name("small_orders.txt")
 # The fusion systems red(F) that occur, with a finite simple group
-SIMPLE = {"8.1": "PSL(2,7)", "27.1": "PSL(3,3)", "27.2": "2F(4,2)'", "125.1": "PSL(3,5)", "125.3": "Th"}
+SIMPLE = {"8.1": "PSL(2,7)", "27.1": "PSL(3,3)", "27.2": "2F(4,2)'", "125.1": "PSL(3,5)", "125.3": "Th",
+          "343.1": "PSL(3,7)", "343.2": "He", "343.3": "O'N", "343.6": "Fi24'"}
+# Exotic reduced fusion systems that occur as red(F), with the fusion systems E on the same group for which red(E) is that one
+EXOTIC = {"343.8": ("343.8", "343.13"), "343.10": ("343.10",)}
 
 
 def group_name(name):
@@ -76,8 +82,11 @@ def small_systems(records, orders):
         if f["core"] == 1 and f["focal"] == order:
             raise ValueError(f"{i} is almost reduced, and the MAGMA library should have those")
         constrained = f["reduction"] == "constrained"
-        if not constrained and f["reduction"] not in SIMPLE:
+        exotic = f["reduction"] in EXOTIC
+        if not constrained and not exotic and f["reduction"] not in SIMPLE:
             raise ValueError(f"{i}: it is not known that {f['reduction']} comes from a finite simple group")
+        if exotic and not (f["central"] in EXOTIC[f["reduction"]] and by_id[f["central"]]["exotic_source"]):
+            raise ValueError(f"{i}: it is not known to be exotic")
         small = [order, int(d["group"].split(".")[1])]
         name = next(g[1] for o in orders if o["order"] == order for g in o["groups"] if g[0] == small[1])
         systems.append({
@@ -86,7 +95,7 @@ def small_systems(records, orders):
             "almost_reduced": False, "out_S": {"order": d["aut_S"]["order"] // (p * p), "aut_order": d["aut_S"]["order"]}, "essentials": essentials,
             "core_order": f["core"], "focal_order": f["focal"], "constrained": constrained, "reduction": None if constrained else f["reduction"],
             "computed_factors": [factor(x) for x in f["factors"]] if len(f["factors"]) > 1 else None,
-            "fusion_group": None, "realisation": "constrained" if constrained else "realised_by_theorem", "references": []})
+            "fusion_group": None, "realisation": "constrained" if constrained else "exotic_by_theorem" if exotic else "realised_by_theorem", "references": []})
     known = {*by_id, *added}
     if any(x["system"] and x["system"] not in known for r in systems for x in r["computed_factors"] or []):
         raise ValueError("a direct factor has no entry")

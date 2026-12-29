@@ -32,7 +32,7 @@ import literature
 import references
 import splittings
 
-VERSION = "1.4"       # also in CITATION.cff. Change it when a system or a status changes
+VERSION = "1.5"       # also in CITATION.cff. Change it when a system or a status changes
 SOURCE = Path("source/magma_library.json")
 OUT = Path("catalogue")
 
@@ -176,7 +176,7 @@ def add_duplicates(records):
 def coverage(records, extra, built, named, small, searched):
     """Per order: how many systems are known and how many groups S were searched for them."""
     rows = []
-    for p, n in sorted({(r["p"], r["n"]) for r in records}):
+    for p, n in sorted({(r["p"], r["n"]) for r in records + built}):
         here = [r for r in records if (r["p"], r["n"]) == (p, n)]
         rows.append({
             "p": p, "n": n, "order": p ** n, "total": len(here),
@@ -384,9 +384,9 @@ def main():
     for r in records:
         r["repaired"] = r["id"] in repaired
     extra = paper_systems.paper_systems(records)
-    built = product_systems.product_systems(records)
-    identifications.check_all_used(records + built)
     named = named_systems.named_systems(records)
+    built = product_systems.product_systems(records, named)
+    identifications.check_all_used(records + built)
     small_orders = small_systems.small_orders(records)
     small = small_systems.small_systems(records, small_orders)
     described = {r["id"] for r in records if r["status"] == "restored"} | {r["id"] for r in extra + built + named + small}

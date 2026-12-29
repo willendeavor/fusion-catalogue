@@ -35,3 +35,28 @@ SystemsInsideProducts := function( arg )
   od; od;
   return res;
 end;
+
+# The lines for systems/*.jsonl of those that are not direct products. group is one of the library whose generators are those of S1,
+# followed by those of S2. ids2 is fail if S1 = S2, to have those that swap the factors too. first is the number for the first ID.
+#
+#   gap> ProductLines( [ "343.4" ], [ "2401.2", "2401.4" ], "823543.u1", 105 );
+ProductLines := function( ids1, ids2, group, first )
+  local S, S1, S2, g, k, iso, new, r, F, l;
+  S := SmallFusionGroup( group ); g := AsList( Pcgs( S ) ); S1 := SmallFusionSystem( ids1[1] ).S; S2 := S1;
+  if ids2 <> fail then S2 := SmallFusionSystem( ids2[1] ).S; fi;
+  k := Length( Pcgs( S1 ) );
+  iso := [ GroupHomomorphismByImages( S1, S, AsList( Pcgs( S1 ) ), g{ [ 1 .. k ] } ), GroupHomomorphismByImages( S2, S, AsList( Pcgs( S2 ) ), g{ [ k + 1 .. Length( g ) ] } ) ];
+  new := [];
+  for r in SystemsInsideProducts( ids1, ids2, iso ) do
+    if r.index = 1 and not r.swap then continue; fi;
+    F := r.system();
+    # two of them can still be isomorphic, by an automorphism of S that is not in F1 x F2
+    if ForAny( new, x -> x[1] = [ r.factors, r.index, r.swap, FSL_Orders( F ) ] and IsIsomorphicFusionSystems( x[2], F ) ) then continue; fi;
+    Add( new, [ [ r.factors, r.index, r.swap, FSL_Orders( F ) ], F ] );
+    l := FSL_Line( F, Concatenation( SplitString( group, "." )[1], ".", String( first ) ), group ); first := first + 1;
+    l := ReplacedString( l, ",\"group\":", ",\"found_by\":\"products.g\",\"group\":" );
+    Remove( l ); Append( l, Concatenation( ",\"inside\":[\"", r.factors[1], "\",\"", r.factors[2], "\"],\"index\":", String( r.index ) ) );
+    if r.swap then Append( l, ",\"swap\":1" ); fi;
+    Print( l, "}\n" );
+  od;
+end;

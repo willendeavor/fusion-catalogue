@@ -6,7 +6,7 @@
 #
 # O^p'(F1 x F2) = O^p'(F1) x O^p'(F2), by Lemma 2.6(b) of B. Oliver and A. Ruiz, arXiv:2007.07578. So the index of a direct product, or
 # of a system built inside one, follows from its factors. For the largest ones that is how it was found. For all of them it is
-# compared with the list.
+# compared with the list. 4096.116 and 4096.117 have the third power of a simple fusion system as O^p'(F), and the index is 3.
 
 from math import prod
 from pathlib import Path

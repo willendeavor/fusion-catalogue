@@ -101,8 +101,9 @@ def write_entries(data, links):
     for r in data["paper_systems"]:
         key = tuple(r["group"]["small_group_id"])
         write(f"fs/{r['id']}.html", paper_entry(r, papers, links.others(r, key), links.on_group[key]))
+    known = by_id | {r["id"]: r for r in data["product_systems"] + data["named_systems"]}      # any of these can be a factor
     for r in data["product_systems"]:
-        write(f"fs/{r['id']}.html", built_entry(r, papers, links.others(r, (r["order"], r["group"]["name"])), by_id))
+        write(f"fs/{r['id']}.html", built_entry(r, papers, links.others(r, (r["order"], r["group"]["name"])), known))
     for r in data["named_systems"]:
         in_library = [x["id"] for x in records if x["order"] == r["order"] and x["almost_reduced"] and x["group"]["name"] == r["group"]["name"]]
         write(f"fs/{r['id']}.html", named_entry(r, papers, links.others(r, (r["order"], r["group"]["name"])), in_library))

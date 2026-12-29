@@ -20,7 +20,8 @@ LIST_LIMIT = 60     # longest list of related systems shown on an entry
 ################################ Notation ################################
 
 NAME = re.compile(
-    r"(?P<blackburn>B\(\d,\d;\d,\d,\d,\d\))"
+    r"(?P<library>SmallGroup\(\d+,\d+\))"
+    r"|(?P<blackburn>B\(\d,\d;\d,\d,\d,\d\))"
     r"|(?P<semilinear>PGammaL)\((?P<over>\d+,\d+)\)"
     r"|(?P<twist>[23]?)(?<![A-Za-z])(?P<lie>[A-G])\((?P<rank>\d+),(?P<q>\d+)\)(?P<prime>'?)"
     r"|(?P<matrix>[A-Z]{2,4})(?P<sign>[+-]?)\((?P<dim>\d+),(?P<ring>[^)]+)\)"
@@ -39,7 +40,9 @@ def group_html(name):
         if m.start() != end:
             raise ValueError(f"cannot typeset {name!r}")
         end = m.end()
-        if m["blackburn"]:
+        if m["library"]:
+            out.append(m["library"].replace(",", ", "))
+        elif m["blackburn"]:
             out.append(m["blackburn"].replace(",", ", ").replace(";", "; "))
         elif m["semilinear"]:
             out.append("PΓL<sub>{}</sub>({})".format(*m["over"].split(",")))

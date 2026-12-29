@@ -1,5 +1,5 @@
-# Builds the systems 512.50 to 512.54 and 1024.20 to 1024.23 from finite groups that have them, or from their essential
-# subgroups, and prints their lines for systems/512.jsonl and systems/1024.jsonl.
+# Builds the systems 512.50 to 512.54, 1024.20 to 1024.23, 4096.116 and 4096.117 from finite groups that have them, or from
+# their essential subgroups, and prints their lines for systems/*.jsonl.
 #
 #   gap> Read( "gap-library/named.g" );
 #   gap> NamedSystemLines();
@@ -20,6 +20,13 @@
 #   1024.21   PSL3(q), q = 255 mod 512, on the semidihedral group 1024.u16
 #   1024.22   M24, and 1024.23   He, on the group 1024.u13 of PSL5(2), which is 1024.17
 #
+# Two of order 2^12 are like 512.54:
+#
+#   4096.116  PSL2(17) wr C3, on 4096.u2, which is D16 x D16 x D16
+#   4096.117  PSL3(3) wr C3, on 4096.u3, which is SD16 x SD16 x SD16
+#
+# They are built from 16.1 and 16.3, the fusion systems of PSL2(17) and PSL3(3), because the groups are large.
+#
 # Those of PSL2(q) and PSL3(q) are given by their essential subgroups, because the smallest groups are large: both classes
 # of C2^2 in the dihedral group, and the class of C2^2 and that of Q8 in the semidihedral group, with all of Aut(E). That is
 # the only reduced system on each group, by Propositions 4.3 and 4.4 of Andersen, Oliver and Ventura (arXiv:1009.0622).
@@ -31,6 +38,7 @@
 # Needs the package FusionSystems of C. Parker and J. Semeraro, and the library of primitive groups for HS and He.
 
 Read( Concatenation( INPUT_FILENAME(){ [ 1 .. Length( INPUT_FILENAME() ) - Length( "named.g" ) ] }, "read.g" ) );
+Read( Concatenation( FSL_Dir, "write.g" ) );
 for name in [ "transgrp", "primgrp", "ctbllib", "smallgrp" ] do LoadPackage( name, false ); od;
 if LoadPackage( "FusionSystems", false ) <> true then Error( "the package FusionSystems is needed" ); fi;
 
@@ -95,7 +103,29 @@ NamedSystems := function()
     group( "1024.22", "1024.u13", MathieuGroup( 24 ) ), group( "1024.23", "1024.u13", primitive( 2058, 4030387200 ) ) ];
 end;
 
+# The fusion system of G wr C3 from that of G, on the group name, whose generators are those of three copies of S
+WreathC3 := function( id, name )
+  local F, W, S, g, k, copy, move, classes, auts, e, T, E, gens, a;
+  F := SmallFusionSystem( id ); S := F.S; W := SmallFusionGroup( name ); g := AsList( Pcgs( W ) ); k := Length( Pcgs( S ) );
+  if F.aut_S.order <> Size( S ) / Size( Center( S ) ) then Error( "Out_F(S) has to be trivial" ); fi;
+  copy := GroupHomomorphismByImages( S, W, AsList( Pcgs( S ) ), g{ [ 1 .. k ] } );
+  move := GroupHomomorphismByImages( W, W, g, Concatenation( g{ [ k + 1 .. 3 * k ] }, g{ [ 1 .. k ] } ) );
+  T := g{ [ k + 1 .. 3 * k ] }; classes := []; auts := [];
+  for e in F.essentials do
+    gens := GeneratorsOfGroup( e.E ); E := Subgroup( W, Concatenation( List( gens, x -> Image( copy, x ) ), T ) );
+    Add( classes, E );
+    # the automorphisms of the subgroup in the first copy, and conjugation by the normaliser in W
+    a := List( GeneratorsOfGroup( AutF( AsFusionSystem( F ), e.E ) ), b -> GroupHomomorphismByImages( E, E, Concatenation( List( gens, x -> Image( copy, x ) ), T ),
+      Concatenation( List( gens, x -> Image( copy, Image( b, x ) ) ), T ) ) );
+    Add( auts, Concatenation( a, List( GeneratorsOfGroup( Normalizer( W, E ) ), x -> ConjugatorAutomorphism( E, x ) ) ) );
+  od;
+  return FusionSystem( W, Concatenation( [ move ], List( GeneratorsOfGroup( W ), x -> ConjugatorAutomorphism( W, x ) ) ), classes, auts );
+end;
+
 NamedSystemLines := function()
   local x;
   for x in NamedSystems() do Print( NamedSystemLine( x[1], x[2], x[3], x[4] ), "\n" ); od;
+  for x in [ [ "4096.116", "16.1", "4096.u2" ], [ "4096.117", "16.3", "4096.u3" ] ] do
+    Print( ReplacedString( FSL_Line( WreathC3( x[2], x[3] ), x[1], x[3] ), ",\"group\":", ",\"found_by\":\"named.g\",\"group\":" ), "\n" );
+  od;
 end;
