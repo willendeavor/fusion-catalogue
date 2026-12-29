@@ -17,7 +17,7 @@ from references import misprints
 from simplicity import level
 from site_entries import built_entry, entry, named_entry, paper_entry, removed_entry, small_entry
 from site_pages import about, browse, methods, missing, overview, reference_page, small_orders_page
-from site_text import paper_label, shape_html
+from site_text import factor_kind, paper_label, shape_html
 
 CATALOGUE = Path("catalogue")
 ASSETS = Path(__file__).parent / "site_assets"
@@ -31,10 +31,10 @@ def browse_data(records, extra):
              r["group"]["small_group_id"][1] if r["group"]["small_group_id"] else 0,
              [position(e["name"]) for e in r["essentials"]], r["out_S"]["order"], r["core_order"], r["focal_order"],
              level(r), r["realisation"], position(r["fusion_group"]) if r["fusion_group"] else -1,
-             2 if r["computed_factors"] else int(r["factors"] is not None)] for r in records]
+             factor_kind(r)] for r in records]
     rows += [[r["order"], r["index"], r["p"], r["n"], position(r["group"]["name"]), r["group"]["small_group_id"][1] if r["group"]["small_group_id"] else 0,
               [position(e["name"] or f"order {e['order']}") for e in r["essentials"]], r["out_S"]["order"], r.get("core_order", 1), r.get("focal_order", r["order"]), level(r),
-              r["realisation"], position(r["fusion_group"]) if r["fusion_group"] else -1, 2 if r.get("computed_factors") else int(bool(r.get("factors"))),
+              r["realisation"], position(r["fusion_group"]) if r["fusion_group"] else -1, factor_kind(r),
               [r["id"], r.get("label") or r["fusion_group"] or " x ".join(r.get("inside", [])), paper_label(r),
                "products" if "inside" in r else "groups" if "same_for" in r else "small" if "reduction" in r else "paper"]] for r in extra]
     data = {"names": [[n, shape_html(n)] for n in names], "rows": rows}
@@ -42,51 +42,63 @@ def browse_data(records, extra):
 
 
 class Links:
-    """The systems that an entry links to: those on the same group, and the products that it is a factor of."""
+    """What the page of each entry links to: the ones on the same group, and the ones that it is a factor of."""
 
-    def __init__(self, data):
-        self.records, self.removed = data["fusion_systems"], data["removed"]
-        self.replaced = {copy: i for i, copy in self.removed.items()}
-        self.copies = {r["duplicate_of"]: r["id"] for r in self.records if r["duplicate_of"]}
-        self.on_group, self.products, self.computed_products, self.added, self.built_on, self.small, self.small_products = (
-            collections.defaultdict(list) for _ in range(7))
-        for r in self.records:
-            if r["group"]["small_group_id"]:
-                self.on_group[tuple(r["group"]["small_group_id"])].append(r["id"])
-            for f in sorted(set(r["factors"] or [])):
-                self.products[f].append(r["id"])
-            for f in sorted({f["system"] for f in r["computed_factors"] or []} - {None}):
-                self.computed_products[f].append(r["id"])
-        for r in data["paper_systems"]:
-            self.added[tuple(r["group"]["small_group_id"])].append(r)
-        for r in data["product_systems"]:     # most products in the database have no SmallGroup ID, so these go by the name of S
-            self.added[r["order"], r["group"]["name"]].append(r)
-            for f in set(r["inside"]):
-                self.built_on[f].append(r)
-        for r in data["named_systems"]:
-            self.added[r["order"], r["group"]["name"]].append(r)
+    def __init__(self, data, library):
+        self.replaced = {copy: i for i, copy in data["removed"].items()}
+        self.copies = {r["duplicate_of"]: r["id"] for r in data["fusion_systems"] if r["duplicate_of"]}
+        self.original = {r["id"] for r in data["fusion_systems"]}
+        self.on_group, self.on_name, self.products, self.computed_products, self.built_on = (collections.defaultdict(list) for _ in range(5))
+        self.step = {r["id"]: (before, after) for before, r, after in zip([None] + library, library, library[1:] + [None])}
+        for r in library:
+            if r["group"].get("small_group_id"):
+                self.on_group[tuple(r["group"]["small_group_id"])].append(r)
+            for name in self.names(r):
+                self.on_name[r["order"], name].append(r)
+            for f in sorted(set(r.get("factors") or [])):
+                self.products[f].append(r)
+            for f in sorted({f["system"] for f in r.get("computed_factors") or []} - {None}):
+                self.computed_products[f].append(r)
+            if not r.get("factors"):
+                for f in set(r.get("inside", [])):
+                    self.built_on[f].append(r)
 
-        for r in data["small_systems"]:
-            self.small[tuple(r["group"]["small_group_id"])].append(r)
-            for f in sorted({f["system"] for f in r["computed_factors"] or []} - {None}):
-                self.small_products[f].append(r)
+    @staticmethod
+    def names(r):
+        return {r["group"]["name"], r.get("also_named")} - {None}
 
-    def entry(self, k):
-        """What the page of the k-th record of the original database links to."""
-        r = self.records[k]
-        i, small, name = r["id"], tuple(r["group"]["small_group_id"] or ()), (r["order"], r["group"]["name"])
-        near = [self.records[j]["id"] if 0 <= j < len(self.records) and self.records[j]["order"] == r["order"] else None for j in (k - 1, k + 1)]
+    def same_group(self, r, x):
+        """Whether two entries with the same name of S are on the same group. A name can belong to several groups, so this only
+        says yes for almost reduced ones, and not for two from the original database. Direct products can have groups of the same
+        name that are not isomorphic, and then the direct factors of the groups tell them apart."""
+        a, b = r["group"], x["group"]
+        if a.get("small_group_id") and b.get("small_group_id"):
+            return a["small_group_id"] == b["small_group_id"]
+        old = (r["id"] in self.original) + (x["id"] in self.original)
+        return r["almost_reduced"] and x["almost_reduced"] and (old == 1 or old == 0 and a.get("direct_factors") == b.get("direct_factors"))
+
+    def entry(self, r):
+        i, small = r["id"], tuple(r["group"].get("small_group_id") or ())
+        by_id = self.on_group.get(small, [])
+        near = {x["id"]: x for x in by_id + [x for name in self.names(r) for x in self.on_name[r["order"], name] if self.same_group(r, x)] if x is not r}
         return SimpleNamespace(
-            neighbours=near, same_group=[x for x in self.on_group.get(small, []) if x != i],
-            added=self.added.get(small, []) + self.added.get(name, []) if r["almost_reduced"] else [],
-            small=self.small.get(small, []), small_products=self.small_products[i],
+            neighbours=[x["id"] if x and x["order"] == r["order"] else None for x in self.step[i]],
+            same_group=sorted(near.values(), key=lambda x: x["index"]), with_id=len(by_id),
             products=self.products[i], computed_products=self.computed_products[i], built_on=self.built_on[i],
             replaces=self.replaced.get(i), copy=self.copies.get(i))
 
-    def others(self, r, key):
-        """The other systems on the group of r that were added later. Direct products can have groups of the same name that
-        are not isomorphic, and then the direct factors of the groups tell them apart."""
-        return [x for x in self.added[key] if x is not r and x["group"].get("direct_factors") == r["group"].get("direct_factors")]
+
+def count_library(coverage, library):
+    """Add the numbers of the whole library to those of each order, which count the original database."""
+    for c in coverage:
+        here = [r for r in library if r["order"] == c["order"]]
+        c["library"] = {
+            "total": len(here), "almost_reduced": sum(r["almost_reduced"] for r in here), "reduced": sum(r["reduced"] for r in here),
+            "simple": sum(r["simple"] for r in here), "with_group": sum(r["fusion_group"] is not None for r in here),
+            "exotic": sum(r["realisation"] == "exotic" for r in here), "products": sum(factor_kind(r) == 1 for r in here),
+            "products_computed": sum(factor_kind(r) == 2 for r in here)}
+    if sum(c["library"]["total"] for c in coverage) != len(library):
+        sys.exit("The orders do not add up to the whole library")
 
 
 def write(name, text):
@@ -96,20 +108,17 @@ def write(name, text):
 def write_entries(data, links):
     records, papers = data["fusion_systems"], data["papers"]
     by_id = {r["id"]: r for r in records}
-    for k, r in enumerate(records):
-        write(f"fs/{r['id']}.html", entry(r, by_id, papers, links.entry(k)))
-    for r in data["paper_systems"]:
-        key = tuple(r["group"]["small_group_id"])
-        write(f"fs/{r['id']}.html", paper_entry(r, papers, links.others(r, key), links.on_group[key]))
     known = by_id | {r["id"]: r for r in data["product_systems"] + data["named_systems"]}      # any of these can be a factor
+    for r in records:
+        write(f"fs/{r['id']}.html", entry(r, by_id, papers, links.entry(r)))
+    for r in data["paper_systems"]:
+        write(f"fs/{r['id']}.html", paper_entry(r, papers, links.entry(r)))
     for r in data["product_systems"]:
-        write(f"fs/{r['id']}.html", built_entry(r, papers, links.others(r, (r["order"], r["group"]["name"])), known))
+        write(f"fs/{r['id']}.html", built_entry(r, papers, links.entry(r), known))
     for r in data["named_systems"]:
-        in_library = [x["id"] for x in records if x["order"] == r["order"] and x["almost_reduced"] and x["group"]["name"] == r["group"]["name"]]
-        write(f"fs/{r['id']}.html", named_entry(r, papers, links.others(r, (r["order"], r["group"]["name"])), in_library))
+        write(f"fs/{r['id']}.html", named_entry(r, papers, links.entry(r)))
     for r in data["small_systems"]:
-        key = tuple(r["group"]["small_group_id"])
-        write(f"fs/{r['id']}.html", small_entry(r, papers, [x for x in links.small[key] if x is not r], links.on_group[key], links.small_products[r["id"]]))
+        write(f"fs/{r['id']}.html", small_entry(r, papers, links.entry(r)))
     for i, copy in data["removed"].items():
         write(f"fs/{i}.html", removed_entry(i, copy))
 
@@ -122,24 +131,27 @@ def main():
     records, coverage, papers = data["fusion_systems"], data["coverage"], data["papers"]
     extra, built, named = (data[k] for k in ("paper_systems", "product_systems", "named_systems"))
     small, small_orders = data["small_systems"], data["small_orders"]
-    later, links = extra + built + named, Links(data)
+    later = extra + built + named
+    library = sorted(records + later + small, key=lambda r: (r["order"], r["index"]))      # the pages count all of these
+    links = Links(data, library)
+    count_library(coverage, library)
 
     (OUT / "fs").mkdir(parents=True, exist_ok=True)
     (OUT / "data").mkdir(exist_ok=True)
     write_entries(data, links)
-    write("index.html", overview(records, coverage, later, small))
-    write("browse.html", browse(records, later + small))
-    write("about.html", about(records, coverage, data["removed"], papers, extra, built, named, small))
-    write("methods.html", methods(records, coverage, data["removed"], papers, extra, built, named, small))
+    write("index.html", overview(records, library, coverage))
+    write("browse.html", browse(library))
+    write("about.html", about(records, library, coverage, data["removed"], papers, extra, built, named, small))
+    write("methods.html", methods(records, library, coverage, data["removed"], papers, extra, built, named, small))
     write("small-orders.html", small_orders_page(records, papers, small, small_orders))
     write("404.html", missing())
-    write("references.html", reference_page(records, papers, misprints(), extra, named))
+    write("references.html", reference_page(library, papers, misprints()))
     write("catalogue.js", browse_data(records, later + small))
     for name in ("style.css", "browse.js", "icon.svg", "geist.woff2", "geist-licence.txt"):
         shutil.copyfile(ASSETS / name, OUT / name)
     for name in ("fusion_systems.json", "fusion_systems.sqlite"):
         shutil.copyfile(CATALOGUE / name, OUT / "data" / name)
-    print(f"Wrote {len(records):,} entries and {len(later) + len(small)} added later to {OUT}/")
+    print(f"Wrote {len(library):,} entries to {OUT}/, {len(later) + len(small):,} of them added later")
 
 
 if __name__ == "__main__":

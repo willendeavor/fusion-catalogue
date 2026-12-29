@@ -81,6 +81,25 @@ def system_list(heading, systems, show=id_list):
     return f"\n<h2>{heading}</h2>\n{show(systems[:LIST_LIMIT])}{note}"
 
 
+def related_lists(r, related):
+    """The other entries that an entry links to, and the ones before and after it."""
+    small, body = r["group"].get("small_group_id"), ""
+    if related.same_group:
+        body += f"\n<h2>Other fusion systems on this group</h2>\n{paper_list(related.same_group[:LIST_LIMIT])}"
+        if len(related.same_group) > LIST_LIMIT:
+            body += (f'\n<p><a href="../browse.html?q=SmallGroup({small[0]},{small[1]})">All {related.with_id} fusion systems on this group</a></p>' if small
+                     else f'\n<p class="note">The first {LIST_LIMIT} of {len(related.same_group):,}.</p>')
+        if not small or r.get("small_group_source", "magma") != "magma":
+            body += "\n<p>Many direct products of this order have no SmallGroup ID here, so others on this group may not be listed.</p>"
+    body += system_list("Products with this factor", related.products, paper_list)
+    body += system_list("Products with this factor, calculated with FusionConstructions", related.computed_products, paper_list)
+    body += system_list("Others built from this fusion system", related.built_on, paper_list)
+    before, after = related.neighbours
+    return body + '\n<nav class="step" aria-label="Neighbouring fusion systems">' + "".join(
+        f'<a href="{x}.html">{text}</a>' if x else "<span></span>"
+        for x, text in ((before, f"← {before}"), (after, f"{after} →"))) + "</nav>"
+
+
 def link(i):
     return f'<a href="{i}.html">{i}</a>'
 
@@ -264,7 +283,7 @@ def factors_text(r):
 
 
 def entry(r, by_id, papers, related):
-    """The page of a system of the original database. related has the links to other entries, from related_systems in build_site.py."""
+    """The page of a system of the original database. related has the links to other entries, from Links in build_site.py."""
     g, p, i = r["group"], r["p"], r["id"]
     classes = len(r["essentials"])
     small = g["small_group_id"]
@@ -298,29 +317,12 @@ def entry(r, by_id, papers, related):
             (math(f"|{OUT_E}|"), True, lambda e: f"{e['out_order']:,}")])
 
     body += reference_list(r, papers)
-    same_group = related.same_group
-    if same_group:
-        body += f"\n<h2>Other fusion systems on this group</h2>\n{id_list(same_group[:LIST_LIMIT])}"
-        if len(same_group) > LIST_LIMIT:
-            body += f'\n<p><a href="../browse.html?q=SmallGroup({small[0]},{small[1]})">All {len(same_group) + 1} fusion systems on this group</a></p>'
-        if r["small_group_source"] != "magma":
-            body += "\n<p>Direct products of this order have no SmallGroup ID here, so any on this group are not listed.</p>"
-    body += system_list("Added later on this group", related.added, paper_list)
-    body += system_list("Not almost reduced, added later on this group", related.small, paper_list)
-    body += system_list("Products with this factor", related.products)
-    body += system_list("Products with this factor, calculated with FusionConstructions", related.computed_products)
-    body += system_list("Products with this factor, added later", related.small_products, paper_list)
-    body += system_list("Built from this fusion system, added later", related.built_on, paper_list)
-
-    before, after = related.neighbours
-    body += '\n<nav class="step" aria-label="Neighbouring fusion systems">' + "".join(
-        f'<a href="{x}.html">{text}</a>' if x else "<span></span>"
-        for x, text in ((before, f"← {before}"), (after, f"{after} →"))) + "</nav>"
+    body += related_lists(r, related)
     return page(f"{i}: fusion system on {g['name']}", body, root="../",
                 description=f"Fusion system {i} on {g['name']}, order {p}^{r['n']}, with {plural(classes, 'class', 'classes')} of essential subgroups.")
 
 
-def paper_entry(r, papers, others, in_library):
+def paper_entry(r, papers, related):
     """The page of a system that is in the paper but not in the original database."""
     g, i = r["group"], r["group"]["small_group_id"][1]
     classes, unknown = len(r["essentials"]), '<span class="note">Not recorded</span>'
@@ -354,14 +356,12 @@ def paper_entry(r, papers, others, in_library):
     if r["id"] == MISPRINT:
         body += '\n<p class="note">The paper prints order 25 for the second essential subgroup, which appears to be a misprint. <a href="../references.html#misprints">Why</a>.</p>'
     body += reference_list(r, papers)
-    if in_library:
-        body += f"\n<h2>Fusion systems on this group in the original database</h2>\n{id_list(in_library)}"
-    body += system_list("Others added later on this group", others, paper_list)
+    body += related_lists(r, related)
     return page(f"{r['id']}: fusion system on {g['name']}", body, root="../",
                 description=f"Fusion system {r['id']} on {g['name']}, order 5^6, not in the original database.")
 
 
-def built_entry(r, papers, others, by_id):
+def built_entry(r, papers, related, by_id):
     """The page of a system that was built from a direct product."""
     g, p, classes = r["group"], r["p"], len(r["essentials"])
     label, m = built_label(r, link), r["index_in_product"]
@@ -395,12 +395,12 @@ def built_entry(r, papers, others, by_id):
 <p class="warning"><b>Added later. Not in the original database.</b> It was built for this catalogue from smaller fusion systems. {what} <a href="../methods.html#built">About these entries</a>.</p>
 {facts_list(facts)}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
-    body += system_list("Others added later on this group", others, paper_list)
+    body += related_lists(r, related)
     return page(f"{r['id']}: fusion system on {g['name']}", body, root="../",
                 description=f"Fusion system {r['id']} on {g['name']}, order {p}^{r['n']}, not in the original database.")
 
 
-def named_entry(r, papers, others, in_library):
+def named_entry(r, papers, related):
     """The page of a system that was built from a finite group, because a paper lists it and the database does not have it."""
     g, p, classes = r["group"], r["p"], len(r["essentials"])
     s = shape_html(g["name"])
@@ -418,14 +418,12 @@ def named_entry(r, papers, others, in_library):
 {facts_list(added_facts(r, s, out_s_order(r), realised))}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
     body += reference_list(r, papers)
-    if in_library:
-        body += f"\n<h2>Almost reduced fusion systems on this group in the original database</h2>\n{id_list(in_library)}"
-    body += system_list("Others added later on this group", others, paper_list)
+    body += related_lists(r, related)
     return page(f"{r['id']}: fusion system of {r['fusion_group']}", body, root="../",
                 description=f"Fusion system {r['id']} on {g['name']}, order {p}^{r['n']}, not in the original database.")
 
 
-def small_entry(r, papers, others, in_library, products):
+def small_entry(r, papers, related):
     """The page of a system that is not almost reduced, and was added to complete the list for a small order."""
     g, p, i, classes = r["group"], r["p"], r["id"], len(r["essentials"])
     s = f"{group(g['name'])}, SmallGroup({r['order']}, {g['small_group_id'][1]})"
@@ -455,10 +453,7 @@ def small_entry(r, papers, others, in_library, products):
 <p class="warning"><b>Added later. Not in the original database.</b> The original search skipped this group. It was found for this catalogue with Parker and Semeraro’s GAP package. <a href="../small-orders.html">About these entries</a>.</p>
 {facts_list(facts)}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
-    if in_library:
-        body += f"\n<h2>Fusion systems on this group in the original database</h2>\n{id_list(in_library)}"
-    body += system_list("Others added later on this group", others, paper_list)
-    body += system_list("Products with this factor, added later", products, paper_list)
+    body += related_lists(r, related)
     return page(f"{i}: fusion system on {g['name']}", body, root="../",
                 description=f"Fusion system {i} on {g['name']}, order {p}^{r['n']}, not in the original database.")
 
