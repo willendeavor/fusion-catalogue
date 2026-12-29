@@ -29,16 +29,19 @@ def missing():
 def overview(records, coverage, extra, small):
     cells = {(c["p"], c["n"]): c for c in coverage}
     primes, exponents = sorted({p for p, _ in cells}), sorted({n for _, n in cells})
-    most = max(c["total"] for c in coverage)
+    count = {key: c["total"] + later(c) + c["from_small"] for key, c in cells.items()}     # total has the original database only
+    everything = len(records) + len(extra) + len(small)
+    if sum(count.values()) != everything:
+        sys.exit("The table on the front page does not have every fusion system")
+    most = max(count.values())
     rows = []
     for n in exponents:
         row = f"<th scope=row><i>p</i><sup>{n}</sup></th>"
         for p in primes:
-            c = cells.get((p, n))
-            shade = round(100 * log(max(c["total"], 1)) / log(most)) if c else 0     # by logarithm, so that 5 and 1,318 can both be seen
-            row += (f'<td style="--shade: {shade}%"><a href="browse.html?p={p}&amp;n={n}" aria-label="Order {p}^{n}: {c["total"]} fusion systems, '
-                    f'{c["almost_reduced"]} almost reduced{f", and {later(c)} more almost reduced ones added later" if later(c) else ""}{f", and {c['from_small']} others added later" if c["from_small"] else ""}"><span class="total">{c["total"]:,}{f"<small> + {c['from_small']}</small>" if c["from_small"] else ""}</span>'
-                    f'<span class="reduced">{c["almost_reduced"]}{f" + {later(c)}" if later(c) else ""}</span></a></td>' if c else '<td class="none">–</td>')
+            c = count.get((p, n))
+            shade = round(100 * log(c) / log(most)) if c else 0     # by logarithm, so that 5 and 1,318 can both be seen
+            row += (f'<td style="--shade: {shade}%"><a href="browse.html?p={p}&amp;n={n}" aria-label="Order {p}^{n}: {plural(c, "fusion system")}">'
+                    f'<span class="total">{c:,}</span></a></td>' if c else '<td class="none">–</td>')
         rows.append(f"<tr>{row}</tr>")
 
     last = {c["order"]: max(r["index"] for r in records + extra + small if r["order"] == c["order"]) for c in coverage}
@@ -62,17 +65,19 @@ def overview(records, coverage, extra, small):
     items = "".join(f'<li><b>{n:,}</b><a href="{html.escape(url)}">{text}</a></li>' for n, url, text in views if n)
     return page("Small Fusion Systems", f"""
 <h1>Small Fusion Systems</h1>
-<p class="lead">A catalogue of {len(records):,} saturated fusion systems on small {math("<i>p</i>")}-groups, and {len(extra) + len(small):,} added later, with their essential subgroups, automisers and basic properties.</p>
+<p class="lead">A catalogue of {everything:,} saturated fusion systems on small {math("<i>p</i>")}-groups, with their essential subgroups, automisers and basic properties.</p>
 <form class="jump" id="jump"><label>Go to a fusion system by ID, such as 27.1
 <input type="text" name="id" inputmode="decimal" autocomplete="off" required pattern="\\s*\\d+\\.\\d+\\s*" title="An ID is the order of S, a dot, then an index: 27.1"></label><button>Open</button></form>
 <h2>Fusion systems by order of <i>S</i></h2>
-<p class="note">Large numbers count every fusion system. Small numbers count the almost reduced ones, with {math(f"{CORE} = 1")} and {math(f"<i>O</i><sup><i>p</i></sup>({FUSION}) = {FUSION}")}. After a plus sign are the ones <a href="about.html#added">added later</a>.</p>
+<p class="note">Each number counts all the fusion systems in the catalogue on groups of that order. The About page <a href="about.html#simple">counts the almost reduced, reduced and simple ones</a>.</p>
 <table class="grid">
 <thead><tr><th scope=col>|<i>S</i>|</th>{"".join(f"<th scope=col><i>p</i> = {p}</th>" for p in primes)}</tr></thead>
 <tbody>{"".join(rows)}</tbody>
 </table>
+<p class="note">The original database, the library SmallFusionSystems of the Magma package <a href="{MAGMA}">fusion-systems</a>, has {len(records):,} of these. The other {len(extra) + len(small):,} were <a href="about.html#added">added later</a>. The About page has <a href="about.html#complete">both numbers for each order</a>.</p>
 <p class="note">These are the fusion systems found so far, not a classification. <a href="about.html#complete">See what was searched</a>, and <a href="small-orders.html">the smallest orders</a>, where the lists are complete according to a computer search.</p>
 <h2>Places to start</h2>
+<p class="note">These numbers count the original database, except in the last two lines.</p>
 <ul class="views">{items}</ul>
 <script>
 document.querySelector("#jump").addEventListener("submit", e => {{
@@ -81,7 +86,7 @@ document.querySelector("#jump").addEventListener("submit", e => {{
   const last = {json.dumps(last)};
   location.href = index >= 1 && index <= last[order] ? `fs/${{order}}.${{index}}.html` : `browse.html?q=${{order}}.${{index}}`;
 }});
-</script>""", current="index.html", description=f"A catalogue of {len(records):,} saturated fusion systems on small p-groups, and {len(extra) + len(small):,} added later, with their essential subgroups, automisers and basic properties.")
+</script>""", current="index.html", description=f"A catalogue of {everything:,} saturated fusion systems on small p-groups, with their essential subgroups, automisers and basic properties.")
 
 
 def browse(records, extra):
@@ -207,7 +212,7 @@ def about(records, coverage, removed, papers, extra, built, named, small):
 <p><b>No. This is a record of what was found, not a classification.</b> For most orders only some groups were searched. The exceptions are the almost reduced fusion systems of the orders with a number under “Paper’s count”: <a href="references.html#PS21">Parker and Semeraro’s paper</a> lists all of those, and each has an entry here, if the ones added later are included.</p>
 <p>For the smallest orders, up to 2<sup>6</sup>, 3<sup>5</sup>, 5<sup>4</sup> and 7<sup>4</sup>, there is an entry for every saturated fusion system with an essential subgroup, <b>according to a computer search</b> that is not a proof. <a href="small-orders.html">The smallest orders</a> has the numbers for each group, also of those without essential subgroups.</p>
 <div class="scroll"><table>
-<thead><tr><th scope=col>|<i>S</i>|</th><th scope=col class="num">Fusion systems</th><th scope=col class="num">Almost reduced</th><th scope=col class="num">Paper’s count</th><th scope=col class="num">Added later</th><th scope=col class="num">Named group</th><th scope=col class="num">Exotic</th><th scope=col class="num">Products</th><th scope=col class="num">Products, calculated</th><th scope=col>Groups searched</th></tr></thead>
+<thead><tr><th scope=col>|<i>S</i>|</th><th scope=col class="num">Original database</th><th scope=col class="num">Almost reduced</th><th scope=col class="num">Paper’s count</th><th scope=col class="num">Added later</th><th scope=col class="num">Named group</th><th scope=col class="num">Exotic</th><th scope=col class="num">Products</th><th scope=col class="num">Products, calculated</th><th scope=col>Groups searched</th></tr></thead>
 <tbody>{coverage_rows(coverage)}</tbody></table></div>
 <p>The last column comes from the search logs. It also counts groups that were searched only for almost reduced fusion systems. For order {power(2, 128)}, these seem to be the groups from SmallGroup(128, 1009) on, and for order {power(3, 729)} the groups from SmallGroup(729, 479) on, so many fusion systems that are not almost reduced are missing there. <a href="methods.html#complete">More about what was searched</a>.</p>
 
