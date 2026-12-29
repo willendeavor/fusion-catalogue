@@ -17,7 +17,7 @@ from build_catalogue import VERSION
 from product_systems import group_factors
 from references import misprints
 from simplicity import level
-from site_entries import built_entry, entry, named_entry, paper_entry, removed_entry, searched_entry, small_entry
+from site_entries import built_entry, entry, listed_entry, named_entry, paper_entry, removed_entry, searched_entry, small_entry
 from site_pages import about, browse, methods, missing, overview, reference_page, small_orders_page
 from site_text import factor_kind, paper_label, shape_html
 
@@ -38,7 +38,7 @@ def browse_data(records, extra):
               [position(e["name"] or f"order {e['order']}") for e in r["essentials"]], r["out_S"]["order"], r.get("core_order", 1), r.get("focal_order", r["order"]), level(r),
               r["realisation"], position(r["fusion_group"]) if r["fusion_group"] else -1, factor_kind(r),
               [r["id"], r.get("label") or r["fusion_group"] or " x ".join(r.get("inside", [])), paper_label(r),
-               "products" if "inside" in r else "groups" if "same_for" in r else "search" if "library_group" in r else "small" if "reduction" in r else "paper"]] for r in extra]
+               "products" if "inside" in r else "groups" if "same_for" in r else "search" if "library_group" in r else "lists" if "listed_in" in r else "small" if "reduction" in r else "paper"]] for r in extra]
     data = {"names": [[n, shape_html(n)] for n in names], "rows": rows}
     return "const CATALOGUE = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n"
 
@@ -134,6 +134,8 @@ def write_entries(data, links):
         write(f"fs/{r['id']}.html", named_entry(r, papers, links.entry(r)))
     for r in found:
         write(f"fs/{r['id']}.html", searched_entry(r, papers, links.entry(r), found))
+    for r in data["list_systems"]:
+        write(f"fs/{r['id']}.html", listed_entry(r, papers, links.entry(r)))
     for r in data["small_systems"]:
         write(f"fs/{r['id']}.html", small_entry(r, papers, links.entry(r)))
     for i, copy in data["removed"].items():
@@ -147,8 +149,8 @@ def main():
     data = json.loads(source.read_text(encoding="utf-8"))
     records, coverage, papers = data["fusion_systems"], data["coverage"], data["papers"]
     extra, built, named, found = (data[k] for k in ("paper_systems", "product_systems", "named_systems", "search_systems"))
-    small, small_orders = data["small_systems"], data["small_orders"]
-    later = extra + built + named + found
+    small, small_orders, listed = data["small_systems"], data["small_orders"], data["list_systems"]
+    later = extra + built + named + found + listed
     library = sorted(records + later + small, key=lambda r: (r["order"], r["index"]))      # the pages count all of these
     links = Links(data, library)
     count_library(coverage, library)
@@ -158,8 +160,8 @@ def main():
     write_entries(data, links)
     write("index.html", overview(records, library, coverage))
     write("browse.html", browse(library))
-    write("about.html", about(records, library, coverage, data["removed"], papers, extra, built, named, found, small))
-    write("methods.html", methods(records, library, coverage, data["removed"], papers, extra, built, named, found, small))
+    write("about.html", about(records, library, coverage, data["removed"], papers, extra, built, named, found, listed, small))
+    write("methods.html", methods(records, library, coverage, data["removed"], papers, extra, built, named, found, listed, small))
     write("small-orders.html", small_orders_page(records, papers, small, small_orders))
     write("404.html", missing())
     write("references.html", reference_page(library, papers, misprints()))

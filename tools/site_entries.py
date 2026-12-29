@@ -9,7 +9,7 @@ from paper_systems import MISPRINT
 from simplicity import FROM_PAPERS, is_product
 from site_text import (
     AUT_S, CORE, FOCAL, FUSION, HYPERFOCAL, LIST_LIMIT, OUT_S, REDUCTION, RESIDUAL, built_label, cite, group, group_html,
-    id_list, math, page, paper_label, paper_list, plural, power, sentence, shape_html, system_name, typeset)
+    id_list, listed_html, math, page, paper_label, paper_list, plural, power, sentence, shape_html, system_name, typeset)
 
 
 ################################ Parts of a page ################################
@@ -64,6 +64,8 @@ def almost_reduced_facts(r, papers=None):
     calculated = '. <b>Calculated with <a href="../methods.html#simple">FusionConstructions</a></b>.'
     if r["id"] in FROM_PAPERS:
         calculated = f". This follows from {cite(papers, 'GPSvB25, Proposition 7.1', '../')} and {cite(papers, 'OR17, Proposition 4.1', '../')}"
+    elif r.get("residual_source") == "lists":
+        calculated = f", according to the lists of {cite(papers, 'PS26', '../')}"
     if not r["reduced"]:
         reduced, simple = f"No, {math(RESIDUAL)} has index {r['residual_index']}{calculated}", "No, because it is not reduced"
     else:
@@ -91,7 +93,7 @@ def related_lists(r, related):
         if len(related.same_group) > LIST_LIMIT:
             body += (f'\n<p><a href="../browse.html?q=SmallGroup({small[0]},{small[1]})">All {related.with_id} fusion systems on this group</a></p>' if small
                      else f'\n<p class="note">The first {LIST_LIMIT} of {len(related.same_group):,}.</p>')
-        if not small or r.get("small_group_source", "magma") != "magma":
+        if "listed_in" not in r and (not small or r.get("small_group_source", "magma") != "magma"):
             body += "\n<p>Many direct products of this order have no SmallGroup ID here, so others on this group may not be listed.</p>"
     body += system_list("Products with this factor", related.products, paper_list)
     body += system_list("Products with this factor, calculated with FusionConstructions", related.computed_products, paper_list)
@@ -498,6 +500,33 @@ def searched_entry(r, papers, related, found):
     body += related_lists(r, related)
     return page(f"{r['id']}: fusion system on {g['name']}", body, root="../",
                 description=f"Fusion system {r['id']} on {g['name']}, order {p}^{r['n']}, not in the original database.")
+
+
+def listed_entry(r, papers, related):
+    """The page of a system that is from the lists in Parker and Semeraro's repository."""
+    g, p, classes, source = r["group"], r["p"], len(r["essentials"]), cite(papers, "PS26", "../")
+    name = group(g["name"]) if not g["small_group_id"] else "SmallGroup({}, {})".format(*g["small_group_id"])
+    number = re.fullmatch(r"GRPS39 (\d+)", g["name"])
+    s = name + (f", which has this number in D. Burrell’s library of groups of order 3<sup>9</sup>" if number else "")
+    s += f"{' and' if number else ', which'} is {typeset(r['about_group'])}" if r["about_group"] else ""
+    if re.search(r"\(.*w", g["name"]) and "wr" not in g["name"]:
+        s += f", in their notation. Here {math('w')} generates the multiplicative group of the field with 9 elements"
+    if r["realisation"] == "exotic_by_list":
+        realised = f"<b>No, it is exotic, according to the lists of {source}</b>. "
+    else:
+        realised = f"<b>Yes, according to the lists of {source}</b>, for {math(listed_html(r['listed_finite_groups']))}. "
+    realised += '<a href="../methods.html#listed">What this rests on</a>.'
+    facts = added_facts(r, s, out_s_order(r), realised, papers=papers)
+    body = f"""
+<h1>{r["id"]}</h1>
+<p class="lead">Fusion system on {name}, a group of order {math(f"{p}<sup>{r['n']}</sup>")}, with {plural(classes, "class", "classes")} of essential subgroups.</p>
+<p class="warning"><b>Added later. Not in the original database.</b> It was found by {source}, and is number {r["listed_number"]} in <a href="{r["listed_url"]}">this file of their repository</a>. If you use it, please cite their <a href="../references.html#PS21">paper</a> and their <a href="../references.html#PS26">repository</a>. <a href="../methods.html#listed">About these entries</a>.</p>
+{facts_list(facts)}"""
+    body += essentials_table(r, added_columns(p, "not recorded"))
+    body += reference_list(r, papers)
+    body += related_lists(r, related)
+    return page(f"{r['id']}: fusion system on {g['name']}", body, root="../",
+                description=f"Fusion system {r['id']} on {g['name']}, order {p}^{r['n']}, found by Parker and Semeraro.")
 
 
 def small_entry(r, papers, related):

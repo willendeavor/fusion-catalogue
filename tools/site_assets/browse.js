@@ -2,7 +2,7 @@
 //   names  [plain text, html] for every group name in use
 //   rows   [order, index, p, n, S, small group id, essentials, |Out_F(S)|, |O_p(F)|, |foc(F)|,
 //           kind (0 not almost reduced, 1 almost reduced, 2 reduced, 3 simple), realisation, G, factors (0 none, 1 recorded, 2 computed here)]
-//           and for a system added later also [page, plain label, html label, paper, products, groups, search or small]
+//           and for a system added later also [page, plain label, html label, paper, products, groups, search, lists or small]
 // where S, essentials and G are positions in names (G is -1 if no group is recorded).
 (() => {
   const PAGE = 100;
@@ -14,7 +14,7 @@
   const heads = [...document.querySelectorAll(".results th[data-key]")];
   const sortKeys = { out: OUT, core: CORE, focal: FOCAL, classes: r => r[ESS].length };
   const realised = { named: "Named group", constrained: "Constrained", product: "Product", realised: "Realised",
-    exotic: "None: exotic", exotic_by_splitting: "None: exotic<br><small>calculated with<br>FusionConstructions</small>", realised_by_splitting: "Has one<br><small>calculated with<br>FusionConstructions</small>", exotic_by_theorem: "None: exotic<br><small>by a theorem,<br>checked by computer</small>", realised_by_theorem: "Has one<br><small>by a theorem,<br>checked by computer</small>", probably_exotic: "Probably exotic", probably_realised: "Probably realised", unknown: "Not known" };
+    exotic: "None: exotic", exotic_by_splitting: "None: exotic<br><small>calculated with<br>FusionConstructions</small>", realised_by_splitting: "Has one<br><small>calculated with<br>FusionConstructions</small>", exotic_by_theorem: "None: exotic<br><small>by a theorem,<br>checked by computer</small>", realised_by_theorem: "Has one<br><small>by a theorem,<br>checked by computer</small>", exotic_by_list: "None: exotic<br><small>by the lists of<br>Parker and Semeraro</small>", realised_by_list: "Has one<br><small>by the lists of<br>Parker and Semeraro</small>", probably_exotic: "Probably exotic", probably_realised: "Probably realised", unknown: "Not known" };
   const squash = s => s.toLowerCase().replace(/\s+/g, "");
   const plain = names.map(([text]) => squash(text));
   let page = 0, sort = "", descending = false, found = [];

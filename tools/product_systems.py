@@ -59,7 +59,8 @@ SPLIT_GROUPS = {
 def group_factors(r, by_id):
     """The indecomposable direct factors of S, for an entry that is a direct product or was built from one. Otherwise None."""
     if not r.get("factors") and not r.get("inside"):
-        return None
+        given = r["group"].get("direct_factors")        # an entry that is not from a product, on a group that is one
+        return tuple(sorted(map(tuple, given), key=str)) if given else None
     out = []
     for f in r.get("factors") or r["inside"]:
         g = tuple(by_id[f]["group"]["small_group_id"] or (by_id[f]["group"]["name"],))

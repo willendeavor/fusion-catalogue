@@ -33,8 +33,24 @@ NAME = re.compile(
 OPERATORS = {"*": " × ", ":": " ⋊ ", ".": " . ", "(": "(", ")": ")"}
 
 
+# Names of groups in Parker and Semeraro's lists: see list_systems.py. Their other names are typeset like all groups
+LISTED_NAME = re.compile(r"GRPS39 \d+|[ST]\([\d,w^]+\)|S_\w\(25\)|UT_3\(27\)")
+GREEK = {"Omega": "Ω", "Gamma": "Γ", "sigma": "σ", "delta": "δ", "phi": "φ", "psi": "ψ", "gamma": "γ"}
+
+
+def listed_html(text):
+    """Typeset what those lists say, such as Omega_8^+(8) or PSU_5(49).<phi^2>."""
+    text = html.escape(text, quote=False)
+    for word, letter in GREEK.items():
+        text = text.replace(word, letter)
+    text = re.sub(r"\^([-+]|\d+)", r"<sup>\1</sup>", re.sub(r"_(\w)(?!\w)|_(\d+)", lambda m: f"<sub>{m[1] or m[2]}</sub>", text))
+    return text.replace(" x ", " × ").replace(",", ", ").replace(",  ", ", ").replace("'", "′")
+
+
 def group_html(name):
     """Typeset a MAGMA GroupName. Fails on anything it does not recognise rather than guess."""
+    if LISTED_NAME.fullmatch(name):
+        return listed_html(name)
     out, end = [], 0
     for m in NAME.finditer(name):
         if m.start() != end:
