@@ -25,12 +25,19 @@ SMALL_GROUPS = {"117649.262": [117649, 262], "78125.32953": [78125, 32953]}
 WREATH = "{}wrC2"
 # The orders for which every direct product of almost reduced fusion systems of smaller order is here or in the MAGMA library
 COMPLETE = (512, 1024, 2048, 4096, 8192, 19683, 59049, 390625, 1953125, 823543, 5764801)
-# Factors with one component, which is the fusion system of a finite simple group, as computed with ComponentsOfFusionSystem
+# The components of the factors, each of which is the fusion system of a finite simple group, as computed with ComponentsOfFusionSystem
 FROM_GROUPS = {
     "27.3": "27.1", "27.4": "27.2", "81.4": "81.3", "81.5": "81.1", "81.24": "81.20", "125.2": "125.1", "243.7": "81.20", "243.22": "243.17",
     "243.23": "243.18", "243.24": "243.21", "343.4": "343.1", "343.5": "343.1", "343.7": "343.2", "343.9": "343.3", "343.11": "343.1",
     "343.12": "343.6", "625.11": "625.1", "625.23": "625.1", "625.26": "625.21",
     "64.31": "64.30", "2401.6": "2401.3", "3125.12": "625.1", "3125.53": "625.1",
+    "729.5": "729.1", "729.19": "729.18", "729.20": "243.17", "729.22": "729.18", "729.24": "729.18", "729.25": "729.23",
+    "729.26": "729.21", "729.27": "729.18", "729.29": "729.28", "729.31": "729.28", "729.34": "729.30", "729.35": "729.28",
+    "729.36": "729.571", "729.37": "729.28", "729.38": "729.28", "729.40": "729.28", "729.44": "27.1 27.1", "729.48": "27.1 27.1",
+    "729.49": "27.1 27.1", "729.51": "27.1 27.2", "729.52": "27.1 27.1", "729.53": "27.2 27.2", "729.55": "27.1 27.2",
+    "729.56": "27.2 27.2", "729.57": "27.1 27.1", "729.58": "27.2 27.2", "729.59": "27.2 27.2", "729.60": "27.2 27.2",
+    "729.61": "27.2 27.2", "729.63": "729.62", "729.64": "729.62", "729.65": "729.62", "729.66": "729.62", "729.69": "729.68",
+    "729.70": "729.67", "729.149": "729.16", "729.570": "729.28", "729.968": "27.1 27.1",
 }
 
 
@@ -140,6 +147,9 @@ def product_systems(records, extra, named):
         r = by_id[d["id"]] = direct_product(d, by_id)
         systems.append(r)
         product[tuple(sorted(d["factors"]))] = r
+    # a product of three can be stored with other factors than the pair that is needed, so they are found by the indecomposable ones too
+    pieces = lambda ids: tuple(sorted(x["id"] for i in ids for x in base_factors(by_id[i], by_id)))
+    by_pieces = {pieces(ids): r for ids, r in product.items()}
     for d in found_systems().values():
         if d["found_by"] != "products.g":
             continue
@@ -148,7 +158,7 @@ def product_systems(records, extra, named):
         order = F1["order"] * F2["order"]
         if not (F1["almost_reduced"] and F2["almost_reduced"]) or int(d["id"].split(".")[0]) != order:
             raise ValueError(f"{d['id']}: the factors do not fit")
-        P = product.get(tuple(sorted(inside)))
+        P = product.get(tuple(sorted(inside))) or by_pieces.get(pieces(inside))
         if P:
             whole = [{k: e[k] for k in ("order", "name", "out_order", "aut_order")} for e in P["essentials"]]
         else:       # only the direct product itself is new: E1 x S2 and S1 x E2, named as in another product on this group
@@ -157,6 +167,8 @@ def product_systems(records, extra, named):
             whole = [{"order": e["order"] * Y["order"], "name": names[e["order"] * Y["order"]],
                       "out_order": e["out_order"] * Y["out_S"]["order"], "aut_order": e["aut_order"] * Y["out_S"]["aut_order"]}
                      for X, Y in ((F1, F2), (F2, F1)) for e in X["essentials"]]
+        if any(P["group"][k] != F1["group"][k] * F2["group"][k] for k in ("centre_order", "derived_order")):
+            raise ValueError(f"{d['id']}: {P['id']} is on another group")      # groups can share a name
         n_out = F1["out_S"]["order"] * F2["out_S"]["order"] * (1 + swap) // index
         n_aut = F1["out_S"]["aut_order"] * F2["out_S"]["aut_order"] * (1 + swap) // index
         if "aut_S" in d:
@@ -174,7 +186,7 @@ def product_systems(records, extra, named):
         else:
             essentials = whole
         status = {F1["realisation"], F2["realisation"]}
-        if not status <= {"named", "exotic"}:
+        if not status <= {"named", "realised", "product", "exotic"}:
             raise ValueError(f"{d['id']}: a factor has no definite status")
         name = None
         if swap and index == 1 and F1["fusion_group"]:
@@ -184,7 +196,7 @@ def product_systems(records, extra, named):
         if "factors" not in d and not name:
             if sorted(identified.get(d["id"], [])) != sorted(inside):
                 raise ValueError(f"{d['id']}: the images on the two factors were not identified")
-            if not exotic and not all(by_id[FROM_GROUPS[i]]["realisation"] == "named" for i in inside):
+            if not exotic and not all(by_id[c]["realisation"] == "named" for i in inside for c in FROM_GROUPS[i].split()):
                 raise ValueError(f"{d['id']}: the components were not checked")
         systems.append({
             "id": d["id"], "index": int(d["id"].split(".")[1]), "p": F1["p"], "n": F1["n"] + F2["n"], "order": order,

@@ -3,7 +3,7 @@
 #
 #   gap -c "PART := 0;; PARTS := 11;;" tools/simplicity.g        every 11th line, to run 11 of these at once
 #
-# All of them take a few hours on one processor. For a direct product only the index is computed: a product of two systems is not
+# All of them take about 14 hours on one processor. For a direct product only the index is computed: a product of two systems is not
 # simple, and splittings.g checks the products that were calculated.
 
 LoadPackage( "smallgrp", false );
@@ -13,12 +13,15 @@ SIM_Dir := INPUT_FILENAME(){ [ 1 .. Length( INPUT_FILENAME() ) - Length( "simpli
 Read( Concatenation( SIM_Dir, "../gap-library/read.g" ) );
 
 SIM_Lines := Filtered( SplitString( StringFile( Concatenation( SIM_Dir, "simplicity.txt" ) ), "\n" ), l -> l <> "" and l[1] <> '#' );;
+# These need more than 11 GB each, and follow from two papers instead: see simplicity.py
+SIM_FromPapers := List( [ 247 .. 256 ], k -> Concatenation( "117649.", String( k ) ) );;
 # Too slow for the ones of these orders that were built from smaller ones. simplicity.py compares those with their factors.
-SIM_FromFactors := id -> id[1] in [ 2048, 4096, 823543 ] or ( id[1] = 390625 and id[2] > 16 );;
+SIM_FromFactors := id -> id[1] in [ 2048, 4096, 823543 ] or ( id[1] = 390625 and id[2] > 16 ) or ( id[1] = 19683 and id[2] > 32 )
+                         or id[1] in [ 8192, 59049, 1953125, 5764801 ];;
 good := 0;; bad := [];;
 for k in Filtered( [ 1 .. Length( SIM_Lines ) ], k -> k mod PARTS = PART ) do
   words := SplitString( SIM_Lines[k], " " );
-  if SIM_FromFactors( List( SplitString( words[1], "." ), Int ) ) then continue; fi;
+  if words[1] in SIM_FromPapers or SIM_FromFactors( List( SplitString( words[1], "." ), Int ) ) then continue; fi;
   F := AsFusionSystem( SmallFusionSystem( words[1] ) );
   index := Size( AutomizerOfS( F ) ) / Size( AutomizerOfS( PPrimeResidualOfFusionSystem( F ) ) );
   ok := IsOpFTrivial( F ) and HyperfocalSubgroup( F ) = UnderlyingGroup( F ) and String( index ) = words[2] and IsReducedFusionSystem( F ) = ( index = 1 );

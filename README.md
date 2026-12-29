@@ -2,10 +2,10 @@
 
 A library of saturated fusion systems on finite p-groups, with what is known about each: its essential subgroups, whether it comes from a finite group, and the papers that describe it.
 
-It has 11,850 fusion systems:
+It has 12,196 fusion systems:
 
 - **5,937** make up the original database, the library SmallFusionSystems of the Magma package [fusion-systems](https://github.com/willendeavor/fusion-systems).
-- **5,913** were added later: 42 of order 5^6 that are in the paper of Parker and Semeraro, 5,574 that are direct products or were built from them, and 11 of order 2^9, 2^10 and 2^12 that were built from finite groups, 8 of them because they are in papers of Andersen, Oliver and Ventura or of Burrell, Gautam, Lynd and van Beek. The other 286 are not almost reduced. They complete the lists for the smallest orders.
+- **6,259** were added later: 42 of order 5^6 that are in the paper of Parker and Semeraro, 5,717 that are direct products or were built from them, 11 of order 2^9, 2^10 and 2^12 that were built from finite groups, 8 of them because they are in papers of Andersen, Oliver and Ventura or of Burrell, Gautam, Lynd and van Beek, and 203 of order 3^8, 5^7 and 7^6 that were found by a search with Parker and Semeraro's GAP package and are in the lists in [their repository](https://github.com/semeraro3733-glitch/FusionSystems). The other 286 are not almost reduced. They complete the lists for the smallest orders.
 
 Every fusion system has an ID such as `27.1`: the order of the group S, then a number. IDs do not change.
 
@@ -20,7 +20,7 @@ Every fusion system has an ID such as `27.1`: the order of the group S, then a n
     gap> List( F.essentials, e -> [ Size( e.E ), e.order ] );
     [ [ 9, 48 ], [ 9, 48 ] ]
 
-**To find out which fusion system you have**, `IdFusionSystem( F )` gives the ID of a fusion system, or `fail` if it is not in the library. It needs the GAP package FusionSystems of Parker and Semeraro, which does not come with GAP:
+**To find out which fusion system you have**, `IdFusionSystem( F )` gives the ID of a fusion system, or `fail` if it is not in the library. It needs the GAP package [FusionSystems](https://github.com/semeraro3733-glitch/FusionSystems) of Parker and Semeraro, which does not come with GAP:
 
     gap> LoadPackage( "FusionSystems" );;
     gap> IdFusionSystem( GroupFusionSystem( PSL( 3, 3 ), 3 ) );
@@ -39,6 +39,7 @@ The public copy is at https://willendeavor.github.io/fusion-catalogue/, and `.gi
 - `exotic` and `realised` are only used if a paper says so, or if it follows from general theorems and such a paper.
 - `exotic_by_splitting` and `realised_by_splitting` were calculated with FusionConstructions, which found that the fusion system is a direct product. The factors are in `computed_factors`, apart from the `factors` that Magma recorded. `tools/splittings.g` repeats the calculation. It has not been published or reviewed.
 - `exotic_by_theorem` and `realised_by_theorem` follow from published theorems, once a smaller fusion system has been identified. That was done here by computer, with an isomorphism. The smaller ones are in `tools/identifications.txt`, and `tools/identifications.g` repeats the calculation. It has not been published or reviewed. Two more, 15625.15 and 15625.22, are there because a table in a paper appears to have a misprint: see `tools/corrections.py`.
+- `probably_exotic` and `probably_realised` are conjectures of ours, for some fusion systems that were found by a search. They were worked out from published theorems, and have not been reviewed. Parker and Semeraro's lists agree with all of them.
 - `unknown` says nothing either way.
 
 `reduced` and `simple` were calculated with FusionConstructions too, for every almost reduced fusion system. `residual_index` is the index of O^p'(F). The results are in `tools/simplicity.txt`, and `tools/simplicity.g` repeats the calculation. It has not been published or reviewed.
@@ -70,6 +71,6 @@ What is known about a fusion system can change, so say which version you used an
 
 ## Credits
 
-The Magma library was made with a refactored version of the package that Chris Parker and Jason Semeraro wrote for [Algorithms for fusion systems with applications to p-groups of small order](https://arxiv.org/abs/2003.01600). The References page of the site lists all the papers.
+The Magma library was made with a refactored version of the package that Chris Parker and Jason Semeraro wrote for [Algorithms for fusion systems with applications to p-groups of small order](https://arxiv.org/abs/2003.01600). Many of the fusion systems that were added later were found with the GAP package in [their repository](https://github.com/semeraro3733-glitch/FusionSystems), which also said which groups to search for the 203 of order 3^8, 5^7 and 7^6. If you use those, please cite the paper and the repository. The References page of the site lists all the papers.
 
 MIT licence, see `LICENSE`.

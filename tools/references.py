@@ -28,6 +28,7 @@ REDUCTIONS = Path(__file__).parent / "reductions.txt"
 
 PAPERS = {
     "PS21": ("C. Parker, J. Semeraro", "Algorithms for fusion systems with applications to p-groups of small order", "Math. Comp. 90 (2021), 2415–2461", "10.1090/mcom/3634", "2003.01600"),
+    "PS26": ("C. Parker, J. Semeraro", "Saturated fusion systems on p-groups of small order", "GitHub repository (2026)", "https://github.com/semeraro3733-glitch/FusionSystems", None),
     "BFM19": ("E. Baccanelli, C. Franchi, M. Mainardis", "Fusion systems on a Sylow 3-subgroup of the McLaughlin group", "J. Group Theory 22 (2019), 689–711", "10.1515/jgth-2019-2045", None),
     "Cle07": ("M. R. Clelland", "Saturated fusion systems and finite groups", "PhD thesis, University of Birmingham, 2007", "https://etheses.bham.ac.uk/id/eprint/70/", None),
     "COS17": ("D. A. Craven, B. Oliver, J. Semeraro", "Reduced fusion systems over p-groups with abelian subgroup of index p: II", "Adv. Math. 322 (2017), 201–268", "10.1016/j.aim.2017.10.001", "1606.05133"),
