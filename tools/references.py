@@ -23,6 +23,7 @@ import corrections
 import literature
 
 TABLES = Path(__file__).parent / "paper_tables.json"
+LIBRARY = Path(__file__).resolve().parent.parent / "gap-library" / "systems"
 REDUCTIONS = Path(__file__).parent / "reductions.txt"
 
 PAPERS = {
@@ -154,6 +155,20 @@ def identify_groups(records, by_id):
             raise ValueError(f"{r['id']} is on a group that is not in the paper's list")
 
 
+def add_library_groups(by_id):
+    """The SmallGroup IDs that were worked out for the GAP version of the library. history/build_library.py wrote each fusion
+    system on the generators of that SmallGroup, with an isomorphism that it checked. Direct products are not covered."""
+    for order in (2187, 15625, 16807):
+        for line in (LIBRARY / f"{order}.jsonl").read_text(encoding="utf-8").splitlines():
+            d = json.loads(line)
+            r, i = by_id.get(d["id"]), d.get("group", "u").partition(".")[2]
+            if r and i.isdigit():
+                if not r["group"]["small_group_id"]:
+                    r["group"]["small_group_id"], r["small_group_source"] = [order, int(i)], "library"
+                elif r["group"]["small_group_id"] != [order, int(i)]:
+                    raise ValueError(f"the group of {r['id']} in gap-library is not the one in the catalogue")
+
+
 def add_tables(reduced, by_id):
     """Tables 1 to 29 of PS21."""
     tables = json.loads(TABLES.read_text(encoding="utf-8"))
@@ -256,7 +271,7 @@ def add_references(records):
     other_group           another finite group with the same fusion system, named in the paper
     exotic_source         the place that shows the system is exotic
     realised_source       the place that shows it comes from a finite group, when no group is named
-    small_group_source    "magma" or "paper", for group.small_group_id
+    small_group_source    "magma", "paper" or "library", for group.small_group_id. "library" is from add_library_groups
     hyperfocal_system     O^p(F) as computed here, for a system whose status is only inferred from it
     reduces_to            O^p(C_F(Q)/Z(Q)) with Q = O_p(F), likewise
     references            [{"paper", "place", "about"}], where about is "system" or "group". The ones from literature.py
@@ -283,6 +298,7 @@ def add_references(records):
         if r["p"] == 2 and not (r["fusion_group"] or r["constrained"] or r["exotic_source"]):
             r["realised_source"] = next((source for order, source in literature.TWO_GROUPS if r["order"] <= order), None)
     literature.add_links(records)
+    add_library_groups(by_id)
 
 
 def misprints():

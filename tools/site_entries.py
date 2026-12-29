@@ -271,7 +271,7 @@ def entry(r, by_id, papers, related):
     yes = lambda x: "Yes" if x else "No"
     facts = [
         (math("<i>S</i>"), group(g["name"]) + (f", SmallGroup({small[0]}, {small[1]})" if small else "")
-         + (", ID from " + cite(papers, "PS21", "../") if r["small_group_source"] == "paper" else "")),
+         + (", ID from " + cite(papers, "PS21", "../") if r["small_group_source"] == "paper" else ", ID calculated for the GAP version" if r["small_group_source"] == "library" else "")),
         (math("|Z(<i>S</i>)|, |<i>S</i>′|"), math(f"{power(p, g['centre_order'])}, {power(p, g['derived_order'])}")),
         (math(AUT_S), f"{group(r['out_S']['aut_name'])}, order {r['out_S']['aut_order']:,}"),
         (math(f"|{OUT_S}|"), f"{r['out_S']['order']:,}"),
@@ -300,10 +300,11 @@ def entry(r, by_id, papers, related):
     body += reference_list(r, papers)
     same_group = related.same_group
     if same_group:
-        reduced = " almost reduced" if r["small_group_source"] == "paper" else ""     # the others have no ID recorded
-        body += f"\n<h2>Other{reduced} fusion systems on this group</h2>\n{id_list(same_group[:LIST_LIMIT])}"
+        body += f"\n<h2>Other fusion systems on this group</h2>\n{id_list(same_group[:LIST_LIMIT])}"
         if len(same_group) > LIST_LIMIT:
-            body += f'\n<p><a href="../browse.html?q=SmallGroup({small[0]},{small[1]})">All {len(same_group) + 1}{reduced} fusion systems on this group</a></p>'
+            body += f'\n<p><a href="../browse.html?q=SmallGroup({small[0]},{small[1]})">All {len(same_group) + 1} fusion systems on this group</a></p>'
+        if r["small_group_source"] != "magma":
+            body += "\n<p>Direct products of this order have no SmallGroup ID here, so any on this group are not listed.</p>"
     body += system_list("Added later on this group", related.added, paper_list)
     body += system_list("Not almost reduced, added later on this group", related.small, paper_list)
     body += system_list("Products with this factor", related.products)
