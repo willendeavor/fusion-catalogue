@@ -46,7 +46,7 @@ FactorName := function( R )
 end;
 
 # The exotic reduced fusion systems in tools/small_systems.py
-FCT_Exotic := [ "343.8", "343.10" ];
+FCT_Exotic := [ "81.2", "81.16", "81.21", "81.22", "343.8", "343.10" ];
 
 # What tools/small_systems.py needs to know about a fusion system of the library, as a line of tools/small_systems.jsonl
 FactsLine := function( id )

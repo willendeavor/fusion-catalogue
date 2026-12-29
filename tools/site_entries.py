@@ -7,7 +7,7 @@ import corrections
 from build_catalogue import RECOVERED
 from paper_systems import MISPRINT
 from simplicity import FROM_PAPERS, is_product
-from small_systems import COUNTED_BY_THEORY
+from small_systems import COUNTED_BY_THEORY, NOT_FINISHED
 from site_text import (
     AUT_S, CORE, FOCAL, FUSION, HYPERFOCAL, LIST_LIMIT, OUT_S, REDUCTION, RESIDUAL, built_label, cite, group, group_html,
     id_list, listed_html, math, page, paper_label, paper_list, plural, power, sentence, shape_html, system_name, typeset)
@@ -557,7 +557,7 @@ def small_entry(r, papers, related):
     body = f"""
 <h1>{i}</h1>
 <p class="lead">Fusion system on {group(g["name"])}, a group of order {math(f"{p}<sup>{r['n']}</sup>")}, with {plural(classes, "class", "classes")} of essential subgroups.</p>
-<p class="warning"><b>Added later. Not in the original database.</b> {"The original search went through this group only for almost reduced fusion systems." if not r["skipped"] else "The original search skipped this group."} {"It was found for this catalogue by theory and not by a search, and then built and tested." if tuple(r["group"]["small_group_id"]) in COUNTED_BY_THEORY else "It was found for this catalogue with Parker and Semeraro’s GAP package."} <a href="../methods.html#small">About these entries</a>.</p>
+<p class="warning"><b>Added later. Not in the original database.</b> {"The original search skipped this group." if r["skipped"] else "The original search of this group did not finish." if tuple(r["group"]["small_group_id"]) == NOT_FINISHED else "The original search went through this group only for almost reduced fusion systems."} {"It was found for this catalogue by theory and not by a search, and then built and tested." if tuple(r["group"]["small_group_id"]) in COUNTED_BY_THEORY else "It was found for this catalogue with Parker and Semeraro’s GAP package."} <a href="../methods.html#small">About these entries</a>.</p>
 {facts_list(facts)}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
     body += related_lists(r, related)

@@ -5,14 +5,15 @@
 # Until December 2025 the MAGMA package skipped these groups, even in a search for every saturated fusion system. That is right only
 # for almost reduced ones.
 #
-# The other groups are SmallGroup(128, n) with n >= 1009. The original search went through those only for almost reduced fusion systems.
+# The other groups are SmallGroup(128, n) with n >= 1009 and SmallGroup(729, n) with n >= 479. The original search went through those only
+# for almost reduced fusion systems.
 # If only some of the missing ones of an order were added, the order has to be in PARTIAL.
 #
 # tools/small_systems.jsonl has a line for each, written by FactsLine in gap-library/complete.g: names of the groups, |Z(S)|,
 # |S'|, |O_p(F)|, |foc(F)|, the direct factors, and the reduction. That is the ID of red(F), found by an isomorphism, or
 # "constrained" if red(F) is trivial. Those come from finite groups by the model theorem. If red(F) is the fusion system of a
-# finite group, then so is F, by Corollary D of BMOR21. If red(F) is in EXOTIC, F is exotic: here E = C_F(Q)/Z(Q),
-# with Q = O_p(F), is almost reduced on the group 7^(1+2), and every one of those with red(E) in EXOTIC is exotic. If F were the
+# finite group, then so is F, by Corollary D of BMOR21. If red(F) is in EXOTIC, F is exotic: the fusion system
+# E = C_F(Q)/Z(Q), with Q = O_p(F), has an entry that says that it is exotic, and this is checked below. If F were the
 # fusion system of G, then E would be that of C_G(Q)/Z(Q), by Lemma 1.6 of BMOR21. "central" in
 # small_systems.jsonl is the ID of E, found by an isomorphism.
 
@@ -28,15 +29,18 @@ ORDERS = Path(__file__).with_name("small_orders.txt")
 # Orders for which only some of the missing fusion systems were added
 PARTIAL = ()
 # The first group of an order that the original search went through only for almost reduced fusion systems
-ALMOST_REDUCED_FROM = {128: 1009}
+ALMOST_REDUCED_FROM = {128: 1009, 729: 479}
+# The first of those of order 3^6 is an exception: the search for all of them began there and did not finish
+NOT_FINISHED = (729, 479)
 # The groups on which the fusion systems were found by theory and not by a search
 COUNTED_BY_THEORY = ((128, 1009), (128, 1578), (128, 2163), (128, 2320))
 # The fusion systems red(F) that occur, with a finite group. All of them are simple but 64.22
 FINITE = {"8.1": "PSL(2,7)", "16.1": "PSL(2,17)", "16.3": "PSL(3,3)", "32.1": "PSL(3,5)", "32.4": "PSL(2,31)", "32.6": "PSL(3,7)",
           "64.6": "M12", "64.7": "G(2,3)", "64.14": "A8", "64.15": "C(2,3)", "64.22": "PSL(2,7)^2", "64.30": "PSL(3,4)", "27.1": "PSL(3,3)", "27.2": "2F(4,2)'",
+          "81.1": "A9", "81.3": "C(2,3)", "81.20": "2A(2,8)", "81.23": "3D(4,4)",
           "125.1": "PSL(3,5)", "125.3": "Th", "343.1": "PSL(3,7)", "343.2": "He", "343.3": "O'N", "343.6": "Fi24'"}
-# Exotic reduced fusion systems that occur as red(F), with the fusion systems E on the same group for which red(E) is that one
-EXOTIC = {"343.8": ("343.8", "343.13"), "343.10": ("343.10",)}
+# Exotic reduced fusion systems that occur as red(F)
+EXOTIC = {"81.2", "81.16", "81.21", "81.22", "343.8", "343.10"}
 
 
 def group_name(name):
@@ -100,7 +104,7 @@ def small_systems(records, orders):
         exotic = f["reduction"] in EXOTIC
         if not constrained and not exotic and f["reduction"] not in FINITE:
             raise ValueError(f"{i}: it is not known that {f['reduction']} comes from a finite group")
-        if exotic and not (f["central"] in EXOTIC[f["reduction"]] and by_id[f["central"]]["exotic_source"]):
+        if exotic and by_id[f["central"]]["realisation"] not in ("exotic", "exotic_by_theorem"):
             raise ValueError(f"{i}: it is not known to be exotic")
         small = [order, number]
         name = names.get(tuple(small)) or group_name(f["group"])
@@ -108,7 +112,7 @@ def small_systems(records, orders):
             "id": i, "index": index, "p": p, "n": round(math.log(order, p)), "order": order,
             "group": {"name": name, "centre_order": f["centre"], "derived_order": f["derived"], "small_group_id": small},
             "almost_reduced": False, "skipped": skipped, "out_S": {"order": d["aut_S"]["order"] // inner, "aut_order": d["aut_S"]["order"]}, "essentials": essentials,
-            "core_order": f["core"], "focal_order": f["focal"], "constrained": constrained, "reduction": None if constrained else f["reduction"],
+            "core_order": f["core"], "focal_order": f["focal"], "constrained": constrained, "reduction": None if constrained else f["reduction"], **({"central": f["central"]} if exotic else {}),
             "computed_factors": [factor(x) for x in f["factors"]] if len(f["factors"]) > 1 else None,
             "fusion_group": None, "realisation": "constrained" if constrained else "exotic_by_theorem" if exotic else "realised_by_theorem", "references": []})
     known = {*by_id, *added}
