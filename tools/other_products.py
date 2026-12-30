@@ -24,11 +24,11 @@ from paper_systems import found_systems
 from small_systems import outside_brackets
 
 # The orders after those in small_orders.txt for which every product that fits the rule has an entry
-ORDERS = (256, 2187, 15625, 78125, 117649)
-# The orders for which the number of products that fit follows from complete lists: the factors have order at most 2^7, 3^6, 5^5 or 7^5
-COUNTED = (256, 512, 1024, 2187, 6561, 19683, 15625, 78125, 390625, 117649, 823543, 5764801)
+ORDERS = (256, 2187, 78125, 117649)
+# The orders for which the number of products that fit follows from complete lists: the factors have order at most 2^7, 3^6, 5^6 or 7^5
+COUNTED = (256, 512, 1024, 2187, 6561, 19683, 78125, 390625, 1953125, 117649, 823543, 5764801)
 # The orders for which that goes for the other products too
-OTHERS_KNOWN = (256, 2187, 15625)
+OTHERS_KNOWN = (256, 2187)
 # The fusion systems without essential subgroups on the groups of order up to 2^5, 3^4, 5^3 and 7^2
 WITHOUT = Path("gap-library/factors.jsonl")
 # "ORDER FACTORS NUMBER": the direct factors of S as SmallGroup IDs, and the number of S in the SmallGroups library, or - if it is not known

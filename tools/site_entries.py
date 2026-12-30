@@ -535,6 +535,7 @@ def listed_entry(r, papers, related):
 ORIGINAL_SEARCH = {
     "skipped": "The original search skipped this group.", "not finished": "The original search of this group did not finish.",
     "not reached": "The original search did not come to this group.",
+    "only some": "The original search for all fusion systems did not come to this group, so the original database only has some of those on it.",
     "almost reduced only": "The original search went through this group only for almost reduced fusion systems."}
 
 
@@ -565,7 +566,7 @@ def small_entry(r, papers, related):
     body = f"""
 <h1>{i}</h1>
 <p class="lead">Fusion system on {group(g["name"])}, a group of order {math(f"{p}<sup>{r['n']}</sup>")}, with {plural(classes, "class", "classes")} of essential subgroups.</p>
-<p class="warning"><b>Added later. Not in the original database.</b> {ORIGINAL_SEARCH[r["original_search"]]} {"It was found for this catalogue by theory and not by a search, and then built and tested." if tuple(r["group"]["small_group_id"]) in COUNTED_BY_THEORY else "It was found for this catalogue with Parker and Semeraro’s GAP package."} <a href="../methods.html#small">About these entries</a>.</p>
+<p class="warning"><b>Added later. Not in the original database.</b> {ORIGINAL_SEARCH[r["original_search"]]} {"It was found for this catalogue by theory, and then built and tested. A search gave the same number of fusion systems on this group." if r["group"]["small_group_id"] == [15625, 38] else "It was found for this catalogue by theory and not by a search, and then built and tested." if tuple(r["group"]["small_group_id"]) in COUNTED_BY_THEORY else "It was found for this catalogue with Parker and Semeraro’s GAP package."} <a href="../methods.html#small">About these entries</a>.</p>
 {facts_list(facts)}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
     body += related_lists(r, related)

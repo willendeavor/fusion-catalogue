@@ -458,7 +458,7 @@ def main():
     built = product_systems.product_systems(records, extra, named)
     identifications.check_all_used(records + built)
     small_orders = small_systems.small_orders(records)
-    small = small_systems.small_systems(records, small_orders)
+    small = small_systems.small_systems(records, small_orders, extra)
     listed = list_systems.list_systems(built)
     products = other_products.other_products(records + extra + named + built + small)
     product_counts = other_products.counts(records + extra + named + built + small + products)

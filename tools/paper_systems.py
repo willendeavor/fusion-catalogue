@@ -135,7 +135,7 @@ def add_ids(systems):
             e["aut_order"] = aut
         if not good:
             raise ValueError(f"{r['id']} is not the fusion system in found.jsonl")
-    if {i for i, d in found.items() if d["found_by"] != "other product" and int(i.split(".")[1]) >= FIRST_ID and i.startswith(f"{ORDER}.")} != {r["id"] for r in systems}:
+    if {i for i, d in found.items() if d["found_by"] not in ("other product", "complete.g") and int(i.split(".")[1]) >= FIRST_ID and i.startswith(f"{ORDER}.")} != {r["id"] for r in systems}:
         raise ValueError("found.jsonl has other fusion systems of order 5^6")
     return systems
 

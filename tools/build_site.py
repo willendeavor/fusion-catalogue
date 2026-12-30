@@ -170,7 +170,7 @@ def main():
     write("browse.html", browse(library))
     write("about.html", about(records, library, coverage, data["removed"], papers, extra, built, named, found, listed, small, products))
     write("methods.html", methods(records, library, coverage, data["removed"], papers, extra, built, named, found, listed, small, products, data["product_counts"]))
-    write("small-orders.html", small_orders_page(records, papers, small, small_orders))
+    write("small-orders.html", small_orders_page(records, papers, small, small_orders, extra))
     write("404.html", missing())
     write("references.html", reference_page(library, papers, misprints()))
     write("catalogue.js", browse_data(records, later + small + products))

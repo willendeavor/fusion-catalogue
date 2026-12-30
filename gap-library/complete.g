@@ -46,7 +46,11 @@ FactorName := function( R )
 end;
 
 # The exotic reduced fusion systems in tools/small_systems.py
-FCT_Exotic := [ "81.2", "81.16", "81.21", "81.22", "343.8", "343.10", "2401.1", "2401.4" ];
+FCT_Exotic := [ "81.2", "81.16", "81.21", "81.22", "343.8", "343.10", "625.2", "625.3", "625.4", "625.5", "625.6", "625.7", "625.8", "625.9",
+                "625.10", "625.27", "2401.1", "2401.4", "3125.1", "3125.2", "3125.3", "3125.4", "3125.5", "3125.6", "3125.7", "3125.8", "3125.9",
+                "3125.10", "3125.11", "3125.13", "3125.15", "3125.16", "3125.18", "3125.19", "3125.22", "3125.23", "3125.24", "3125.25", "3125.26",
+                "3125.27", "3125.28", "3125.29", "3125.30", "3125.31", "3125.32", "3125.33", "3125.34", "3125.35", "3125.37", "3125.38", "3125.40",
+                "3125.41", "3125.42", "3125.43", "3125.45", "3125.46", "3125.48", "3125.49", "3125.50", "3125.51", "3125.54", "3125.55", "3125.57" ];
 
 # What tools/small_systems.py needs to know about a fusion system of the library, as a line of tools/small_systems.jsonl
 FactsLine := function( id )
@@ -107,7 +111,10 @@ end;
 # the classes of p'-subgroups in the image H of Aut(S) in GL(V). They are found from the trivial group by extensions of prime
 # index. That gives all the solvable ones, which are all of them here: for p = 2 by the theorem of Feit and Thompson, and
 # for the other orders p^n in the catalogue's table because no nonabelian simple group has an order that divides the p'-part of |H|.
-# For p = 7 that needs |H| to be prime to 5, which fails for C7^4, SmallGroup(16807,78) and C7^5. The function stops on those.
+# For p = 7 that needs |H| to be prime to 5, which fails for C7^4, SmallGroup(16807,78) and C7^5. For p = 5 and |S| <= 5^6 it holds if |H| is prime
+# to 7, which fails only for C5^6: a nonabelian simple section of order prime to 5 would come from a finite group with a faithful representation of
+# degree at most 5, by lifting to characteristic 0, and by the lists of Blichfeldt and Brauer all of those have a section of order divisible by 5 or 7.
+# The function stops on the exceptions.
 # They are returned as subgroups of Out, a permutation group, and lift gives generators of the automorphisms of S for one of them.
 ClassesWithoutEssentials := function( S )
   local p, g, V, d, H, G, points, key, layer, next, found, K, N, q, c, x, L, k, same, y, act, gens, aut, lift;
@@ -119,7 +126,7 @@ ClassesWithoutEssentials := function( S )
     gens := List( aut, a -> List( g, x -> ExponentsOfPcElement( g, Image( V, Image( a, PreImagesRepresentative( V, x ) ) ) ) * Z( p )^0 ) );
     G := Group( gens, IdentityMat( d, GF( p ) ) );
   fi;
-  if p = 7 and Size( G ) mod 5 = 0 then Error( "there could be subgroups that are not solvable, which are not counted here" ); fi;
+  if ( p = 7 and Size( G ) mod 5 = 0 ) or ( p = 5 and Size( G ) mod 7 = 0 ) then Error( "there could be subgroups that are not solvable, which are not counted here" ); fi;
   points := Filtered( AsList( GF( p ) ^ d ), v -> not IsZero( v ) );
   act := ActionHomomorphism( G, points, OnRight, "surjective" ); H := act;
   y := List( ConjugacyClasses( G ), c -> Image( H, Representative( c ) ) );
