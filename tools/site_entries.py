@@ -60,7 +60,7 @@ def added_facts(r, s, out_s, realised, source, papers=None):
         (math(f"|{FOCAL}|"), math(power(p, r["order"])) + " (all of <i>S</i>)"),
         *almost_reduced_facts(r, papers),
         ("Constrained", "No"),
-        ("From a finite group", realised),
+        ("From a finite group", full_stop(realised)),
         ("Source", source),
     ]
 
@@ -122,6 +122,26 @@ def duplicate_note(r, copy):
         return (f'\n<p class="warning"><b>Duplicate of {link(r["duplicate_of"])}.</b> Both are in the original Magma library, so both IDs are kept. '
                 '<a href="../methods.html#duplicates">How duplicates were checked</a>.</p>')
     return f'\n<p class="note">{link(copy)} is a duplicate of this entry.</p>' if copy else ""
+
+
+def full_stop(text):
+    """The text with a full stop at the end, if it has none."""
+    return text if re.sub("<[^>]*>", "", text).endswith(".") else text + "."
+
+
+def factors_are_exotic(ids):
+    ids = list(dict.fromkeys(ids))
+    return f"No, because its factor{'s' * (len(ids) > 1)} {' and '.join(map(link, ids))} {'is' if len(ids) == 1 else 'are'} exotic"
+
+
+def from_factors(names):
+    """That F comes from a finite group because its factors do. names are those of groups realising the factors, if all have one."""
+    if not names:
+        return "Yes, because all of its factors are"
+    return math("<i>G</i> =") + " " + math(" × ").join(f"({group(x)})" if re.search(r"[.:*]", x) else group(x) for x in names) + ", from its factors"
+
+
+CONSTRAINED = "Yes, because it is constrained"
 
 
 def product_group(r, by_id):
@@ -230,15 +250,12 @@ def realised_text(r, by_id, papers):
             first = next(x for x in r["references"] if x["paper"] == "PS21" and x["about"] == "system")
             realised += f". Also {group(r['other_group'])}, from {said('PS21, ' + first['place'])}"
     elif r["realisation"] == "exotic":
-        realised = "No, it is exotic"
         if r["projects_to"]:
-            f = r["projects_to"]
-            realised += f', because it projects onto the exotic fusion system <a href="{f}.html">{f}</a>. See {said(r["exotic_source"])}'
+            realised = f"No, because it maps onto {link(r['projects_to'])}, which is exotic. See {said(r['exotic_source'])}"
         elif r["exotic_source"]:
-            realised += f", according to {said(r['exotic_source'])}"
+            realised = f"No, it is exotic, according to {said(r['exotic_source'])}"
         else:
-            bad = sorted({f for f in r["factors"] if exotic(f)})
-            realised += ", because " + " and ".join(f'<a href="{f}.html">{f}</a>' for f in bad) + (" is" if len(bad) == 1 else " are")
+            realised = factors_are_exotic(sorted({f for f in r["factors"] if exotic(f)}))
     elif r["realisation"].endswith("_by_splitting"):
         realised = by_splitting(r, by_id)
     elif r["realisation"].endswith("_by_theorem"):
@@ -257,15 +274,13 @@ def realised_text(r, by_id, papers):
             realised += "It depends on " + " and ".join(f'<a href="{f}.html">{f}</a>' for f in unsure) + ", whose own status is conjectural"
         realised += '. <a href="../methods.html#conjectural">What this means</a>.'
     elif r["realisation"] == "constrained":
-        realised = "Yes, because it is constrained. No particular group is recorded."
+        realised = CONSTRAINED
     elif r["realisation"] == "product":
-        names = product_group(r, by_id)
-        realised = "Yes, as a product of groups realising its factors" + (
-            ": " + math(" × ").join(f"({group(x)})" if re.search(r"[.:*]", x) else group(x) for x in names) if names else ".")
+        realised = from_factors(product_group(r, by_id))
     elif r["realisation"] == "realised":
-        realised = f"Yes, according to {said(r['realised_source'])}. No particular group is named there."
+        realised = f"Yes, according to {said(r['realised_source'])}"
         if r["projects_to"]:
-            realised = f"Yes, by a subgroup of index 2 in a product of two groups. See {said(r['realised_source'])}"
+            realised = f"Yes, from a subgroup of index 2 in a product of two groups. See {said(r['realised_source'])}"
     else:
         realised = 'Not known here. <a href="../about.html#realised">This does not mean it is exotic</a>.'
     return realised
@@ -314,7 +329,7 @@ def entry(r, by_id, papers, related):
         *almost_reduced_facts(r),
         ("Constrained", yes(r["constrained"])),
         ("Direct factors", factors_text(r)),
-        ("From a finite group", realised_text(r, by_id, papers)),
+        ("From a finite group", full_stop(realised_text(r, by_id, papers))),
         ("Source", original_source(r)),
     ]
     body = f"""
@@ -393,10 +408,8 @@ def built_entry(r, papers, related, by_id):
     identified = "The images on the two factors were identified by a calculation made for this catalogue."
     realised = {
         "named": lambda: f"{math('<i>G</i> =')} {group(r['fusion_group'])}, because {link(r['inside'][0])} is the fusion system of {group(by_id[r['inside'][0]]['fusion_group'])}",
-        "exotic": lambda: f"No, it is exotic, because its factor {link(exotic[0])} is",
-        "product": lambda: "Yes, as a product of groups realising its factors: " + math(" × ").join(
-            f"({group(x)})" if re.search(r"[.:*]", x) else group(x) for part in parts for x in part) if all(parts) else
-            f"Yes, because its factors {' and '.join(map(link, dict.fromkeys(r['factors'])))} do",
+        "exotic": lambda: factors_are_exotic(exotic),
+        "product": lambda: from_factors([x for part in parts for x in part] if all(parts) else []),
         "exotic_by_theorem": lambda: f"{by_theorem_answer(r)}It maps onto {' and '.join(map(link, exotic))}, which {'is' if len(exotic) == 1 else 'are'} exotic, "
                                      f"and {cite(papers, 'PS21, Appendix A', '../')} shows that this is enough. {identified}",
         "realised_by_theorem": lambda: f"{by_theorem_answer(r)}All of its components come from finite simple groups, and by {cite(papers, 'BMOR21, Corollary B', '../')} that is enough. {identified}",
@@ -546,7 +559,7 @@ def small_entry(r, papers, related):
     g, p, i, classes = r["group"], r["p"], r["id"], len(r["essentials"])
     s = f"{group(g['name'])}, SmallGroup({r['order']}, {g['small_group_id'][1]})"
     if r["constrained"]:
-        realised = "Yes, because it is constrained. No particular group is recorded."
+        realised = CONSTRAINED
     elif r["realisation"] == "exotic_by_theorem":
         realised = (f"{by_theorem_answer(r)}Its <a href=\"../methods.html#small\">reduction</a> is {link(r['reduction'])}, which is exotic. "
                     f"A calculation made for this catalogue found the isomorphism, and {cite(papers, 'BMOR21, Lemma 1.6', '../')} is used for the rest.")
@@ -568,7 +581,7 @@ def small_entry(r, papers, related):
         *almost_reduced_facts(r),
         ("Constrained", "Yes" if r["constrained"] else "No"),
         ("Direct factors", factors_text({"factors": None, **r}) if r["computed_factors"] else f"Indecomposable, <b>{CALCULATED}</b>."),
-        ("From a finite group", realised),
+        ("From a finite group", full_stop(realised)),
         ("Source", f"{found} {methods_link('small')}"),
     ]
     body = f"""
@@ -586,12 +599,12 @@ def other_product_entry(r, papers, related, by_id):
     g, p, i, classes = r["group"], r["p"], r["id"], len(r["essentials"])
     number = f", SmallGroup({r['order']}, {g['small_group_id'][1]})" if g["small_group_id"] else ""
     entries = list(dict.fromkeys(f["system"] for f in r["computed_factors"]))
-    decides = " and ".join(link(f) for f in entries if by_id[f]["realisation"] == r["realisation"])
+    decides = [f for f in entries if by_id[f]["realisation"] == r["realisation"]]
     realised = {
-        "constrained": lambda: "Yes, because it is constrained. No particular group is recorded.",
-        "product": lambda: "Yes, because its factors come from finite groups",
-        "exotic": lambda: f"No, it is exotic, because its factor {decides} is",
-    }.get(r["realisation"], lambda: f"{by_theorem_answer(r)}That depends on its factor {decides}.")()
+        "constrained": lambda: CONSTRAINED,
+        "product": lambda: from_factors([]),
+        "exotic": lambda: factors_are_exotic(decides),
+    }.get(r["realisation"], lambda: f"{by_theorem_answer(r)}That depends on its factor {' and '.join(map(link, decides))}.")()
     factors = math(" × ").join(map(factor_html, r["computed_factors"]))
     facts = [
         (math("<i>S</i>"), group(g["name"]) + number),
@@ -603,7 +616,7 @@ def other_product_entry(r, papers, related, by_id):
         *almost_reduced_facts(r),
         ("Constrained", "Yes" if r["constrained"] else "No"),
         ("Direct factors", factors),
-        ("From a finite group", realised),
+        ("From a finite group", full_stop(realised)),
         ("Source", f"Built from its direct factors. {methods_link('products')}"),
     ]
     body = f"""
