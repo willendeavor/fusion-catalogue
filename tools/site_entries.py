@@ -89,7 +89,7 @@ def system_list(heading, systems, show=id_list):
     """A heading and links to the first LIST_LIMIT systems, or nothing if there are none."""
     if not systems:
         return ""
-    note = f'\n<p class="note">The first {LIST_LIMIT} of {len(systems):,}.</p>' if len(systems) > LIST_LIMIT else ""
+    note = f'\n<p class="note">Showing the first {LIST_LIMIT} of {len(systems):,}.</p>' if len(systems) > LIST_LIMIT else ""
     return f"\n<h2>{heading}</h2>\n{show(systems[:LIST_LIMIT])}{note}"
 
 
@@ -100,9 +100,9 @@ def related_lists(r, related):
         body += f"\n<h2>Other fusion systems on this group</h2>\n{paper_list(related.same_group[:LIST_LIMIT])}"
         if len(related.same_group) > LIST_LIMIT:
             body += (f'\n<p><a href="../browse.html?q=SmallGroup({small[0]},{small[1]})">All {related.with_id} fusion systems on this group</a></p>' if small
-                     else f'\n<p class="note">The first {LIST_LIMIT} of {len(related.same_group):,}.</p>')
+                     else f'\n<p class="note">Showing the first {LIST_LIMIT} of {len(related.same_group):,}.</p>')
         if "listed_in" not in r and (not small or r.get("small_group_source", "magma") != "magma"):
-            body += "\n<p>Many direct products of this order have no SmallGroup ID here, so others on this group may not be listed.</p>"
+            body += "\n<p>This list may be incomplete, because many direct products of this order have no SmallGroup ID here.</p>"
     body += system_list("Products with this factor", related.products, paper_list)
     body += system_list("Products with this factor, calculated with FusionConstructions", related.computed_products, paper_list)
     body += system_list("Others built from this fusion system", related.built_on, paper_list)
@@ -291,11 +291,11 @@ def original_source(r):
             damage += ", so this was " + ("rebuilt from the undamaged part" if r["id"] in RECOVERED else "found again by a later search")
     else:
         return f"Original Magma library, as <code>SmallFusionSystem({r['order']}, {r['index']})</code>"
-    return f'Original Magma library. {damage}. <a href="../methods.html#damaged">What this means</a>.'
+    return f'Original Magma library. {damage}. {methods_link("damaged")}'
 
 
-def about_link(anchor, name="methods"):
-    return f'<a href="../{name}.html#{anchor}">About these entries</a>.'
+def methods_link(anchor):
+    return f'<a href="../methods.html#{anchor}">More in Methods</a>.'
 
 
 def entry(r, by_id, papers, related):
@@ -355,7 +355,7 @@ def paper_entry(r, papers, related):
         realised = f"{math('<i>G</i> =')} {group(r['fusion_group'])}. This extends {base} by {r['extension']}"
         heading = f"{r['id']}: fusion system of {group(r['fusion_group'])}"
     name = f"{group(r['out_S']['name'])}, order {r['out_S']['order']}" if r["out_S"]["name"] else f"Order {r['out_S']['order']:,}"
-    facts = added_facts(r, f"{group(g['name'])}, SmallGroup({r['order']}, {i})", (math(OUT_S), name), realised, f"{notice} {about_link('added', 'about')}")
+    facts = added_facts(r, f"{group(g['name'])}, SmallGroup({r['order']}, {i})", (math(OUT_S), name), realised, f"{notice} {methods_link('paper')}")
 
     def automiser(e):
         if not e["out_name"]:
@@ -410,7 +410,7 @@ def built_entry(r, papers, related, by_id):
     if g.get("direct_factors"):
         parts = [f"SmallGroup({x[0]}, {x[1]})" if len(x) == 2 else group(x[0]) for x in g["direct_factors"]]
         small = f", the direct product of {', '.join(parts[:-1])} and {parts[-1]}"
-    facts = added_facts(r, group(g["name"]) + small, out_s_order(r), realised, f"{what} {about_link('built')}")
+    facts = added_facts(r, group(g["name"]) + small, out_s_order(r), realised, f"{what} {methods_link('built')}")
     body = f"""
 <h1>{r["id"]}: {paper_label(r)}</h1>
 {first_line(r)}
@@ -439,7 +439,7 @@ def named_entry(r, papers, related):
     body = f"""
 <h1>{r["id"]}: fusion system of {group(r["fusion_group"])}</h1>
 {first_line(r)}
-{facts_list(added_facts(r, s, out_s_order(r), realised, f"{source}. {about_link('named')}"))}"""
+{facts_list(added_facts(r, s, out_s_order(r), realised, f"{source}. {methods_link('named')}"))}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
     body += reference_list(r, papers)
     body += related_lists(r, related)
@@ -498,7 +498,7 @@ def searched_entry(r, papers, related, found):
     if r["about_group"]:
         name += f", {typeset(r['about_group'])}"
     facts = added_facts(r, name, out_s_order(r), searched_realised(r, papers, found),
-                        f"Found with {cite(papers, 'PS26', '../')}’s GAP package, and also in their lists. {about_link('searched')}", papers=papers)
+                        f"Found with {cite(papers, 'PS26', '../')}’s GAP package, and also in their lists. {methods_link('searched')}", papers=papers)
     title = f"{r['id']}: fusion system of {group(r['fusion_group'])}" if r["fusion_group"] else r["id"]
     body = f"""
 <h1>{title}</h1>
@@ -528,7 +528,7 @@ def listed_entry(r, papers, related):
         realised = f"<b>Yes, according to the lists of {source}</b>, for {math(listed_html(r['listed_finite_groups']))}. "
     realised += '<a href="../methods.html#listed">What this rests on</a>.'
     found = (f'Found by {source}, number {r["listed_number"]} in <a href="{r["listed_url"]}">this file of their repository</a>. If you use it, please cite their '
-             f'<a href="../references.html#PS21">paper</a> and <a href="../references.html#PS26">repository</a>. {about_link("listed")}')
+             f'<a href="../references.html#PS21">paper</a> and <a href="../references.html#PS26">repository</a>. {methods_link("listed")}')
     facts = added_facts(r, s, out_s_order(r), realised, found, papers=papers)
     body = f"""
 <h1>{r["id"]}</h1>
@@ -569,7 +569,7 @@ def small_entry(r, papers, related):
         ("Constrained", "Yes" if r["constrained"] else "No"),
         ("Direct factors", factors_text({"factors": None, **r}) if r["computed_factors"] else f"Indecomposable, <b>{CALCULATED}</b>."),
         ("From a finite group", realised),
-        ("Source", f"{found} {about_link('small')}"),
+        ("Source", f"{found} {methods_link('small')}"),
     ]
     body = f"""
 <h1>{i}</h1>
@@ -604,7 +604,7 @@ def other_product_entry(r, papers, related, by_id):
         ("Constrained", "Yes" if r["constrained"] else "No"),
         ("Direct factors", factors),
         ("From a finite group", realised),
-        ("Source", f"Built from its direct factors. {about_link('products')}"),
+        ("Source", f"Built from its direct factors. {methods_link('products')}"),
     ]
     body = f"""
 <h1>{i}</h1>
@@ -620,4 +620,4 @@ def removed_entry(i, copy):
     return page(f"{i}: removed", f"""
 <h1>{i}</h1>
 <p class="lead">Removed, because it was a damaged copy of <a href="{copy}.html">{copy}</a>.</p>
-<p><a href="../methods.html#damaged">Why some records were damaged</a>.</p>""", root="../", description=f"{i} was a damaged copy of {copy}.")
+<p>{methods_link("damaged")}</p>""", root="../", description=f"{i} was a damaged copy of {copy}.")
