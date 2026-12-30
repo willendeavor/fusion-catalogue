@@ -339,11 +339,11 @@ def paper_entry(r, papers, related):
     g, i = r["group"], r["group"]["small_group_id"][1]
     classes, unknown = len(r["essentials"]), '<span class="note">Not recorded</span>'
     if r["listed"]:
-        notice = "The paper lists this fusion system, and it was found again for this catalogue with the authors’ GAP package."
+        notice = f"Listed by {cite(papers, 'PS21', '../')}, and found again with their GAP package."
         source = cite(papers, "PS21, " + r["references"][0]["place"], "../")
         realised, heading = f"No, it is exotic, according to {source}", f'{r["id"]}: {paper_label(r)}'
     else:
-        notice = "The paper counts this fusion system but does not list it. It was found for this catalogue with the authors’ GAP package, and the finite group was worked out here."
+        notice = f"Counted but not listed by {cite(papers, 'PS21', '../')}. Found with their GAP package, and the finite group was worked out here."
         if i == 240:
             base = f'two copies of <a href="{r["built_from"]}.html">{r["built_from"]}</a>'
         else:
@@ -362,7 +362,7 @@ def paper_entry(r, papers, related):
     body = f"""
 <h1>{heading}</h1>
 {first_line(r)}
-<p class="warning"><b>Added later, from the list of {cite(papers, "PS21", "../")}. Not in the original database.</b> {notice} <a href="../about.html#added">About these entries</a>.</p>
+<p class="warning"><b>Not in the original database.</b> {notice} <a href="../about.html#added">About these entries</a>.</p>
 {facts_list(facts)}"""
     body += essentials_table(r, columns)
     if r["id"] == MISPRINT:
@@ -411,7 +411,7 @@ def built_entry(r, papers, related, by_id):
     body = f"""
 <h1>{r["id"]}: {paper_label(r)}</h1>
 {first_line(r)}
-<p class="warning"><b>Added later. Not in the original database.</b> It was built for this catalogue from smaller fusion systems. {what} <a href="../methods.html#built">About these entries</a>.</p>
+<p class="warning"><b>Not in the original database.</b> It was built for this catalogue from smaller fusion systems. {what} <a href="../methods.html#built">About these entries</a>.</p>
 {facts_list(facts)}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
     body += related_lists(r, related)
@@ -437,7 +437,7 @@ def named_entry(r, papers, related):
     body = f"""
 <h1>{r["id"]}: fusion system of {group(r["fusion_group"])}</h1>
 {first_line(r)}
-<p class="warning"><b>Added later. Not in the original database.</b> {source}. <a href="../methods.html#named">About these entries</a>.</p>
+<p class="warning"><b>Not in the original database.</b> {source}. <a href="../methods.html#named">About these entries</a>.</p>
 {facts_list(added_facts(r, s, out_s_order(r), realised))}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
     body += reference_list(r, papers)
@@ -501,7 +501,7 @@ def searched_entry(r, papers, related, found):
     body = f"""
 <h1>{title}</h1>
 {first_line(r)}
-<p class="warning"><b>Added later. Not in the original database.</b> It was found for this catalogue with the GAP package of {cite(papers, "PS26", "../")}, and is in their lists. <a href="../methods.html#searched">About these entries</a>.</p>
+<p class="warning"><b>Not in the original database.</b> It was found for this catalogue with the GAP package of {cite(papers, "PS26", "../")}, and is in their lists. <a href="../methods.html#searched">About these entries</a>.</p>
 {facts_list(facts)}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
     body += reference_list(r, papers)
@@ -530,21 +530,13 @@ def listed_entry(r, papers, related):
     body = f"""
 <h1>{r["id"]}</h1>
 {first_line(r)}
-<p class="warning"><b>Added later. Not in the original database.</b> It was found by {source}, and is number {r["listed_number"]} in <a href="{r["listed_url"]}">this file of their repository</a>. If you use it, please cite their <a href="../references.html#PS21">paper</a> and their <a href="../references.html#PS26">repository</a>. <a href="../methods.html#listed">About these entries</a>.</p>
+<p class="warning"><b>Not in the original database.</b> It was found by {source}, and is number {r["listed_number"]} in <a href="{r["listed_url"]}">this file of their repository</a>. If you use it, please cite their <a href="../references.html#PS21">paper</a> and their <a href="../references.html#PS26">repository</a>. <a href="../methods.html#listed">About these entries</a>.</p>
 {facts_list(facts)}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
     body += reference_list(r, papers)
     body += related_lists(r, related)
     return page(f"{r['id']}: fusion system on {g['name']}", body, root="../",
                 description=f"Fusion system {r['id']} on {g['name']}, order {p}^{r['n']}, found by Parker and Semeraro.")
-
-
-# "original_search" in small_systems.py
-ORIGINAL_SEARCH = {
-    "skipped": "The original search skipped this group.", "not finished": "The original search of this group did not finish.",
-    "not reached": "The original search did not come to this group.",
-    "only some": "The original search for all fusion systems did not come to this group, so the original database only has some of those on it.",
-    "almost reduced only": "The original search went through this group only for almost reduced fusion systems."}
 
 
 def small_entry(r, papers, related):
@@ -574,7 +566,7 @@ def small_entry(r, papers, related):
     body = f"""
 <h1>{i}</h1>
 {first_line(r)}
-<p class="warning"><b>Added later. Not in the original database.</b> {ORIGINAL_SEARCH[r["original_search"]]} {"It was found for this catalogue by theory, and then built and tested. A search gave the same number of fusion systems on this group." if r["group"]["small_group_id"] == [15625, 38] else "It was found for this catalogue by theory and not by a search, and then built and tested." if tuple(r["group"]["small_group_id"]) in COUNTED_BY_THEORY else "It was found with Parker and Semeraro’s GAP package."} <a href="../methods.html#small">About these entries</a>.</p>
+<p class="warning"><b>Not in the original database.</b> {"It was found for this catalogue by theory, and then built and tested. A search gave the same number of fusion systems on this group." if r["group"]["small_group_id"] == [15625, 38] else "It was found for this catalogue by theory and not by a search, and then built and tested." if tuple(r["group"]["small_group_id"]) in COUNTED_BY_THEORY else "Found with Parker and Semeraro’s GAP package."} <a href="../methods.html#small">About these entries</a>.</p>
 {facts_list(facts)}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
     body += related_lists(r, related)
@@ -609,7 +601,7 @@ def other_product_entry(r, papers, related, by_id):
     body = f"""
 <h1>{i}</h1>
 {first_line(r, "A direct product of fusion systems,")}
-<p class="warning"><b>Added later. Not in the original database.</b> It was built for this catalogue from its direct factors, and not found by a search. <a href="../methods.html#products">About these entries</a>.</p>
+<p class="warning"><b>Not in the original database.</b> It was built for this catalogue from its direct factors, and not found by a search. <a href="../methods.html#products">About these entries</a>.</p>
 {facts_list(facts)}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
     body += related_lists(r, related)
