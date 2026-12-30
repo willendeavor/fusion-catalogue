@@ -38,7 +38,7 @@ import literature
 import references
 import splittings
 
-VERSION = "1.15"      # also in CITATION.cff. Change it when a system or a status changes
+VERSION = "1.16"      # also in CITATION.cff. Change it when a system or a status changes
 SOURCE = Path("source/magma_library.json")
 OUT = Path("catalogue")
 
