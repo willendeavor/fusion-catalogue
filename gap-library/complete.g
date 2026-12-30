@@ -46,7 +46,7 @@ FactorName := function( R )
 end;
 
 # The exotic reduced fusion systems in tools/small_systems.py
-FCT_Exotic := [ "81.2", "81.16", "81.21", "81.22", "343.8", "343.10" ];
+FCT_Exotic := [ "81.2", "81.16", "81.21", "81.22", "343.8", "343.10", "2401.1", "2401.4" ];
 
 # What tools/small_systems.py needs to know about a fusion system of the library, as a line of tools/small_systems.jsonl
 FactsLine := function( id )
@@ -106,7 +106,8 @@ end;
 # V = S/Phi(S) are a normal p-subgroup of Aut(S) that contains Inn(S), so by the theorem of Schur and Zassenhaus these are
 # the classes of p'-subgroups in the image H of Aut(S) in GL(V). They are found from the trivial group by extensions of prime
 # index. That gives all the solvable ones, which are all of them here: for p = 2 by the theorem of Feit and Thompson, and
-# for the other orders p^n in the catalogue's table because no nonabelian simple group has an order that divides the p'-part of |GL(V)|.
+# for the other orders p^n in the catalogue's table because no nonabelian simple group has an order that divides the p'-part of |H|.
+# For p = 7 that needs |H| to be prime to 5, which fails for C7^4, SmallGroup(16807,78) and C7^5. The function stops on those.
 # They are returned as subgroups of Out, a permutation group, and lift gives generators of the automorphisms of S for one of them.
 ClassesWithoutEssentials := function( S )
   local p, g, V, d, H, G, points, key, layer, next, found, K, N, q, c, x, L, k, same, y, act, gens, aut, lift;
@@ -118,6 +119,7 @@ ClassesWithoutEssentials := function( S )
     gens := List( aut, a -> List( g, x -> ExponentsOfPcElement( g, Image( V, Image( a, PreImagesRepresentative( V, x ) ) ) ) * Z( p )^0 ) );
     G := Group( gens, IdentityMat( d, GF( p ) ) );
   fi;
+  if p = 7 and Size( G ) mod 5 = 0 then Error( "there could be subgroups that are not solvable, which are not counted here" ); fi;
   points := Filtered( AsList( GF( p ) ^ d ), v -> not IsZero( v ) );
   act := ActionHomomorphism( G, points, OnRight, "surjective" ); H := act;
   y := List( ConjugacyClasses( G ), c -> Image( H, Representative( c ) ) );

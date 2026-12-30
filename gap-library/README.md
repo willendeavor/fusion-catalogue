@@ -23,7 +23,8 @@ The IDs are those of the Magma library, so `SmallFusionSystem( 27, 1 )` is the s
 - **19683.644 to 19683.734, 59049.1299 to 59049.1342, 390625.935 to 390625.1030 and 823543.131 to 823543.219** were found by Parker and Semeraro. They are converted from the lists in [their repository](https://github.com/semeraro3733-glitch/FusionSystems), with their agreement. If you use one, please cite [their paper](https://arxiv.org/abs/2003.01600) and the repository. `tools/listed.jsonl` says where each one is in the lists.
 - **128.501 to 128.1266** are not almost reduced either. They are on 319 groups, some that the original search had skipped and others that it went through only for almost reduced fusion systems. Most were found by `complete.g`. Two parts rest on arguments that nobody has reviewed: some subgroups were left out of the search because a separate calculation says that they cannot be essential, and 128.1195 to 128.1266, on SmallGroup(128, 1009), (128, 1578), (128, 2163) and (128, 2320), were found by theory because the search was too slow, and built one by one. With these, the library has every saturated fusion system with an essential subgroup on the groups of order 2^7, according to the searches and these arguments.
 - **729.1323 to 729.2108** are not almost reduced either. They were found by `complete.g` on 22 groups: some that the original search had skipped, others that it went through only for almost reduced fusion systems, and SmallGroup(729, 479), where it did not finish. With these, the library has every saturated fusion system with an essential subgroup on the groups of order 3^6, according to the search. On SmallGroup(729, 65), (729, 67), (729, 290), (729, 325) and (729, 425) the number rests on arguments that nobody has reviewed.
-- **256.255 to 256.267, 2187.869 to 2187.898, 78125.179 to 78125.368 and 117649.378 to 117649.403** are the direct products of orders 2^8, 3^7, 5^7 and 7^6 that were missing, are not almost reduced, and have an essential subgroup in each indecomposable factor. They only have their two `factors`. Orders 5^6 and 7^5 had none missing.
+- **16807.76 to 16807.2096** are not almost reduced either. They are on SmallGroup(16807, 43), where the original search did not finish, and on five of the groups after it, which that search did not come to. Those on SmallGroup(16807, 77), 16807.427 to 16807.2096, were found by theory because the search was too slow, and built one by one. The others were found by a search. With these, the library has every saturated fusion system with an essential subgroup on the groups of order 7^5, according to the search and that argument, which Wilbur Halford has checked and which has not been published.
+- **256.255 to 256.267, 2187.869 to 2187.898, 78125.179 to 78125.368 and 117649.378 to 117649.403** are the direct products of orders 2^8, 3^7, 5^7 and 7^6 that were missing, are not almost reduced, and have an essential subgroup in each indecomposable factor. They only have their two `factors`. Order 5^6 had none missing.
 - **15625.294, .298 and .301** are damaged in the Magma library. These are the same fusion systems, found again.
 - **2187.853, 1024.15 and 1024.16** are damaged in the Magma library too. These are the same fusion systems, rebuilt by `recover.g` from the undamaged part of their records.
 
@@ -31,7 +32,7 @@ The IDs are those of the Magma library, so `SmallFusionSystem( 27, 1 )` is the s
 
 ## Direct products that are not listed
 
-For orders up to 2^7, 3^6, 5^5 and 7^4 the library has every direct product with an essential subgroup. For larger orders, a direct product is only added if each of its indecomposable factors has an essential subgroup. All that fit this rule are there for orders 2^8, 3^7, 5^6, 5^7, 7^5 and 7^6. For larger orders, only the products of almost reduced fusion systems were added, so many that fit are missing. The Methods page of the site has the numbers. The original database was kept whole, so it also has some that do not fit.
+For orders up to 2^7, 3^6, 5^5 and 7^5 the library has every direct product with an essential subgroup. For larger orders, a direct product is only added if each of its indecomposable factors has an essential subgroup. All that fit this rule are there for orders 2^8, 3^7, 5^6, 5^7 and 7^6. For larger orders, only the products of almost reduced fusion systems were added, so many that fit are missing. The Methods page of the site has the numbers. The original database was kept whole, so it also has some that do not fit.
 
 Those that do not fit are F x C, where F is a fusion system in the library and C has no essential subgroups. `factors.jsonl` has 872 such C, with IDs such as `8.w3`: all of those on groups of order up to 2^5, 3^4, 5^3 and 7^2. This builds any product of two fusion systems with an ID:
 
@@ -44,7 +45,6 @@ Those that do not fit are F x C, where F is a fusion system in the library and C
 | 2^8 | 2,029 | 134 |
 | 3^7 | 7,700 | 185 |
 | 5^6 | 4,563 | 138 |
-| 7^5 | 1,126 | 0 |
 
 Take one F for each entry that has an essential subgroup in every indecomposable factor, and one C for each line of `factors.jsonl` of the right order. This gives each of these products exactly once, because the factorisation into indecomposable fusion systems is unique. The numbers are right if the lists for the smaller orders are complete.
 
