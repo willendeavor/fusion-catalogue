@@ -378,14 +378,14 @@ def built_entry(r, papers, related, by_id):
     g, p, classes = r["group"], r["p"], len(r["essentials"])
     label, m = built_label(r, link), r["index_in_product"]
     if r["factors"]:
-        what = f"It is the direct product of {' and '.join(map(link, r['factors']))}."
+        what = f"The direct product of {' and '.join(map(link, r['factors']))}."
         parts = [product_group(by_id[f], by_id) for f in r["factors"]]
     elif r["swaps_factors"]:
-        what = f"It is {'a subsystem of index ' + str(m) + ' in ' if m > 1 else ''}the product of two copies of {link(r['inside'][0])}, extended by an automorphism that swaps them."
+        what = f"{'A subsystem of index ' + str(m) + ' in the' if m > 1 else 'The'} product of two copies of {link(r['inside'][0])}, extended by an automorphism that swaps them."
         if m > 1:
-            what += " It has automorphisms that swap the two copies."
+            what += " Some of its own automorphisms swap the two copies."
     else:
-        what = f"It is a subsystem of index {m} in the product of {link(r['inside'][0])} and {link(r['inside'][1])}, and maps onto both."
+        what = f"A subsystem of index {m} in the product of {link(r['inside'][0])} and {link(r['inside'][1])} that maps onto both."
     exotic = [i for i in dict.fromkeys(r["inside"]) if by_id[i]["realisation"] == "exotic"]
     identified = "The images on the two factors were identified by a calculation made for this catalogue."
     realised = {
@@ -411,7 +411,7 @@ def built_entry(r, papers, related, by_id):
     body = f"""
 <h1>{r["id"]}: {paper_label(r)}</h1>
 {first_line(r)}
-<p class="warning"><b>Not in the original database.</b> It was built for this catalogue from smaller fusion systems. {what} <a href="../methods.html#built">About these entries</a>.</p>
+<p class="warning"><b>Not in the original database.</b> {what} <a href="../methods.html#built">About these entries</a>.</p>
 {facts_list(facts)}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
     body += related_lists(r, related)
@@ -427,11 +427,11 @@ def named_entry(r, papers, related):
     """The page of a system that was built from a finite group, because a paper lists it and the database does not have it."""
     g, p, classes = r["group"], r["p"], len(r["essentials"])
     s = shape_html(g["name"])
-    realised, source = f"{math('<i>G</i> =')} {group(r['fusion_group'])}", "It was built for this catalogue from that group"
+    realised, source = f"{math('<i>G</i> =')} {group(r['fusion_group'])}", "Built from the finite group in the title"
     if r["references"]:
         first = r["references"][0]
         realised += f", from {cite(papers, first['paper'] + ', ' + first['place'], '../')}"
-        source = "It is in a published list, and was built for this catalogue"
+        source = "Built from a finite group in a published list"
     if r["same_for"]:
         realised += f". It is also the fusion system of {typeset(r['same_for'])}"
     body = f"""
@@ -501,7 +501,7 @@ def searched_entry(r, papers, related, found):
     body = f"""
 <h1>{title}</h1>
 {first_line(r)}
-<p class="warning"><b>Not in the original database.</b> It was found for this catalogue with the GAP package of {cite(papers, "PS26", "../")}, and is in their lists. <a href="../methods.html#searched">About these entries</a>.</p>
+<p class="warning"><b>Not in the original database.</b> Found with {cite(papers, "PS26", "../")}’s GAP package, and also in their lists. <a href="../methods.html#searched">About these entries</a>.</p>
 {facts_list(facts)}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
     body += reference_list(r, papers)
@@ -530,7 +530,7 @@ def listed_entry(r, papers, related):
     body = f"""
 <h1>{r["id"]}</h1>
 {first_line(r)}
-<p class="warning"><b>Not in the original database.</b> It was found by {source}, and is number {r["listed_number"]} in <a href="{r["listed_url"]}">this file of their repository</a>. If you use it, please cite their <a href="../references.html#PS21">paper</a> and their <a href="../references.html#PS26">repository</a>. <a href="../methods.html#listed">About these entries</a>.</p>
+<p class="warning"><b>Not in the original database.</b> Found by {source}, number {r["listed_number"]} in <a href="{r["listed_url"]}">this file of their repository</a>. If you use it, please cite their <a href="../references.html#PS21">paper</a> and <a href="../references.html#PS26">repository</a>. <a href="../methods.html#listed">About these entries</a>.</p>
 {facts_list(facts)}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
     body += reference_list(r, papers)
@@ -566,7 +566,7 @@ def small_entry(r, papers, related):
     body = f"""
 <h1>{i}</h1>
 {first_line(r)}
-<p class="warning"><b>Not in the original database.</b> {"It was found for this catalogue by theory, and then built and tested. A search gave the same number of fusion systems on this group." if r["group"]["small_group_id"] == [15625, 38] else "It was found for this catalogue by theory and not by a search, and then built and tested." if tuple(r["group"]["small_group_id"]) in COUNTED_BY_THEORY else "Found with Parker and Semeraro’s GAP package."} <a href="../methods.html#small">About these entries</a>.</p>
+<p class="warning"><b>Not in the original database.</b> {"Found with a theoretical argument, then built and tested in GAP. A separate search gave the same number on this group." if r["group"]["small_group_id"] == [15625, 38] else "Found with a theoretical argument, then built and tested in GAP." if tuple(r["group"]["small_group_id"]) in COUNTED_BY_THEORY else "Found with Parker and Semeraro’s GAP package."} <a href="../methods.html#small">About these entries</a>.</p>
 {facts_list(facts)}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
     body += related_lists(r, related)
@@ -601,7 +601,7 @@ def other_product_entry(r, papers, related, by_id):
     body = f"""
 <h1>{i}</h1>
 {first_line(r, "A direct product of fusion systems,")}
-<p class="warning"><b>Not in the original database.</b> It was built for this catalogue from its direct factors, and not found by a search. <a href="../methods.html#products">About these entries</a>.</p>
+<p class="warning"><b>Not in the original database.</b> Built from its direct factors. <a href="../methods.html#products">About these entries</a>.</p>
 {facts_list(facts)}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
     body += related_lists(r, related)
