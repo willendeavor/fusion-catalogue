@@ -474,8 +474,9 @@ def searched_realised(r, papers, found):
     size = f"{math(f'|{OUT_S}|')} is that of an extension of {math(simple)} by a group of order {k}" if simple else ""
     source = lambda key, place="": cite(papers, key + (f", {place}" if place else ""), "../")
     given = source(r["status_source"][0], r["status_source"][1] or "") if r["status_source"] else ""
-    listed = "is exotic" if known == "probably_exotic" else "comes from a finite group"
-    conjecture = f'<b>This is a conjecture</b>, worked out here. {source("PS26")} also say that it {listed}. <a href="../methods.html#searched">Why</a>'
+    listed = "it is exotic" if known == "probably_exotic" else "it comes from a finite group"
+    agree = f"but {source('PS26')}’s lists also say {listed}. {methods_link('searched')}"
+    conjecture = f"<b>This is a conjecture</b>, {agree}"
     if known == "named":
         G = math(f"<i>G</i> = {group_html(r['fusion_group'])}")
         if simple:
@@ -493,17 +494,17 @@ def searched_realised(r, papers, found):
     else:
         below = [by_id[i] for i in r["reduces_to"] or []]
         residual = math(f"O<sup>{p}′</sup>({FUSION})")
-        smaller = f"{residual} is {'one of ' if len(below) > 1 else ''}{' and '.join(link(x['id']) for x in below)}"
+        smaller = f"{residual} is {' or '.join(link(x['id']) for x in below)}"
         because = {
-            "isomorphism": lambda: f"a calculation in GAP found an isomorphism with the fusion system of {math(typeset(r['probable_group']))}",
-            "classical": lambda: f"{math(f'Aut<sub>{FUSION}</sub>(5<sup>6</sup>)')} and {math(f'|{OUT_S}|')} are those of {math(typeset(r['probable_group']))}",
-            "strongly_closed": lambda: "a subgroup of order 3<sup>6</sup> is strongly closed, and no normal subsystem is on it",
-            "polynomial": lambda: f"{math(FUSION)} has the same {math(f'O<sup>{p}′</sup>')} as the exotic fusion system {link(largest)}",
-            "residual": lambda: f"{smaller}, and {'both are exotic' if len(below) > 1 else 'that is exotic' if known == 'probably_exotic' else 'that comes from a finite group' if below[0]['realisation'] != 'probably_realised' else 'that probably does'}",
+            "isomorphism": lambda: f", from {math(typeset(r['probable_group']))}",
+            "classical": lambda: f", from {math(typeset(r['probable_group']))}, because {math(f'Aut<sub>{FUSION}</sub>(5<sup>6</sup>)')} and {math(f'|{OUT_S}|')} are the same",
+            "strongly_closed": lambda: ", because a subgroup of order 3<sup>6</sup> is strongly closed, and no normal subsystem is on it",
+            "polynomial": lambda: f", because {math(FUSION)} has the same {math(f'O<sup>{p}′</sup>')} as {link(largest)}, which is exotic",
+            "residual": lambda: f", because {smaller}, {'and both are exotic' if len(below) > 1 else 'which is exotic' if known == 'probably_exotic' else 'which comes from a finite group' if below[0]['realisation'] != 'probably_realised' else 'which probably comes from one'}",
         }[r["reason"]]()
         if r["reason"] == "isomorphism":
-            conjecture = conjecture.replace("This is a conjecture</b>, worked out here", "This was computed here</b> and has not been reviewed")
-        realised = f"{'Probably not' if known == 'probably_exotic' else 'Probably'}: {because}. {conjecture}"
+            conjecture = f"A calculation in GAP found an isomorphism, <b>but nobody has reviewed it</b>. {source('PS26')}’s lists also say {listed}. {methods_link('searched')}"
+        realised = f"{'Probably not' if known == 'probably_exotic' else 'Probably'}{because}. {conjecture}"
     return realised
 
 
@@ -541,10 +542,10 @@ def listed_entry(r, papers, related):
             s += f", where {math('w')} generates the multiplicative group of the field with 9 elements"
     s += f", {typeset(r['about_group'])}" if r["about_group"] else ""
     if r["realisation"] == "exotic_by_list":
-        realised = f"<b>No, it is exotic, according to the lists of {source}</b>. "
+        realised = f"No, it is exotic, according to {source}’s lists. "
     else:
-        realised = f"<b>Yes, according to the lists of {source}</b>, for {math(listed_html(r['listed_finite_groups']))}. "
-    realised += '<a href="../methods.html#listed">What this rests on</a>.'
+        realised = f"Yes, from {math(listed_html(r['listed_finite_groups']))}, according to {source}’s lists. "
+    realised += "<b>The proofs are not published yet.</b>"
     found = (f'Found by {source}, number {r["listed_number"]} in <a href="{r["listed_url"]}">this file of their repository</a>. If you use it, please cite their '
              f'<a href="../references.html#PS21">paper</a> and <a href="../references.html#PS26">repository</a>. {methods_link("listed")}')
     facts = added_facts(r, s, out_s_order(r), realised, found, papers=papers)
