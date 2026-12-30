@@ -9,7 +9,7 @@ from paper_systems import MISPRINT
 from simplicity import FROM_PAPERS, is_product
 from small_systems import COUNTED_BY_THEORY, outside_brackets
 from site_text import (
-    AUT_S, CORE, FOCAL, FUSION, HYPERFOCAL, LIST_LIMIT, OUT_S, REDUCTION, RESIDUAL, built_label, cite, group, group_html,
+    AUT_S, CORE, FOCAL, FUSION, HYPERFOCAL, LIST_LIMIT, OUT_S, REDUCTION, RESIDUAL, cite, group, group_html,
     id_list, listed_html, math, page, paper_label, paper_list, plural, power, sentence, shape_html, system_name, typeset)
 
 
@@ -48,13 +48,12 @@ def added_columns(p, no_name):
             (f"|{math(OUT_E)}|", True, lambda e: f"{e['out_order']:,}")]
 
 
-def added_facts(r, s, out_s, realised, more=(), papers=None):
+def added_facts(r, s, out_s, realised, source, papers=None):
     """The facts about a system that was added later. All of these are almost reduced, and none is constrained."""
     g, p = r["group"], r["p"]
     return [
         (math("<i>S</i>"), s),
         (math("|Z(<i>S</i>)|, |<i>S</i>′|"), math(f"{power(p, g['centre_order'])}, {power(p, g['derived_order'])}")),
-        *more,
         (math(f"|{AUT_S}|"), f"{r['out_S']['aut_order']:,}"),
         out_s,
         (math(f"|{CORE}|"), math("1")),
@@ -62,6 +61,7 @@ def added_facts(r, s, out_s, realised, more=(), papers=None):
         *almost_reduced_facts(r, papers),
         ("Constrained", "No"),
         ("From a finite group", realised),
+        ("Source", source),
     ]
 
 
@@ -295,6 +295,16 @@ def factors_text(r):
     return "Indecomposable" if r["indecomposable"] else "None recorded"
 
 
+def original_source(r):
+    """Where an entry of the original database is in Magma, unless its file there is or was damaged."""
+    command = "" if r["status"] == "restored" or r["repaired"] else f", as <code>SmallFusionSystem({r['order']}, {r['index']})</code>"
+    return "Original Magma library" + command
+
+
+def about_link(anchor, name="methods"):
+    return f'<a href="../{name}.html#{anchor}">About these entries</a>.'
+
+
 def entry(r, by_id, papers, related):
     """The page of a system of the original database. related has the links to other entries, from Links in build_site.py."""
     g, p, i = r["group"], r["p"], r["id"]
@@ -312,6 +322,7 @@ def entry(r, by_id, papers, related):
         ("Constrained", yes(r["constrained"])),
         ("Direct factors", factors_text(r)),
         ("From a finite group", realised_text(r, by_id, papers)),
+        ("Source", original_source(r)),
     ]
     body = f"""
 <h1>{i}</h1>
@@ -351,7 +362,7 @@ def paper_entry(r, papers, related):
         realised = f"{math('<i>G</i> =')} {group(r['fusion_group'])}. This extends {base} by {r['extension']}"
         heading = f"{r['id']}: fusion system of {group(r['fusion_group'])}"
     name = f"{group(r['out_S']['name'])}, order {r['out_S']['order']}" if r["out_S"]["name"] else f"Order {r['out_S']['order']:,}"
-    facts = added_facts(r, f"{group(g['name'])}, SmallGroup({r['order']}, {i})", (math(OUT_S), name), realised)
+    facts = added_facts(r, f"{group(g['name'])}, SmallGroup({r['order']}, {i})", (math(OUT_S), name), realised, f"{notice} {about_link('added', 'about')}")
 
     def automiser(e):
         if not e["out_name"]:
@@ -362,7 +373,6 @@ def paper_entry(r, papers, related):
     body = f"""
 <h1>{heading}</h1>
 {first_line(r)}
-<p class="warning"><b>Not in the original database.</b> {notice} <a href="../about.html#added">About these entries</a>.</p>
 {facts_list(facts)}"""
     body += essentials_table(r, columns)
     if r["id"] == MISPRINT:
@@ -376,7 +386,7 @@ def paper_entry(r, papers, related):
 def built_entry(r, papers, related, by_id):
     """The page of a system that was built from a direct product."""
     g, p, classes = r["group"], r["p"], len(r["essentials"])
-    label, m = built_label(r, link), r["index_in_product"]
+    m = r["index_in_product"]
     if r["factors"]:
         what = f"The direct product of {' and '.join(map(link, r['factors']))}."
         parts = [product_group(by_id[f], by_id) for f in r["factors"]]
@@ -407,11 +417,10 @@ def built_entry(r, papers, related, by_id):
     if g.get("direct_factors"):
         parts = [f"SmallGroup({x[0]}, {x[1]})" if len(x) == 2 else group(x[0]) for x in g["direct_factors"]]
         small = f", the direct product of {', '.join(parts[:-1])} and {parts[-1]}"
-    facts = added_facts(r, group(g["name"]) + small, out_s_order(r), realised, more=[("Built from", label)])
+    facts = added_facts(r, group(g["name"]) + small, out_s_order(r), realised, f"{what} {about_link('built')}")
     body = f"""
 <h1>{r["id"]}: {paper_label(r)}</h1>
 {first_line(r)}
-<p class="warning"><b>Not in the original database.</b> {what} <a href="../methods.html#built">About these entries</a>.</p>
 {facts_list(facts)}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
     body += related_lists(r, related)
@@ -437,8 +446,7 @@ def named_entry(r, papers, related):
     body = f"""
 <h1>{r["id"]}: fusion system of {group(r["fusion_group"])}</h1>
 {first_line(r)}
-<p class="warning"><b>Not in the original database.</b> {source}. <a href="../methods.html#named">About these entries</a>.</p>
-{facts_list(added_facts(r, s, out_s_order(r), realised))}"""
+{facts_list(added_facts(r, s, out_s_order(r), realised, f"{source}. {about_link('named')}"))}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
     body += reference_list(r, papers)
     body += related_lists(r, related)
@@ -496,12 +504,12 @@ def searched_entry(r, papers, related, found):
     name = (group(g["name"]) + (f", {small}" if small else "")) if named else small
     if r["about_group"]:
         name += f", {typeset(r['about_group'])}"
-    facts = added_facts(r, name, out_s_order(r), searched_realised(r, papers, found), papers=papers)
+    facts = added_facts(r, name, out_s_order(r), searched_realised(r, papers, found),
+                        f"Found with {cite(papers, 'PS26', '../')}’s GAP package, and also in their lists. {about_link('searched')}", papers=papers)
     title = f"{r['id']}: fusion system of {group(r['fusion_group'])}" if r["fusion_group"] else r["id"]
     body = f"""
 <h1>{title}</h1>
 {first_line(r)}
-<p class="warning"><b>Not in the original database.</b> Found with {cite(papers, "PS26", "../")}’s GAP package, and also in their lists. <a href="../methods.html#searched">About these entries</a>.</p>
 {facts_list(facts)}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
     body += reference_list(r, papers)
@@ -526,11 +534,12 @@ def listed_entry(r, papers, related):
     else:
         realised = f"<b>Yes, according to the lists of {source}</b>, for {math(listed_html(r['listed_finite_groups']))}. "
     realised += '<a href="../methods.html#listed">What this rests on</a>.'
-    facts = added_facts(r, s, out_s_order(r), realised, papers=papers)
+    found = (f'Found by {source}, number {r["listed_number"]} in <a href="{r["listed_url"]}">this file of their repository</a>. If you use it, please cite their '
+             f'<a href="../references.html#PS21">paper</a> and <a href="../references.html#PS26">repository</a>. {about_link("listed")}')
+    facts = added_facts(r, s, out_s_order(r), realised, found, papers=papers)
     body = f"""
 <h1>{r["id"]}</h1>
 {first_line(r)}
-<p class="warning"><b>Not in the original database.</b> Found by {source}, number {r["listed_number"]} in <a href="{r["listed_url"]}">this file of their repository</a>. If you use it, please cite their <a href="../references.html#PS21">paper</a> and <a href="../references.html#PS26">repository</a>. <a href="../methods.html#listed">About these entries</a>.</p>
 {facts_list(facts)}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
     body += reference_list(r, papers)
@@ -551,6 +560,11 @@ def small_entry(r, papers, related):
     else:
         realised = (f"{by_theorem_answer(r)}Its <a href=\"../methods.html#small\">reduction</a> is {link(r['reduction'])}, the fusion system of a finite group. "
                     f"A calculation made for this catalogue found the isomorphism, and {cite(papers, 'BMOR21, Corollary D', '../')} does the rest.")
+    found = "Found with Parker and Semeraro’s GAP package."
+    if tuple(g["small_group_id"]) in COUNTED_BY_THEORY:
+        found = "Found with a theoretical argument, then built and tested in GAP."
+    if g["small_group_id"] == [15625, 38]:
+        found = "Found with a theoretical argument, then built and tested in GAP. A separate search gave the same number on this group."
     facts = [
         (math("<i>S</i>"), s),
         (math("|Z(<i>S</i>)|, |<i>S</i>′|"), math(f"{power(p, g['centre_order'])}, {power(p, g['derived_order'])}")),
@@ -562,11 +576,11 @@ def small_entry(r, papers, related):
         ("Constrained", "Yes" if r["constrained"] else "No"),
         ("Direct factors", factors_text({"factors": None, **r}) if r["computed_factors"] else f"Indecomposable, <b>{CALCULATED}</b>."),
         ("From a finite group", realised),
+        ("Source", f"{found} {about_link('small')}"),
     ]
     body = f"""
 <h1>{i}</h1>
 {first_line(r)}
-<p class="warning"><b>Not in the original database.</b> {"Found with a theoretical argument, then built and tested in GAP. A separate search gave the same number on this group." if r["group"]["small_group_id"] == [15625, 38] else "Found with a theoretical argument, then built and tested in GAP." if tuple(r["group"]["small_group_id"]) in COUNTED_BY_THEORY else "Found with Parker and Semeraro’s GAP package."} <a href="../methods.html#small">About these entries</a>.</p>
 {facts_list(facts)}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
     body += related_lists(r, related)
@@ -597,11 +611,11 @@ def other_product_entry(r, papers, related, by_id):
         ("Constrained", "Yes" if r["constrained"] else "No"),
         ("Direct factors", factors),
         ("From a finite group", realised),
+        ("Source", f"Built from its direct factors. {about_link('products')}"),
     ]
     body = f"""
 <h1>{i}</h1>
 {first_line(r, "A direct product of fusion systems,")}
-<p class="warning"><b>Not in the original database.</b> Built from its direct factors. <a href="../methods.html#products">About these entries</a>.</p>
 {facts_list(facts)}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
     body += related_lists(r, related)
