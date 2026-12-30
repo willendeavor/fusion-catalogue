@@ -23,6 +23,13 @@ def facts_list(facts):
     return f'<dl class="facts">{"".join(f"<dt>{a}</dt><dd>{b}</dd>" for a, b in facts)}</dl>'
 
 
+def first_line(r, what="A fusion system"):
+    """The sentence under the title. It does not name S, because the facts below it start with S."""
+    classes = len(r["essentials"])
+    essentials = plural(classes, f"{math(FUSION)}-conjugacy class", f"{math(FUSION)}-conjugacy classes") + " of essential subgroups" if classes else "no essential subgroups"
+    return f'<p class="lead">{what} on a group of order {math(power(r["p"], r["order"]))}, with {essentials}.</p>'
+
+
 def essentials_table(r, columns):
     """The table of the essential subgroups. A column is its heading, whether it holds numbers, and its text for a class E."""
     cell = lambda numbers: ' class="num"' if numbers else ""
@@ -308,7 +315,7 @@ def entry(r, by_id, papers, related):
     ]
     body = f"""
 <h1>{i}</h1>
-<p class="lead">Fusion system on {group(g["name"])}, a group of order {math(f"{p}<sup>{r['n']}</sup>")}, with {plural(classes, "class", "classes") if classes else "no classes"} of essential subgroups.</p>{warning(r, related.replaces, related.copy)}
+{first_line(r)}{warning(r, related.replaces, related.copy)}
 {facts_list(facts)}"""
     if r["flags_source"] == "recomputed":
         body += '\n<p class="note">The core and focal subgroup were computed for this catalogue, not in Magma. <a href="../methods.html#checks">How this was checked</a>.</p>'
@@ -354,7 +361,7 @@ def paper_entry(r, papers, related):
     columns.insert(3, (math(OUT_E), False, automiser))
     body = f"""
 <h1>{heading}</h1>
-<p class="lead">Fusion system on {group(g["name"])}, a group of order {math("5<sup>6</sup>")}, with {plural(classes, "class", "classes")} of essential subgroups.</p>
+{first_line(r)}
 <p class="warning"><b>Added later, from the list of {cite(papers, "PS21", "../")}. Not in the original database.</b> {notice} <a href="../about.html#added">About these entries</a>.</p>
 {facts_list(facts)}"""
     body += essentials_table(r, columns)
@@ -403,7 +410,7 @@ def built_entry(r, papers, related, by_id):
     facts = added_facts(r, group(g["name"]) + small, out_s_order(r), realised, more=[("Built from", label)])
     body = f"""
 <h1>{r["id"]}: {paper_label(r)}</h1>
-<p class="lead">Fusion system on {group(g["name"])}, a group of order {math(f"{p}<sup>{r['n']}</sup>")}, with {plural(classes, "class", "classes")} of essential subgroups.</p>
+{first_line(r)}
 <p class="warning"><b>Added later. Not in the original database.</b> It was built for this catalogue from smaller fusion systems. {what} <a href="../methods.html#built">About these entries</a>.</p>
 {facts_list(facts)}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
@@ -429,7 +436,7 @@ def named_entry(r, papers, related):
         realised += f". It is also the fusion system of {typeset(r['same_for'])}"
     body = f"""
 <h1>{r["id"]}: fusion system of {group(r["fusion_group"])}</h1>
-<p class="lead">Fusion system on {s}, a group of order {math(f"{p}<sup>{r['n']}</sup>")}, with {plural(classes, "class", "classes")} of essential subgroups.</p>
+{first_line(r)}
 <p class="warning"><b>Added later. Not in the original database.</b> {source}. <a href="../methods.html#named">About these entries</a>.</p>
 {facts_list(added_facts(r, s, out_s_order(r), realised))}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
@@ -491,10 +498,9 @@ def searched_entry(r, papers, related, found):
         name += f", {typeset(r['about_group'])}"
     facts = added_facts(r, name, out_s_order(r), searched_realised(r, papers, found), papers=papers)
     title = f"{r['id']}: fusion system of {group(r['fusion_group'])}" if r["fusion_group"] else r["id"]
-    on = group(g["name"]) if named else small
     body = f"""
 <h1>{title}</h1>
-<p class="lead">Fusion system on {on}, a group of order {math(f"{p}<sup>{r['n']}</sup>")}, with {plural(classes, "class", "classes")} of essential subgroups.</p>
+{first_line(r)}
 <p class="warning"><b>Added later. Not in the original database.</b> It was found for this catalogue with the GAP package of {cite(papers, "PS26", "../")}, and is in their lists. <a href="../methods.html#searched">About these entries</a>.</p>
 {facts_list(facts)}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
@@ -523,7 +529,7 @@ def listed_entry(r, papers, related):
     facts = added_facts(r, s, out_s_order(r), realised, papers=papers)
     body = f"""
 <h1>{r["id"]}</h1>
-<p class="lead">Fusion system on {name}, a group of order {math(f"{p}<sup>{r['n']}</sup>")}, with {plural(classes, "class", "classes")} of essential subgroups.</p>
+{first_line(r)}
 <p class="warning"><b>Added later. Not in the original database.</b> It was found by {source}, and is number {r["listed_number"]} in <a href="{r["listed_url"]}">this file of their repository</a>. If you use it, please cite their <a href="../references.html#PS21">paper</a> and their <a href="../references.html#PS26">repository</a>. <a href="../methods.html#listed">About these entries</a>.</p>
 {facts_list(facts)}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
@@ -567,8 +573,8 @@ def small_entry(r, papers, related):
     ]
     body = f"""
 <h1>{i}</h1>
-<p class="lead">Fusion system on {group(g["name"])}, a group of order {math(f"{p}<sup>{r['n']}</sup>")}, with {plural(classes, "class", "classes")} of essential subgroups.</p>
-<p class="warning"><b>Added later. Not in the original database.</b> {ORIGINAL_SEARCH[r["original_search"]]} {"It was found for this catalogue by theory, and then built and tested. A search gave the same number of fusion systems on this group." if r["group"]["small_group_id"] == [15625, 38] else "It was found for this catalogue by theory and not by a search, and then built and tested." if tuple(r["group"]["small_group_id"]) in COUNTED_BY_THEORY else "It was found for this catalogue with Parker and Semeraro’s GAP package."} <a href="../methods.html#small">About these entries</a>.</p>
+{first_line(r)}
+<p class="warning"><b>Added later. Not in the original database.</b> {ORIGINAL_SEARCH[r["original_search"]]} {"It was found for this catalogue by theory, and then built and tested. A search gave the same number of fusion systems on this group." if r["group"]["small_group_id"] == [15625, 38] else "It was found for this catalogue by theory and not by a search, and then built and tested." if tuple(r["group"]["small_group_id"]) in COUNTED_BY_THEORY else "It was found with Parker and Semeraro’s GAP package."} <a href="../methods.html#small">About these entries</a>.</p>
 {facts_list(facts)}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
     body += related_lists(r, related)
@@ -602,7 +608,7 @@ def other_product_entry(r, papers, related, by_id):
     ]
     body = f"""
 <h1>{i}</h1>
-<p class="lead">Direct product of fusion systems on {group(g["name"])}, a group of order {math(f"{p}<sup>{r['n']}</sup>")}, with {plural(classes, "class", "classes")} of essential subgroups.</p>
+{first_line(r, "A direct product of fusion systems,")}
 <p class="warning"><b>Added later. Not in the original database.</b> It was built for this catalogue from its direct factors, and not found by a search. <a href="../methods.html#products">About these entries</a>.</p>
 {facts_list(facts)}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
