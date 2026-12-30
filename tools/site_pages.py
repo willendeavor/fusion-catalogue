@@ -30,7 +30,11 @@ def missing():
 
 
 def overview(records, library, coverage):
-    count = {(c["p"], c["n"]): c["library"]["total"] for c in coverage}
+    kinds = [       # the choices above the table: the key, the value of the filter on the Browse page, the button and the words for links
+        ("total", "", "All", ""), ("almost_reduced", "1", "Almost reduced", "almost reduced "),
+        ("reduced", "2", "Reduced", "reduced "), ("simple", "3", "Simple", "simple ")]
+    counts = {(c["p"], c["n"]): [c["library"][key] for key, *_ in kinds] for c in coverage}
+    count = {order: numbers[0] for order, numbers in counts.items()}
     primes, exponents = sorted({p for p, _ in count}), sorted({n for _, n in count})
     most = max(count.values())
     rows = []
@@ -39,9 +43,12 @@ def overview(records, library, coverage):
         for p in primes:
             c = count.get((p, n))
             shade = round(100 * log(c) / log(most)) if c else 0     # by logarithm, so that 5 and 1,318 can both be seen
-            row += (f'<td style="--shade: {shade}%"><a href="browse.html?p={p}&amp;n={n}" aria-label="Order {p}^{n}: {plural(c, "fusion system")}">'
+            row += (f'<td style="--shade: {shade}%" data-counts="{" ".join(map(str, counts[p, n]))}"><a href="browse.html?p={p}&amp;n={n}" aria-label="Order {p}^{n}: {plural(c, "fusion system")}">'
                     f'<span class="total">{c:,}</span></a></td>' if c else '<td class="none">–</td>')
         rows.append(f"<tr>{row}</tr>")
+    choices = "".join(
+        f'<label><input type="radio" name="show" value="{key.replace("_", "-")}"{" checked" if key == "total" else ""}>'
+        f'<span>{text} <b>{sum(numbers[k] for numbers in counts.values()):,}</b></span></label>' for k, (key, _, text, _) in enumerate(kinds))
 
     last = {c["order"]: max(r["index"] for r in library if r["order"] == c["order"]) for c in coverage}
     almost = lambda r: r["almost_reduced"]
@@ -65,12 +72,13 @@ def overview(records, library, coverage):
 <form class="jump" id="jump"><label>Go to a fusion system by ID, such as 27.1
 <input type="text" name="id" inputmode="decimal" autocomplete="off" required pattern="\\s*\\d+\\.\\d+\\s*" title="An ID is the order of S, a dot, then an index: 27.1"></label><button>Open</button></form>
 <h2>Fusion systems by order of <i>S</i></h2>
-<p class="note">Each number counts all the fusion systems in the catalogue on groups of that order. The About page <a href="about.html#simple">counts the almost reduced, reduced and simple ones</a>.</p>
-<table class="grid">
+<p class="note">Each number counts the fusion systems in the catalogue on groups of that order, so a 0 does not mean that there are none. Every simple one here is reduced, and every reduced one is almost reduced. Which ones are reduced or simple was <a href="methods.html#simple">calculated with FusionConstructions</a>, and nobody has reviewed that. The About page has <a href="about.html#simple">those numbers in one table</a>.</p>
+<fieldset class="show" id="show" hidden><legend>Fusion systems to count</legend>{choices}</fieldset>
+<table class="grid" id="orders">
 <thead><tr><th scope=col>|<i>S</i>|</th>{"".join(f"<th scope=col><i>p</i> = {p}</th>" for p in primes)}</tr></thead>
 <tbody>{"".join(rows)}</tbody>
 </table>
-<p class="note">The original database, the library SmallFusionSystems of the Magma package <a href="{MAGMA}">fusion-systems</a>, has {len(records):,} of these. The other {len(library) - len(records):,} were <a href="about.html#added">added later</a>. The About page has <a href="about.html#complete">the original number for each order</a>.</p>
+<p class="note">The original database, the library SmallFusionSystems of the Magma package <a href="{MAGMA}">fusion-systems</a>, has {len(records):,} of the {len(library):,}. The other {len(library) - len(records):,} were <a href="about.html#added">added later</a>. The About page has <a href="about.html#complete">the original number for each order</a>.</p>
 <p class="note">These are the fusion systems found so far, not a classification. <a href="about.html#complete">See what was searched</a>, and <a href="small-orders.html">the smallest orders</a>, where the lists are complete according to a computer search.</p>
 <h2>Places to start</h2>
 <ul class="views">{items}</ul>
@@ -81,6 +89,30 @@ document.querySelector("#jump").addEventListener("submit", e => {{
   const last = {json.dumps(last)};
   location.href = index >= 1 && index <= last[order] ? `fs/${{order}}.${{index}}.html` : `browse.html?q=${{order}}.${{index}}`;
 }});
+(() => {{
+  const kinds = {json.dumps([[key.replace("_", "-"), value, words] for key, value, _, words in kinds])};
+  const show = document.querySelector("#show"), cells = [...document.querySelectorAll("#orders [data-counts]")];
+  const counts = cells.map(cell => cell.dataset.counts.split(" ").map(Number));
+  function update() {{
+    const k = kinds.findIndex(([key]) => key === show.querySelector(":checked").value), [key, value, words] = kinds[k];
+    const most = Math.max(...counts.map(numbers => numbers[k]));
+    cells.forEach((cell, i) => {{
+      const n = counts[i][k], link = cell.firstElementChild, url = new URLSearchParams(link.search);
+      cell.style.setProperty("--shade", n ? `${{Math.round(100 * Math.log(n) / Math.log(most))}}%` : "0%");
+      cell.classList.toggle("zero", !n);
+      if (value) url.set("reduced", value); else url.delete("reduced");
+      link.search = url;
+      link.firstElementChild.textContent = n.toLocaleString("en");
+      link.setAttribute("aria-label", `Order ${{url.get("p")}}^${{url.get("n")}}: ${{n.toLocaleString("en")}} ${{words}}fusion system${{n === 1 ? "" : "s"}}`);
+    }});
+    history.replaceState(null, "", k ? `?show=${{key}}` : location.pathname);
+  }}
+  const wanted = [...show.querySelectorAll("input")].find(input => input.value === new URLSearchParams(location.search).get("show"));
+  if (wanted) wanted.checked = true;
+  show.hidden = false;
+  show.addEventListener("change", update);
+  update();
+}})();
 </script>""", current="index.html", description=f"A catalogue of {len(library):,} saturated fusion systems on small p-groups, with their essential subgroups, automisers and basic properties.")
 
 
