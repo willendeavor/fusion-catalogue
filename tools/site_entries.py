@@ -295,8 +295,7 @@ def entry(r, by_id, papers, related):
     small = g["small_group_id"]
     yes = lambda x: "Yes" if x else "No"
     facts = [
-        (math("<i>S</i>"), group(g["name"]) + (f", SmallGroup({small[0]}, {small[1]})" if small else "")
-         + (", ID from " + cite(papers, "PS21", "../") if r["small_group_source"] == "paper" else ", ID calculated for the GAP version" if r["small_group_source"] == "library" else "")),
+        (math("<i>S</i>"), group(g["name"]) + (f", SmallGroup({small[0]}, {small[1]})" if small else "")),
         (math("|Z(<i>S</i>)|, |<i>S</i>′|"), math(f"{power(p, g['centre_order'])}, {power(p, g['derived_order'])}")),
         (math(AUT_S), f"{group(r['out_S']['aut_name'])}, order {r['out_S']['aut_order']:,}"),
         (math(f"|{OUT_S}|"), f"{r['out_S']['order']:,}"),
@@ -399,7 +398,8 @@ def built_entry(r, papers, related, by_id):
         realised = realised[r["realisation"]]()
     small = ", SmallGroup({}, {})".format(*g["small_group_id"]) if g["small_group_id"] else ""
     if g.get("direct_factors"):
-        small = ", the direct product of " + ", ".join(f"SmallGroup({x[0]}, {x[1]})" if len(x) == 2 else group(x[0]) for x in g["direct_factors"])
+        parts = [f"SmallGroup({x[0]}, {x[1]})" if len(x) == 2 else group(x[0]) for x in g["direct_factors"]]
+        small = f", the direct product of {', '.join(parts[:-1])} and {parts[-1]}"
     facts = added_facts(r, group(g["name"]) + small, out_s_order(r), realised, more=[("Built from", label)])
     body = f"""
 <h1>{r["id"]}: {paper_label(r)}</h1>
@@ -488,7 +488,7 @@ def searched_entry(r, papers, related, found):
     named = not g["name"].startswith("SmallGroup")
     name = (group(g["name"]) + (f", {small}" if small else "")) if named else small
     if r["about_group"]:
-        name += f", {'which is ' if r['about_group'].startswith('a ') else ''}{typeset(r['about_group'])}"
+        name += f", {typeset(r['about_group'])}"
     facts = added_facts(r, name, out_s_order(r), searched_realised(r, papers, found), papers=papers)
     title = f"{r['id']}: fusion system of {group(r['fusion_group'])}" if r["fusion_group"] else r["id"]
     on = group(g["name"]) if named else small
@@ -509,10 +509,12 @@ def listed_entry(r, papers, related):
     g, p, classes, source = r["group"], r["p"], len(r["essentials"]), cite(papers, "PS26", "../")
     name = group(g["name"]) if not g["small_group_id"] else "SmallGroup({}, {})".format(*g["small_group_id"])
     number = re.fullmatch(r"GRPS39 (\d+)", g["name"])
-    s = name + (f", which has this number in D. Burrell’s library of groups of order 3<sup>9</sup>" if number else "")
-    s += f"{' and' if number else ', which'} is {typeset(r['about_group'])}" if r["about_group"] else ""
-    if re.search(r"\(.*w", g["name"]) and "wr" not in g["name"]:
-        s += f", in their notation. Here {math('w')} generates the multiplicative group of the field with 9 elements"
+    s = f"Number {number[1]} in D. Burrell’s library of groups of order 3<sup>9</sup>" if number else name
+    if re.match(r"[ST]\(", g["name"]):
+        s += f" in {source}’s notation"
+        if re.search(r"\(.*w", g["name"]):
+            s += f", where {math('w')} generates the multiplicative group of the field with 9 elements"
+    s += f", {typeset(r['about_group'])}" if r["about_group"] else ""
     if r["realisation"] == "exotic_by_list":
         realised = f"<b>No, it is exotic, according to the lists of {source}</b>. "
     else:
