@@ -48,7 +48,6 @@ class Links:
     """What the page of each entry links to: the ones on the same group, and the ones that it is a factor of."""
 
     def __init__(self, data, library):
-        self.replaced = {copy: i for i, copy in data["removed"].items()}
         self.copies = {r["duplicate_of"]: r["id"] for r in data["fusion_systems"] if r["duplicate_of"]}
         self.original = {r["id"] for r in data["fusion_systems"]}
         by_id = {r["id"]: r for r in library}
@@ -95,7 +94,7 @@ class Links:
             neighbours=[x["id"] if x and x["order"] == r["order"] else None for x in self.step[i]],
             same_group=sorted(near.values(), key=lambda x: x["index"]), with_id=len(by_id),
             products=self.products[i], computed_products=self.computed_products[i], built_on=self.built_on[i],
-            replaces=self.replaced.get(i), copy=self.copies.get(i))
+            copy=self.copies.get(i))
 
 
 def count_library(coverage, library):

@@ -116,26 +116,12 @@ def link(i):
     return f'<a href="{i}.html">{i}</a>'
 
 
-def warning(r, replaces, copies):
-    why = '<a href="../methods.html#damaged">What this means</a>.'
+def duplicate_note(r, copy):
+    """What the page of a duplicate says, and the page of the fusion system that it is a duplicate of."""
     if r["duplicate_of"]:
-        kind, text = "warning", f'<b>Duplicate.</b> This is the same fusion system as <a href="{r["duplicate_of"]}.html">{r["duplicate_of"]}</a>. Both IDs are kept, because both are in the Magma library. <a href="../methods.html#duplicates">How duplicates were checked</a>.'
-        if r["status"] == "restored":
-            text += f" The Magma file for this entry is damaged. {why}"
-    elif r["status"] == "restored":
-        how = "rebuilt from the undamaged part of the file" if r["id"] in RECOVERED else "found again by a later search"
-        kind, text = "note", f"The Magma file for this entry is damaged. The fusion system was {how}, with the same properties as listed here. {why}"
-        if copies:
-            text += f' <a href="{copies}.html">{copies}</a> is the same fusion system.'
-    elif r["repaired"]:
-        kind, text = "note", f"The Magma file for this entry was damaged and has been repaired. {why}"
-    elif replaces:
-        kind, text = "note", f"{replaces} was a damaged copy of this fusion system and has been removed."
-    elif copies:
-        kind, text = "note", f'<a href="{copies}.html">{copies}</a> is the same fusion system.'
-    else:
-        return ""
-    return f'\n<p class="{kind}">{text}</p>'
+        return (f'\n<p class="warning"><b>Duplicate of {link(r["duplicate_of"])}.</b> Both are in the original Magma library, so both IDs are kept. '
+                '<a href="../methods.html#duplicates">How duplicates were checked</a>.</p>')
+    return f'\n<p class="note">{link(copy)} is a duplicate of this entry.</p>' if copy else ""
 
 
 def product_group(r, by_id):
@@ -296,9 +282,16 @@ def factors_text(r):
 
 
 def original_source(r):
-    """Where an entry of the original database is in Magma, unless its file there is or was damaged."""
-    command = "" if r["status"] == "restored" or r["repaired"] else f", as <code>SmallFusionSystem({r['order']}, {r['index']})</code>"
-    return "Original Magma library" + command
+    """Where an entry of the original database is in Magma, or what happened to its file there."""
+    if r["repaired"]:
+        damage = "The file was damaged and has been repaired"
+    elif r["status"] == "restored":
+        damage = "The file is damaged"
+        if not r["duplicate_of"]:
+            damage += ", so this was " + ("rebuilt from the undamaged part" if r["id"] in RECOVERED else "found again by a later search")
+    else:
+        return f"Original Magma library, as <code>SmallFusionSystem({r['order']}, {r['index']})</code>"
+    return f'Original Magma library. {damage}. <a href="../methods.html#damaged">What this means</a>.'
 
 
 def about_link(anchor, name="methods"):
@@ -326,10 +319,10 @@ def entry(r, by_id, papers, related):
     ]
     body = f"""
 <h1>{i}</h1>
-{first_line(r)}{warning(r, related.replaces, related.copy)}
+{first_line(r)}{duplicate_note(r, related.copy)}
 {facts_list(facts)}"""
     if r["flags_source"] == "recomputed":
-        body += '\n<p class="note">The core and focal subgroup were computed for this catalogue, not in Magma. <a href="../methods.html#checks">How this was checked</a>.</p>'
+        body += '\n<p class="note">The core and focal subgroup were calculated separately, because the Magma file doesn’t have them. <a href="../methods.html#checks">How this was checked</a>.</p>'
 
     if classes:
         body += essentials_table(r, [
@@ -376,7 +369,7 @@ def paper_entry(r, papers, related):
 {facts_list(facts)}"""
     body += essentials_table(r, columns)
     if r["id"] == MISPRINT:
-        body += '\n<p class="note">The paper prints order 25 for the second essential subgroup, which appears to be a misprint. <a href="../references.html#misprints">Why</a>.</p>'
+        body += '\n<p class="note">Parker and Semeraro’s paper gives order 25 for the second essential subgroup, which looks like a misprint. <a href="../references.html#misprints">Why</a>.</p>'
     body += reference_list(r, papers)
     body += related_lists(r, related)
     return page(f"{r['id']}: fusion system on {g['name']}", body, root="../",
@@ -626,5 +619,5 @@ def other_product_entry(r, papers, related, by_id):
 def removed_entry(i, copy):
     return page(f"{i}: removed", f"""
 <h1>{i}</h1>
-<p class="lead">This entry was removed. Its record was a damaged copy of <a href="{copy}.html">{copy}</a>.</p>
+<p class="lead">Removed, because it was a damaged copy of <a href="{copy}.html">{copy}</a>.</p>
 <p><a href="../methods.html#damaged">Why some records were damaged</a>.</p>""", root="../", description=f"{i} was a damaged copy of {copy}.")
