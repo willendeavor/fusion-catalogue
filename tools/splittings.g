@@ -1,4 +1,4 @@
-# Checks splittings.txt: splits every system in it again, and looks for an isomorphism from each part to the factor named
+# Checks indecomposable.txt: that no system in it is a direct product. And checks splittings.txt: splits every system in it again, and looks for an isomorphism from each part to the factor named
 # there. Needs the packages FusionConstructions (https://github.com/willendeavor/FusionConstructions) and smallgrp.
 #
 #   gap -c "PART := 0;; PARTS := 12;;" tools/splittings.g        every 12th line, to run 12 of these at once
@@ -50,3 +50,12 @@ for k in Filtered( [ 1 .. Length( SPL_Lines ) ], k -> k mod PARTS = PART ) do
   if left = [] then good := good + 1; else Add( bad, id ); fi;
 od;
 Print( good, " splittings confirmed, ", Length( bad ), " not: ", bad, "\n" );
+
+SPL_IDs := [];;
+for line in Filtered( SplitString( StringFile( Concatenation( SPL_Dir, "indecomposable.txt" ) ), "\n" ), l -> l <> "" and l[1] <> '#' ) do
+  words := SplitString( line, " " );
+  Append( SPL_IDs, List( words{ [ 2 .. Length( words ) ] }, i -> Concatenation( words[1]{ [ 1 .. Length( words[1] ) - 1 ] }, ".", i ) ) );
+od;
+SPL_IDs := SPL_IDs{ Filtered( [ 1 .. Length( SPL_IDs ) ], k -> k mod PARTS = PART ) };;
+bad := Filtered( SPL_IDs, id -> SplittingOfFusionSystem( SPL_System( id ) ).type = "product" );;
+Print( Length( SPL_IDs ) - Length( bad ), " confirmed to be indecomposable, ", Length( bad ), " not: ", bad, "\n" );

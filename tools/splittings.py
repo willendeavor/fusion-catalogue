@@ -4,11 +4,15 @@
 # system again and looks for an isomorphism from each part to the factor named here. Nobody has reviewed that calculation
 # and no paper states these splittings, so they are kept in the field "computed_factors", apart from "factors", and a
 # status that depends on them has its own name. See realisation_status in build_catalogue.py.
+#
+# indecomposable.txt has those that the same calculation found not to be direct products. They have "computed_indecomposable",
+# apart from "indecomposable", which is what MAGMA recorded.
 
 from math import prod
 from pathlib import Path
 
 LIST = Path(__file__).with_name("splittings.txt")
+INDECOMPOSABLE = Path(__file__).with_name("indecomposable.txt")
 
 # The groups S and Out_F(S) of the factors that have no essential subgroups. D4 has order 8, as in MAGMA's names.
 SMALL_GROUPS = {
@@ -19,7 +23,7 @@ OUT_ORDERS = {"1": 1, "C2": 2, "C3": 3, "C4": 4, "C2^2": 4, "C8": 8, "D4": 8, "Q
 
 
 def add_splittings(records):
-    """Set computed_factors, and check that the factors give every order in the record."""
+    """Set computed_factors and computed_indecomposable, and check that the factors give every order in the record."""
     by_id = {r["id"]: r for r in records}
     for r in records:
         r["computed_factors"] = None
@@ -46,3 +50,12 @@ def add_splittings(records):
         if r["factors"] or r["indecomposable"] or r["computed_factors"] or len(factors) < 2:
             raise ValueError(f"{i} cannot be given these factors")
         r["computed_factors"] = factors
+    found = set()
+    for line in INDECOMPOSABLE.read_text(encoding="utf-8").splitlines():
+        if not line.startswith("#"):
+            order, indices = line.split(": ")
+            found.update(f"{order}.{i}" for i in indices.split())
+    for r in records:
+        r["computed_indecomposable"] = r["id"] in found
+        if (r["id"] in found) != (not r["factors"] and not r["indecomposable"] and not r["computed_factors"]):
+            raise ValueError(f"{r['id']} should be in one of the two lists, or have the answer from MAGMA")

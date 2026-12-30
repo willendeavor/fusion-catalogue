@@ -6,6 +6,7 @@
 #        gap-library/found.jsonl            the systems that were found later
 #        the papers, in references.py and literature.py
 #        tools/splittings.txt              the systems that were found here to be direct products
+#        tools/indecomposable.txt          those that were found here not to be
 #        tools/identifications.txt         the smaller systems that settle others by a theorem
 #        tools/corrections.py              two entries where a paper cannot be right about the finite group
 #        tools/listed.jsonl                 the systems that are from the lists in Parker and Semeraro's repository
@@ -225,7 +226,8 @@ SCHEMA = """
             other_group TEXT, realisation TEXT, realised_source TEXT, exotic_source TEXT,
             hyperfocal_system TEXT REFERENCES fusion_system(id), reduces_to TEXT REFERENCES fusion_system(id), status TEXT, repaired INT, issues TEXT,
             duplicate_of TEXT REFERENCES fusion_system(id),
-            reduced INT, simple INT, residual_index INT);       -- calculated here: see tools/simplicity.py
+            reduced INT, simple INT, residual_index INT,        -- calculated here: see tools/simplicity.py
+            computed_indecomposable INT);                       -- calculated here: see tools/splittings.py
         CREATE TABLE release (version TEXT);
         CREATE TABLE removed (id TEXT PRIMARY KEY, copy_of TEXT REFERENCES fusion_system(id));
         CREATE TABLE essential (
@@ -331,13 +333,13 @@ def insert_records(db, records):
     """The systems of the original database."""
     for r in records:
         g, o = r["group"], r["out_S"]
-        db.execute(f"INSERT INTO fusion_system VALUES ({','.join('?' * 37)})", (
+        db.execute(f"INSERT INTO fusion_system VALUES ({','.join('?' * 38)})", (
             r["id"], r["p"], r["n"], r["order"], r["index"], g["name"],
             g["small_group_id"] and g["small_group_id"][1], r["small_group_source"], g["centre_order"], g["derived_order"],
             o["order"], o["aut_order"], o["aut_name"], len(r["essentials"]), r["core_order"], r["focal_order"],
             r["core_trivial"], r["p_perfect"], r["almost_reduced"], r["flags_source"], r["constrained"],
             r["indecomposable"], r["fusion_group"], r["fusion_group_source"], r["other_group"],
-            r["realisation"], r["realised_source"], r["exotic_source"], r["hyperfocal_system"], r["reduces_to"], r["status"], r["repaired"], "; ".join(r["issues"]) or None, r["duplicate_of"], *simplicity_row(r)))
+            r["realisation"], r["realised_source"], r["exotic_source"], r["hyperfocal_system"], r["reduces_to"], r["status"], r["repaired"], "; ".join(r["issues"]) or None, r["duplicate_of"], *simplicity_row(r), r["computed_indecomposable"]))
         db.executemany("INSERT INTO essential VALUES (?,?,?,?,?,?,?)", [
             (r["id"], i, e["order"], e["name"], e["aut_order"], e["aut_name"], e["out_order"])
             for i, e in enumerate(r["essentials"], 1)])

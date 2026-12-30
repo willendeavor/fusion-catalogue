@@ -154,6 +154,8 @@ def product_group(r, by_id):
 
 BY_THEOREM = 'by <a href="../methods.html#by-theorem">a theorem, checked by computer</a>'
 CALCULATED = 'calculated with <a href="../methods.html#splittings">FusionConstructions</a>'
+CALCULATED_LABEL = f"<b>C{CALCULATED[1:]}.</b>"
+INDECOMPOSABLE = f"Indecomposable. {CALCULATED_LABEL}"
 
 
 def factor_html(f):
@@ -298,8 +300,8 @@ def factors_text(r):
         return math(" × ").join(f'<a href="{f}.html">{f}</a>' for f in r["factors"])
     elif r["computed_factors"]:
         return math(" × ").join(map(factor_html, r["computed_factors"])) + (
-            ", where a group stands for its own fusion system" if any(not f["system"] for f in r["computed_factors"]) else "") + '. <b>' + "C" + CALCULATED[1:] + "</b>."
-    return "Indecomposable" if r["indecomposable"] else "None recorded"
+            f", where a group means its fusion system at {math('<i>p</i> = ' + str(r['p']))}" if any(not f["system"] for f in r["computed_factors"]) else "") + f". {CALCULATED_LABEL}"
+    return "Indecomposable" if r["indecomposable"] else INDECOMPOSABLE
 
 
 def original_source(r):
@@ -584,7 +586,7 @@ def small_entry(r, papers, related):
         (math(f"|{FOCAL}|"), math(power(p, r["focal_order"])) + (" (all of <i>S</i>)" if r["focal_order"] == r["order"] else "")),
         *almost_reduced_facts(r),
         ("Constrained", "Yes" if r["constrained"] else "No"),
-        ("Direct factors", factors_text({"factors": None, **r}) if r["computed_factors"] else f"Indecomposable, <b>{CALCULATED}</b>."),
+        ("Direct factors", factors_text({"factors": None, **r}) if r["computed_factors"] else INDECOMPOSABLE),
         ("From a finite group", full_stop(realised)),
         ("Source", f"{found} {methods_link('small')}"),
     ]
