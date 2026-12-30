@@ -168,19 +168,29 @@ def factor_html(f):
 
 def by_splitting(r, by_id):
     """Whether F comes from a finite group, for a status that depends on a splitting that was computed here."""
-    link = lambda i: f'<a href="{i}.html">{i}</a>'
-    names = lambda ids: " and ".join(map(link, dict.fromkeys(ids)))
     own = r["computed_factors"] is not None
     factors = [f["system"] for f in r["computed_factors"] if f["system"]] if own else r["factors"]
     status = {f: by_id[f]["realisation"] for f in factors}
-    exotic = r["realisation"] == "exotic_by_splitting"
-    answer = f"<b>{'No, it is exotic' if exotic else 'Yes'}, {CALCULATED}</b>. "
-    if own:
-        why = f"It is the direct product given above, and {names(f for f in factors if status[f] == 'exotic')} is known to be exotic" if exotic else \
-            "It is the direct product given above, and all of its factors come from finite groups"
-        return f"{answer}{why}."
-    computed = [f for f in factors if status[f] == r["realisation"]]
-    return f"{answer}That depends on its factor {names(computed)}, whose status was calculated in the same way."
+    decides = [f for f in factors if status[f] == ("exotic" if own else r["realisation"])]
+    if r["realisation"] == "exotic_by_splitting":
+        return f"{factors_are_exotic(decides)}. <b>{'The factors were' if own else 'That was'} {CALCULATED}.</b>"
+    return f"Yes, because all of its factors are. <b>{'The factors were' if own else status_of(decides) + ' was'} {CALCULATED}.</b>"
+
+
+def status_of(ids):
+    return "The status of " + " and ".join(map(link, dict.fromkeys(ids)))
+
+
+def because_of_theorem(reason, exotic, source):
+    """An answer that a theorem gives, once a calculation has shown that it applies."""
+    return f"{'No' if exotic else 'Yes'}, because {reason}. <b>B{BY_THEOREM[1:]}:</b> {source}."
+
+
+def factors_by_theorem(ids, exotic):
+    """The same for a direct product. ids are the factors with a status of that kind."""
+    if exotic:
+        return f"{factors_are_exotic(ids)}. <b>That is {BY_THEOREM}.</b>"
+    return f"Yes, because all of its factors are. <b>{status_of(ids)} is {BY_THEOREM}.</b>"
 
 
 def by_theorem_answer(r):
@@ -202,17 +212,13 @@ def by_theorem(r, by_id, papers):
     """Whether F comes from a finite group, for a status that a theorem gives from a smaller system that was identified here."""
     if r["id"] in corrections.CORRECTED:
         return by_theorem_answer(r) + corrected_text(r, papers) + ' <a href="../references.html#misprints">Why this differs from the paper</a>.'
-    smaller = r["hyperfocal_system"] or r["reduces_to"]
+    exotic, smaller = r["realisation"] == "exotic_by_theorem", r["hyperfocal_system"] or r["reduces_to"]
     if not smaller:
-        decides = sorted({f for f in r["factors"] if by_id[f]["realisation"] == r["realisation"]})
-        return f"{by_theorem_answer(r)}That depends on its factor {' and '.join(map(link, decides))}, whose status was found in the same way."
-    exotic = r["realisation"] == "exotic_by_theorem"
-    shape = HYPERFOCAL if r["hyperfocal_system"] else REDUCTION
+        return factors_by_theorem(sorted({f for f in r["factors"] if by_id[f]["realisation"] == r["realisation"]}), exotic)
     theorem = ("Lemma 1.15" if r["hyperfocal_system"] else "Lemmas 1.6 and 1.15") if exotic else "Theorem A" if r["hyperfocal_system"] else "Corollary D"
-    theorems = cite(papers, f"BMOR21, {theorem}", "../") + (f" and {cite(papers, 'BCGLO07, Theorem 4.3', '../')}" if exotic else "")
-    return (f"{by_theorem_answer(r)}{math(shape)} is {link(smaller)}, which {'is exotic' if exotic else 'comes from a finite group'}. "
-            + ("" if r["hyperfocal_system"] else f"Here {math(f'<i>Q</i> = {CORE}')}. ")
-            + f"A calculation made for this catalogue found the isomorphism, and {theorems} {'do' if exotic else 'does'} the rest.")
+    theorems = cite(papers, f"BMOR21, {theorem}", "../") + (f", and {cite(papers, 'BCGLO07, Theorem 4.3', '../')}" if exotic else "")
+    reason = f"{math(HYPERFOCAL if r['hyperfocal_system'] else REDUCTION)} is {link(smaller)}, which {'is exotic' if exotic else 'comes from a finite group'}"
+    return because_of_theorem(reason + ("" if r["hyperfocal_system"] else f". Here {math(f'<i>Q</i> = {CORE}')}"), exotic, theorems)
 
 
 def reference_list(r, papers):
@@ -405,18 +411,17 @@ def built_entry(r, papers, related, by_id):
     else:
         what = f"A subsystem of index {m} in the product of {link(r['inside'][0])} and {link(r['inside'][1])} that maps onto both."
     exotic = [i for i in dict.fromkeys(r["inside"]) if by_id[i]["realisation"] == "exotic"]
-    identified = "The images on the two factors were identified by a calculation made for this catalogue."
     realised = {
         "named": lambda: f"{math('<i>G</i> =')} {group(r['fusion_group'])}, because {link(r['inside'][0])} is the fusion system of {group(by_id[r['inside'][0]]['fusion_group'])}",
         "exotic": lambda: factors_are_exotic(exotic),
         "product": lambda: from_factors([x for part in parts for x in part] if all(parts) else []),
-        "exotic_by_theorem": lambda: f"{by_theorem_answer(r)}It maps onto {' and '.join(map(link, exotic))}, which {'is' if len(exotic) == 1 else 'are'} exotic, "
-                                     f"and {cite(papers, 'PS21, Appendix A', '../')} shows that this is enough. {identified}",
-        "realised_by_theorem": lambda: f"{by_theorem_answer(r)}All of its components come from finite simple groups, and by {cite(papers, 'BMOR21, Corollary B', '../')} that is enough. {identified}",
+        "exotic_by_theorem": lambda: because_of_theorem(
+            f"it maps onto {' and '.join(map(link, exotic))}, which {'is' if len(exotic) == 1 else 'are'} exotic", True, cite(papers, "PS21, Appendix A", "../")),
+        "realised_by_theorem": lambda: because_of_theorem(
+            "all of its components come from finite simple groups", False, cite(papers, "BMOR21, Corollary B", "../")),
     }
     if r["factors"] and r["realisation"].endswith("_by_theorem"):
-        why = [i for i in dict.fromkeys(r["factors"]) if by_id[i]["realisation"] == r["realisation"]]
-        realised = f"{by_theorem_answer(r)}That depends on its factor {' and '.join(map(link, why))}, whose status is given in the same way"
+        realised = factors_by_theorem([i for i in r["factors"] if by_id[i]["realisation"] == r["realisation"]], r["realisation"] == "exotic_by_theorem")
     else:
         realised = realised[r["realisation"]]()
     small = ", SmallGroup({}, {})".format(*g["small_group_id"]) if g["small_group_id"] else ""
@@ -560,12 +565,10 @@ def small_entry(r, papers, related):
     s = f"{group(g['name'])}, SmallGroup({r['order']}, {g['small_group_id'][1]})"
     if r["constrained"]:
         realised = CONSTRAINED
-    elif r["realisation"] == "exotic_by_theorem":
-        realised = (f"{by_theorem_answer(r)}Its <a href=\"../methods.html#small\">reduction</a> is {link(r['reduction'])}, which is exotic. "
-                    f"A calculation made for this catalogue found the isomorphism, and {cite(papers, 'BMOR21, Lemma 1.6', '../')} is used for the rest.")
     else:
-        realised = (f"{by_theorem_answer(r)}Its <a href=\"../methods.html#small\">reduction</a> is {link(r['reduction'])}, the fusion system of a finite group. "
-                    f"A calculation made for this catalogue found the isomorphism, and {cite(papers, 'BMOR21, Corollary D', '../')} does the rest.")
+        exotic = r["realisation"] == "exotic_by_theorem"
+        realised = because_of_theorem(f'its <a href="../methods.html#small">reduction</a> {link(r["reduction"])} is' + " exotic" * exotic, exotic,
+                                      cite(papers, f"BMOR21, {'Lemma 1.6' if exotic else 'Corollary D'}", "../"))
     found = "Found with Parker and Semeraro’s GAP package."
     if tuple(g["small_group_id"]) in COUNTED_BY_THEORY:
         found = "Found with a theoretical argument, then built and tested in GAP."
@@ -604,7 +607,7 @@ def other_product_entry(r, papers, related, by_id):
         "constrained": lambda: CONSTRAINED,
         "product": lambda: from_factors([]),
         "exotic": lambda: factors_are_exotic(decides),
-    }.get(r["realisation"], lambda: f"{by_theorem_answer(r)}That depends on its factor {' and '.join(map(link, decides))}.")()
+    }.get(r["realisation"], lambda: factors_by_theorem(decides, r["realisation"] == "exotic_by_theorem"))()
     factors = math(" × ").join(map(factor_html, r["computed_factors"]))
     facts = [
         (math("<i>S</i>"), group(g["name"]) + number),
