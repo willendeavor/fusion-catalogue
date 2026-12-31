@@ -232,7 +232,7 @@ def reference_list(r, papers):
             name = f", as {math(system_name(x['name']))}" if x.get("name") else ""
             said.append((typeset(x["place"]) if x["place"] else "") + name + (". " if (x["place"] or name) and x.get("claim") else "")
                         + (typeset(sentence(x["claim"])) if x.get("claim") else "")
-                        + (" Seen only as cited in other papers." if x.get("evidence") == "cited" else ""))
+                        + (" We have only seen this cited in other papers." if x.get("evidence") == "cited" else ""))
         year = f" ({p['published'].split('(')[-1].split(')')[0]})" if "(" in p["published"] else ""
         said = [x for x in said if x]
         if found[0]["about"] == "theorem" and smaller:

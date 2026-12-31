@@ -46,15 +46,15 @@ ABOUT = {
 }
 # Papers on each group: (paper, place, claim)
 ABELIAN = [("Oli14", None, None), ("COS17", None, None), ("OR20", None, None)]
-MAXIMAL = [("GP25", None, "on saturated fusion systems on p-groups of maximal class")]
+MAXIMAL = [("GP25", None, None)]
 PAPERS = {
-    "6561.u1": [("GPSvB25", "Theorem 1.1", "describes every saturated fusion system on this group with trivial core")],
+    "6561.u1": [("GPSvB25", "Theorem 1.1", "describes every core-free fusion system on this group")],
     **{f"78125.{i}": MAXIMAL for i in (1297, 1321, 1360, 1363, 1374, 1384)},
     "78125.23224": ABELIAN, "78125.1287": ABELIAN + MAXIMAL, "117649.794": ABELIAN + MAXIMAL,
-    "117649.302": [("GPSvB25", "Proposition 7.1", "every saturated fusion system on this group with trivial core comes from a finite group whose generalised Fitting subgroup is PSL3(49)"),
-                   ("Cle07", "Theorem 4.5.1", "the original source of that result")],
-    "117649.780": [("Mon20", None, "every saturated fusion system on a Sylow p-subgroup of SU4(p), for p odd, comes from a finite group")],
-    "117649.807": [("PS18", None, "there are 29 saturated fusion systems on this group with trivial core, and 27 of them are exotic")],
+    "117649.302": [("GPSvB25", "Proposition 7.1", "every core-free fusion system on this group comes from a finite group whose generalised Fitting subgroup is PSL3(49)"),
+                   ("Cle07", "Theorem 4.5.1", "the original source of Proposition 7.1 in the paper by Grazian, Parker, Semeraro and van Beek")],
+    "117649.780": [("Mon20", None, "every fusion system on a Sylow p-subgroup of SU4(p), for p odd, comes from a finite group")],
+    "117649.807": [("PS18", None, "there are 29 core-free fusion systems on this group, and 27 of them are exotic")],
 }
 
 # |Out_F(S)| and the orders of E and Out_F(E), sorted: the systems that are named. Each has to match exactly one system.
@@ -160,7 +160,7 @@ def add_lists(systems):
         number, place, status = listed[r["id"]]
         if (status == "exotic") != r["realisation"].endswith("exotic"):
             raise ValueError(f"{r['id']} is {status} in the lists of PS26")
-        claim = "exotic" if status == "exotic" else "the fusion system of a finite group"
+        claim = "listed as exotic" if status == "exotic" else "listed as coming from a finite group"
         r["references"].append({"paper": "PS26", "place": f"SmallGroup({r['order']},{number}), number {place}", "about": "system", "claim": claim})
 
 
@@ -270,11 +270,11 @@ def add_reasons(on):
             if r["realisation"] != "unknown" or residual_index(r) != 1:
                 continue
             if all(e["order"] != A for e in r["essentials"]):
-                settle(r, "exotic", ["Oli14", "Theorem 2.8"], "exotic: a simple fusion system where the abelian subgroup of index p is not essential, for p > 3")
+                settle(r, "exotic", ["Oli14", "Theorem 2.8"], "exotic, because it is simple, its abelian subgroup of index p is not essential, and p > 3")
             elif g == "78125.1287":
-                settle(r, "exotic", ["OR20", "Theorem 4.5"], "exotic: a reduced fusion system where the abelian subgroup of index p is essential, and not in Table 4.2")
+                settle(r, "exotic", ["OR20", "Theorem 4.5"], "exotic, because it is reduced, its abelian subgroup of index p is essential, and it is not in Table 4.2")
             else:
-                settle(r, "exotic", ["COS17", "Theorem 2.8"], "exotic: a reduced fusion system where the abelian subgroup of index p is essential, and not in Table 2.2")
+                settle(r, "exotic", ["COS17", "Theorem 2.8"], "exotic, because it is reduced, its abelian subgroup of index p is essential, and it is not in Table 2.2")
 
     # The two families on S_2(9), the Sylow 3-subgroup of PSp4(9), with essential subgroups R = 3^4 and with or without V = 3^6
     u1 = [r for r in on["6561.u1"] if r["realisation"] == "unknown"]

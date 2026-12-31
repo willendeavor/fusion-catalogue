@@ -245,15 +245,15 @@ LINKS = [
     ("Mon20", "SmallGroup(729,321)", "Theorem 1.1", "every fusion system on this group comes from a finite group"),
     ("vB21", "SmallGroup(729,149) SmallGroup(729,321) SmallGroup(15625,616) SmallGroup(15625,643)", AMALGAM, "every core-free fusion system on this group comes from an almost simple group"),
     ("vB23r", "SmallGroup(81,7) SmallGroup(625,7) SmallGroup(2401,7) 6561.1 6561.18 6561.19 6561.20 6561.21 6561.22", AMALGAM, "Sylow subgroups of PSp4(q), as here, are one of three kinds with exotic fusion systems among the rank 2 groups of Lie type"),
-    ("Gau26a", "SmallGroup(27,3)", "Table 1", "lists 4 fusion systems on this group, as in the database"),
-    ("Gau26a", "SmallGroup(729,307)", "Table 1", "lists 10 fusion systems on this group, as in the database"),
-    ("Gau26a", "SmallGroup(729,321)", "Table 1", "lists 13 fusion systems on this group, as in the database"),
-    ("Gau26a", "SmallGroup(2187,2007)", "Table 1", "lists 3 fusion systems on this group, as in the database"),
-    ("Gau26a", "SmallGroup(2187,9035)", "Table 1", "lists 1 fusion system on this group, as in the database"),
-    ("Gau26a", "SmallGroup(125,3)", "Table 1", "lists 3 fusion systems on this group, as in the database"),
-    ("Gau26a", "SmallGroup(625,7)", "Table 1", "lists 30 fusion systems on this group, 24 of them exotic, as in the database"),
-    ("Gau26a", "SmallGroup(15625,643)", "Table 1", "lists 5 fusion systems on this group, as in the database"),
-    ("Gau26a", "SmallGroup(343,3)", "Table 1", "lists 13 fusion systems on this group, 3 of them exotic, as in the database"),
+    ("Gau26a", "SmallGroup(27,3)", "Table 1", "lists 4 fusion systems on this group, the same number as here"),
+    ("Gau26a", "SmallGroup(729,307)", "Table 1", "lists 10 fusion systems on this group, the same number as here"),
+    ("Gau26a", "SmallGroup(729,321)", "Table 1", "lists 13 fusion systems on this group, the same number as here"),
+    ("Gau26a", "SmallGroup(2187,2007)", "Table 1", "lists 3 fusion systems on this group, the same number as here"),
+    ("Gau26a", "SmallGroup(2187,9035)", "Table 1", "lists 1 fusion system on this group, the same number as here"),
+    ("Gau26a", "SmallGroup(125,3)", "Table 1", "lists 3 fusion systems on this group, the same number as here"),
+    ("Gau26a", "SmallGroup(625,7)", "Table 1", "lists 30 fusion systems on this group, 24 of them exotic, the same numbers as here"),
+    ("Gau26a", "SmallGroup(15625,643)", "Table 1", "lists 5 fusion systems on this group, the same number as here"),
+    ("Gau26a", "SmallGroup(343,3)", "Table 1", "lists 13 fusion systems on this group, 3 of them exotic, the same numbers as here"),
     # 5-groups
     ("CC23", "125.3", "Section 3, case 6", "all nontrivial elements are conjugate, and the monoid of fusion-invariant representations is factorial"),
     ("HLL22", "125.3", "Section 6", "describes the punctured group of this fusion system"),
@@ -363,7 +363,7 @@ def add_consequences(records):
                 r["references"].append({"paper": x[0], "place": x[1], "about": "theorem" if x[0] == "BCGLO07" else "system", "claim": x[2], "evidence": "read"})
             continue
         if r["realisation"] == "realised" and source in {s for _, s in TWO_GROUPS}:
-            found.append((source, f"every saturated fusion system on a 2-group of order at most 2^{9 if source.startswith('AOV17') else 10} comes from a finite group" + (
+            found.append((source, f"every fusion system on a 2-group of order at most 2^{9 if source.startswith('AOV17') else 10} comes from a finite group" + (
                 "" if source.startswith("AOV17") else ", except Sol(3)")))
         if (r["realisation"] == "exotic" and not r["exotic_source"]) or r["realisation"] == "exotic_by_splitting" or (
                 r["realisation"] == "exotic_by_theorem" and r["factors"]):

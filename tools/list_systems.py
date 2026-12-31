@@ -73,7 +73,7 @@ def list_systems(products):
             "essentials": essentials, "fusion_group": None, "realisation": "exotic_by_list" if d["status"] == "exotic" else "realised_by_list",
             "residual_source": d["residual_source"],
             "references": [{"paper": "PS26", "place": place, "about": "system",
-                            "claim": "exotic" if d["status"] == "exotic" else "the fusion system of a finite group"}]})
+                            "claim": "listed as exotic" if d["status"] == "exotic" else "listed as coming from a finite group"}]})
     if [r["id"] for r in systems] != [i for i, d in found.items() if d["found_by"] == "Parker and Semeraro"]:
         raise ValueError("listed.jsonl and found.jsonl do not have the same fusion systems from the lists")
     return systems
