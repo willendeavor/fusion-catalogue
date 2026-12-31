@@ -451,6 +451,7 @@ def searched_text(found, coverage, papers):
     guessed = collections.Counter(r["realisation"] for r in guesses)
     classical = [r["id"] for r in found if r["reason"] == "classical"]
     alt18 = [r for r in found if r["library_group"] == "6561.u7"]
+    polynomial = [r for r in found if r["status_source"] and r["status_source"][0] == "HLL22"]
     pearls = [r for r in found if r["status_source"] and r["status_source"][0] == "GP25"]
     return f"""<h3 id="searched">Found by a search</h3>
 <p>{len(found)} fusion systems were found in December 2026 with the GAP package FusionSystems of {cite(papers, "PS26")}: {counts}. They are on {groups} groups, and every search reported that it had found all almost reduced fusion systems on its group. The package tested separately that each one is saturated and almost reduced. <b>Which groups to search came from Parker and Semeraro’s own work on these orders, in the same repository. No other groups of these orders were searched at that time.</b></p>
@@ -464,6 +465,7 @@ def searched_text(found, coverage, papers):
 <li>On {len({r["library_group"] for r in index_p})} groups with an abelian subgroup {math("<i>A</i>")} of index {math("<i>p</i>")}, {cite(papers, "Oli14, Theorem 2.8")}, {cite(papers, "COS17, Theorem 2.8")} and {cite(papers, "OR20, Theorem 4.5")} say which reduced fusion systems are exotic. That covers {len(index_p)} fusion systems, of which {sum(r["realisation"] == "named" for r in index_p)} come from simple groups. {math(f"O<sup><i>p</i>′</sup>({FUSION})")} was computed in GAP or by hand to find which fusion systems are reduced.</li>
 <li>{cite(papers, "GP25, Example 1.2")} has the {len(pearls)} fusion systems on the other groups of maximal class of order 5<sup>7</sup>, and says that they are exotic.</li>
 <li>{cite(papers, "GPSvB25")} describe the fusion systems on a Sylow subgroup of {math("PSp<sub>4</sub>(9)")}, and say of three of those found here that they are exotic.</li>
+<li>{len(polynomial)} are fusion systems of <a href="families.html#clelland-parker">Clelland and Parker</a>. {cite(papers, "HLL22, Section 5.3")} say, citing Clelland and Parker, that they are exotic. We have not read the original proof.</li>
 </ul>
 <p>For another {len(guesses)} the entry says “Probably not” ({guessed["probably_exotic"]}) or “Probably” ({guessed["probably_realised"]}). <b>These are conjectures.</b> They were worked out here from published theorems, and nobody has reviewed them. {cite(papers, "PS26")} give the same answer for all of them:</p>
 <ul>

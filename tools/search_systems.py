@@ -14,6 +14,7 @@
 import collections
 from pathlib import Path
 
+import families
 from paper_systems import found_systems, signature
 
 # Group: first and last index, name of S, |Z(S)|, |S'|, and the essential subgroups by their order and the power of p in
@@ -280,6 +281,19 @@ def add_reasons(on):
     u1 = [r for r in on["6561.u1"] if r["realisation"] == "unknown"]
     settle(only(u1, 128, [(81, 11520), (729, 11520)], "F(2,9,R)"), "exotic", ["GPSvB25", "Section 4, after Proposition 4.2"], "F(2,9,R), which is exotic")
     settle(only(u1, 8, [(81, 720)], "O^3'(F(2,9,R)_P)"), "exotic", ["GPSvB25", "Proposition 4.5"], "O^3'(F(2,9,R)_P), which is simple and exotic")
+
+    # Clelland and Parker's fusion systems. families.py checks the orders. HLL22 says that F(r, n, q, R) is exotic if and only if n > 2,
+    # or n = 2 and q is not 3 or 5, and F(r, n, q, Q) if and only if n > 2. CP10 has the proofs, but we have not read it.
+    own = {r["id"]: r for systems in on.values() for r in systems if r["realisation"] == "unknown"}
+    settled = [(own[i], name) for name, i, *_ in families.clelland_parker() if i in own]
+    if len(settled) != 7 or any(int(n) < 3 and q in ("3", "5") for _, name in settled for n, q in [name.split(", ")[1:3]]):
+        raise ValueError("HLL22 should settle seven of Clelland and Parker's fusion systems here")
+    for r, name in settled:
+        below = residuals(r, on[r["library_group"]])
+        if below != [r]:
+            r["reduces_to"] = [x["id"] for x in below]
+        settle(r, "exotic", ["HLL22", "Section 5.3"], f"{name}, which it says is exotic, citing Clelland and Parker")
+        r["references"].insert(1, {"paper": "CP10", "place": None, "about": "system", "claim": f"constructs {name}, according to Henke, Libman and Lynd"})
 
     for r in (r for systems in on.values() for r in systems):
         if r["realisation"] != "unknown":
