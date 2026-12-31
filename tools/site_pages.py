@@ -690,6 +690,9 @@ def reference_page(library, papers, misprints):
         listed = f'<p>{typeset(literature.GENERAL[k])}{" Not read directly." if k in literature.UNREAD else ""}</p>' if k in literature.GENERAL else ""
         if systems:
             listed += f'<details><summary>{plural(len(systems), "fusion system")}</summary>{id_list(systems, "fs/")}</details>'
+        used = [r["id"] for r in library if any(x["paper"] == k and x["about"] == "theorem" for x in r["references"])]
+        if used:
+            listed += f'<details><summary>Theorems used for {plural(len(used), "fusion system")}</summary>{id_list(used, "fs/")}</details>'
         listed += "" if not groups else f'<details><summary>{plural(len(groups), "group")} {math("<i>S</i>")}</summary><ul class="ids">' + "".join(
             (f'<li><a href="browse.html?q=SmallGroup({a},{b})&amp;reduced=1">SmallGroup({a}, {b})</a>' if isinstance(b, int) else f"<li>{group(b)}, of order {a:,}") + f": {on_group[a, b]}</li>"
             for a, b in sorted(groups, key=lambda g: (g[0], isinstance(g[1], str), g[1]))) + "</ul></details>"

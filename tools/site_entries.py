@@ -224,7 +224,8 @@ def by_theorem(r, by_id, papers):
 
 
 def reference_list(r, papers):
-    """The papers on this system, then the others on its group."""
+    """The papers on this system, the general theorems that its status rests on, then the papers on its group."""
+    smaller = r.get("hyperfocal_system") or r.get("reduces_to")
     def item(k, found):
         p, said = papers[k], []
         for x in found:
@@ -234,9 +235,11 @@ def reference_list(r, papers):
                         + (" Seen only as cited in other papers." if x.get("evidence") == "cited" else ""))
         year = f" ({p['published'].split('(')[-1].split(')')[0]})" if "(" in p["published"] else ""
         said = [x for x in said if x]
+        if found[0]["about"] == "theorem" and smaller:
+            said = [x.replace(f"so would {smaller},", f"so would {link(smaller)},").replace(f"because {smaller} does", f"because {link(smaller)} does") for x in said]
         return f'<li>{cite(papers, k, "../")}, <cite>{typeset(p["title"])}</cite>{year}{": " + " ".join(said) if said else ""}</li>'
     out = ""
-    for about, heading in (("system", "Papers on this fusion system"), ("group", f"Papers on fusion systems on {math('<i>S</i>')}")):
+    for about, heading in (("system", "Papers on this fusion system"), ("theorem", "Theorems used here"), ("group", f"Papers on fusion systems on {math('<i>S</i>')}")):
         found = collections.defaultdict(list)
         for x in r["references"]:
             if x["about"] == about:

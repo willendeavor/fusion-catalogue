@@ -356,32 +356,27 @@ def add_links(records):
 def add_consequences(records):
     """References for the theorems that settle many systems at once. Needs the statuses."""
     for r in records:
-        found, source = [], r["realised_source"] or ""
+        found, used, source = [], [], r["realised_source"] or ""
         if r["id"] in corrections.CORRECTED:
             for x in corrections.CLAIMS[r["id"]]:
                 r["references"] = [y for y in r["references"] if (y["paper"], y["place"]) not in ((x[0], x[1]), (x[0], None))]
-                r["references"].append({"paper": x[0], "place": x[1], "about": "system", "claim": x[2], "evidence": "read"})
+                r["references"].append({"paper": x[0], "place": x[1], "about": "theorem" if x[0] == "BCGLO07" else "system", "claim": x[2], "evidence": "read"})
             continue
         if r["realisation"] == "realised" and source in {s for _, s in TWO_GROUPS}:
             found.append((source, f"every saturated fusion system on a 2-group of order at most 2^{9 if source.startswith('AOV17') else 10} comes from a finite group" + (
                 "" if source.startswith("AOV17") else ", except Sol(3)")))
-        if (r["realisation"] == "exotic" and not r["exotic_source"]) or r["realisation"] == "exotic_by_splitting":
-            found.append(("HL25, Theorem 1", "decides from its components whether a fusion system is exotic, so a product with an exotic factor is exotic" + (
-                "" if r["realisation"] == "exotic" else ". The paper does not discuss this fusion system, and the splitting was calculated with FusionConstructions")))
-        if r["realisation"] == "exotic_by_theorem" and r["factors"]:
-            found.append(("HL25, Theorem 1", "decides from its components whether a fusion system is exotic, so a product with an exotic factor is exotic. The paper does not discuss this fusion system, and the status of the factor depends on a calculation"))
+        if (r["realisation"] == "exotic" and not r["exotic_source"]) or r["realisation"] == "exotic_by_splitting" or (
+                r["realisation"] == "exotic_by_theorem" and r["factors"]):
+            used.append(("HL25, Theorem 1", "a direct product with an exotic factor is exotic"))
         elif r["realisation"] == "realised_by_theorem" and not r["factors"]:
-            found.append(("BMOR21, " + ("Theorem A" if r["hyperfocal_system"] else "Corollary D"),
-                          ("shows that this fusion system comes from a finite group, because the smaller one named above does" if r["hyperfocal_system"] else
-                           "shows that this fusion system comes from a finite group, because its reduction, which is that of the smaller one named above, comes from a finite simple group") +
-                          ". The paper does not discuss this fusion system, and the smaller one was identified here by computer"))
+            used.append(("BMOR21, Theorem A", f"this fusion system comes from a finite group, because {r['hyperfocal_system']} does") if r["hyperfocal_system"] else
+                        ("BMOR21, Corollary D", "this fusion system comes from a finite group, because its reduction comes from a finite simple group"))
         elif r["realisation"] == "exotic_by_theorem":
-            found.append(("BMOR21, " + ("Lemma 1.15" if r["hyperfocal_system"] else "Lemmas 1.6 and 1.15"),
-                          "shows, with the next paper, that if this fusion system came from a finite group then so would the smaller one named above, which is exotic. The paper does not discuss this fusion system, and the smaller one was identified here by computer"))
-            found.append(("BCGLO07, Theorem 4.3", "there is only one subsystem of {p}-power index on each subgroup that contains the hyperfocal subgroup".replace("{p}", "p")))
-        elif r["hyperfocal_system"] or r["reduces_to"]:
-            found.append(("BMOR21, Lemma 1.15 and Theorem A" if r["hyperfocal_system"] else "BMOR21, Lemmas 1.6 and 1.15 and Theorems A and C",
-                          "relates this fusion system to one on a smaller group. The paper does not discuss this fusion system, and the smaller one was computed here"))
-        for source, claim in found:
-            paper, _, place = source.partition(", ")
-            r["references"].append({"paper": paper, "place": place, "about": "system", "claim": claim, "evidence": "read"})
+            smaller = r["hyperfocal_system"] or r["reduces_to"]
+            used.append(("BMOR21, " + ("Lemma 1.15" if r["hyperfocal_system"] else "Lemmas 1.6 and 1.15"),
+                         f"if this fusion system came from a finite group, then so would {smaller}, which is exotic"))
+            used.append(("BCGLO07, Theorem 4.3", "there is only one subsystem of p-power index on each subgroup that contains the hyperfocal subgroup"))
+        for about, sources in (("system", found), ("theorem", used)):
+            for source, claim in sources:
+                paper, _, place = source.partition(", ")
+                r["references"].append({"paper": paper, "place": place, "about": about, "claim": claim, "evidence": "read"})

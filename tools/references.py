@@ -275,7 +275,8 @@ def add_references(records):
     small_group_source    "magma", "paper" or "library", for group.small_group_id. "library" is from add_library_groups
     hyperfocal_system     O^p(F) as computed here, for a system whose status is only inferred from it
     reduces_to            O^p(C_F(Q)/Z(Q)) with Q = O_p(F), likewise
-    references            [{"paper", "place", "about"}], where about is "system" or "group". The ones from literature.py
+    references            [{"paper", "place", "about"}], where about is "system", "group" or, for a general theorem
+                          that its status rests on, "theorem". The ones from literature.py
                           also have "claim", what the paper says, and "evidence": "read", or "cited" if only seen elsewhere
 
     and raises if a match is no longer what it was.
