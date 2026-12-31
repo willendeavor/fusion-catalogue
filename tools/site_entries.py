@@ -68,16 +68,16 @@ def added_facts(r, s, out_s, realised, source, papers=None):
 def almost_reduced_facts(r, papers=None):
     """Whether F is almost reduced, reduced and simple. The last two were calculated here, unless they follow from the first."""
     if not r["almost_reduced"]:
-        return [("Almost reduced", "No, so it is not reduced or simple either")]
-    calculated = '. <b>Calculated with <a href="../methods.html#simple">FusionConstructions</a></b>.'
+        return [("Almost reduced", "No, and so not reduced or simple.")]
+    how = '. <b>Calculated with <a href="../methods.html#simple">FusionConstructions</a>.</b>'
     if r["id"] in FROM_PAPERS:
-        calculated = f". This follows from {cite(papers, 'GPSvB25, Proposition 7.1', '../')} and {cite(papers, 'OR17, Proposition 4.1', '../')}"
+        how = f", by {cite(papers, 'GPSvB25, Proposition 7.1', '../')} and {cite(papers, 'OR17, Proposition 4.1', '../')}."
     elif r.get("residual_source") == "lists":
-        calculated = f", according to the lists of {cite(papers, 'PS26', '../')}"
+        how = f", according to {cite(papers, 'PS26', '../')}’s lists."
     if not r["reduced"]:
-        reduced, simple = f"No, {math(RESIDUAL)} has index {r['residual_index']}{calculated}", "No, because it is not reduced"
+        reduced, simple = f"No, because {math(RESIDUAL)} has index {r['residual_index']}{how}", "No, because it is not reduced."
     else:
-        reduced, simple = f"Yes{calculated}", "No, because it is a direct product" if is_product(r) else f"Yes{calculated}"
+        reduced, simple = f"Yes{how}", "No, because it is a direct product." if is_product(r) else f"Yes{how}"
     return [("Almost reduced", "Yes"), ("Reduced", reduced), ("Simple", simple)]
 
 
