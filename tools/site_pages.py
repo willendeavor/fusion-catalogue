@@ -15,7 +15,7 @@ from product_systems import COMPLETE
 from simplicity import FROM_PAPERS
 from small_systems import ALMOST_REDUCED_FROM, COUNTED_BY_THEORY, NOT_FINISHED, NOT_REACHED_FROM, PARTIAL
 from site_text import (
-    AUT_S, CORE, FOCAL, FUSION, HYPERFOCAL, MAGMA, ORIGINAL, OUT_S, REDUCTION, REPO, RESIDUAL, cite, group, factor_kind, id_list,
+    AUT_S, CORE, FOCAL, FUSION, HYPERFOCAL, MAGMA, ORIGINAL, OUT_S, REDUCTION, REPO, RESIDUAL, cite, family_name, family_text, group, factor_kind, id_list,
     math, page, paper_label, paper_list, plural, power, typeset)
 
 
@@ -116,7 +116,7 @@ document.querySelector("#jump").addEventListener("submit", e => {{
 </script>""", current="index.html", description=f"A catalogue of {len(library):,} saturated fusion systems on small p-groups, with their essential subgroups, automisers and basic properties.")
 
 
-def browse(library):
+def browse(library, families):
     def options(values, first):
         return f'<option value="">{first}</option>' + "".join(f"<option>{v}</option>" for v in values)
 
@@ -127,13 +127,14 @@ def browse(library):
     return page("Browse – Small Fusion Systems", f"""
 <h1>Browse</h1>
 <form class="filters">
-<label class="wide"><span>ID, SmallGroup ID, or name of <i>S</i> or <i>G</i></span><input type="search" name="q" placeholder="27.1, SmallGroup(27,3), He3 or PSL(3,3)" autocomplete="off"></label>
+<label class="wide"><span>ID, SmallGroup ID, or name of <i>S</i>, <i>G</i> or {FUSION}</span><input type="search" name="q" placeholder="27.1, SmallGroup(27,3), He3, PSL(3,3) or RV1" autocomplete="off"></label>
 <label><span><i>p</i></span><select name="p">{options(sorted({r["p"] for r in library}), "Any")}</select></label>
 <label><span><i>n</i></span><select name="n">{options(sorted({r["n"] for r in library}), "Any")}</select></label>
 <label>Essential classes<select name="classes">{options(classes, "Any")}</select></label>
 <label>Finite group<select name="real"><option value="">Any</option><optgroup label="Published, or follows from it"><option value="any">From a finite group</option><option value="named">Named group</option><option value="constrained">Constrained</option><option value="product">Product of realised</option><option value="realised">Realised, not named</option><option value="exotic">Exotic</option></optgroup><optgroup label="Calculated with FusionConstructions"><option value="exotic_by_splitting">Exotic, calculated</option><option value="realised_by_splitting">From a finite group, calculated</option></optgroup><optgroup label="By a theorem, checked by computer"><option value="exotic_by_theorem">Exotic, by a theorem</option><option value="realised_by_theorem">From a finite group, by a theorem</option></optgroup><optgroup label="From the lists of Parker and Semeraro"><option value="exotic_by_list">Exotic, by the lists</option><option value="realised_by_list">From a finite group, by the lists</option></optgroup>{'<optgroup label="Conjectural"><option value="probably_exotic">Probably exotic</option><option value="probably_realised">Probably realised</option></optgroup>' if any(r["realisation"].startswith("probably") for r in library) else ""}{'<option value="unknown">Not known</option>' if any(r["realisation"] == "unknown" for r in library) else ""}</select></label>
 <label>Direct factors<select name="factors"><option value="">Any</option><option value="yes">Recorded</option><option value="computed">Calculated with FusionConstructions</option><option value="no">None</option></select></label>
 <label>Source<select name="source"><option value="">Any</option><option value="database">Original database</option><option value="later">Added later</option><option value="paper">Added from the paper</option><option value="products">Built from products</option><option value="groups">Built from finite groups</option><option value="search">Found by a search</option><option value="lists">From the lists of Parker and Semeraro</option><option value="small">Found by a search, not almost reduced</option><option value="others">Direct products, not almost reduced</option></select></label>
+<label>Published family<select name="family"><option value="">Any</option>{"".join(f'<option value="{f["key"]}">{f["title"]}</option>' for f in families)}</select></label>
 <label>Reduced or simple<select name="reduced"><option value="">Any</option><option value="1">Almost reduced</option><option value="2">Reduced</option><option value="3">Simple</option></select></label>
 <button type="reset">Clear</button>
 </form>
@@ -661,6 +662,49 @@ COUNTED_BY_THEORY_ONLY = ((729, 290), (729, 325))
 
 # With more groups than this, only those with an essential subgroup in some fusion system are listed
 LONG = 600
+
+
+def family_members(f, entries):
+    """The table of a family: the name in the paper, then the entries."""
+    link = lambda i: f'<a href="fs/{i}.html">{i}</a>'
+    head = lambda *columns: "<thead><tr>" + "".join(f"<th scope=col{' class=num' if c[:1] == '#' else ''}>{c.lstrip('#')}</th>" for c in columns) + "</tr></thead>"
+    size = lambda i: math(power(entries[i]["p"], entries[i]["order"]))
+    if f["key"] == "oliver":
+        a, wide = math("<i>A</i>"), lambda m: f"{'' if m['aut_A'] else 'not '}essential"
+        rows = "".join(f"<tr><td>{link(m['id'])}</td><td>{size(m['id'])}</td><td class=num>{m['rank']}</td><td class=num>{m['exponent']}</td><td class=num>{format(m['aut_A'], ',') if m['aut_A'] else 'not essential'}</td>"
+                       f"<td>{m['name'][6:-1] if m['aut_A'] else '–'}</td><td class=num>{m['H']}</td><td class=num>{m['B']}</td></tr>" for m in f["members"])
+        table = head("Entry", math("|<i>S</i>|"), f"#Rank of {a}", f"#Exponent of {a}", "#" + math(f"|Aut<sub>{FUSION}</sub>(<i>A</i>)|"), "Case", "#Classes " + math("<i>H</i>"), "#Classes " + math("<i>B</i>"))
+        return f'<details><summary>Show the {len(f["members"])} fusion systems</summary><div class="scroll"><table>{table}<tbody>{rows}</tbody></table></div></details>'
+    if f["key"] == "tables":
+        groups = collections.defaultdict(list)
+        for m in f["members"]:
+            groups[tuple(entries[m["id"]]["group"]["small_group_id"])].append((m["name"].replace(")", "").split(", ")[-1] if " or " not in m["name"] else " or ".join(x.strip(")").split(", ")[-1] for x in m["name"].split(" or ")), m["id"]))
+        rows = "".join(f'<tr><td>SmallGroup({a}, {b})</td><td><ul class="ids">' + "".join(f"<li>{j}: {link(i)}</li>" for j, i in sorted(here, key=lambda x: int(x[0].split()[0]))) + "</ul></td></tr>" for (a, b), here in sorted(groups.items()))
+        return f'<details><summary>Show the {len(f["members"])} fusion systems</summary><div class="scroll"><table>{head(math("<i>S</i>"), math("<i>j</i>") + ", then the entry")}<tbody>{rows}</tbody></table></div></details>'
+    named = collections.defaultdict(list)
+    for m in f["members"]:
+        named[m["name"], entries[m["id"]]["order"], m.get("note", "")].append(m["id"])
+    notes = any(note for _, _, note in named)
+    rows = "".join(f'<tr><td>{math(family_name(name))}</td><td>{math(power(entries[ids[0]]["p"], order))}</td><td><ul class="ids">{"".join(f"<li>{link(i)}</li>" for i in ids)}</ul></td>'
+                   + (f"<td>{family_name(note)}</td>" if notes else "") + "</tr>" for (name, order, note), ids in named.items())
+    return f'<div class="scroll"><table>{head("Name in the paper", math("|<i>S</i>|"), "Entry", *(["Note"] if notes else []))}<tbody>{rows}</tbody></table></div>'
+
+
+def family_page(families, entries, papers):
+    """The published families, with what the papers call each fusion system."""
+    every = {m["id"] for f in families for m in f["members"]}
+    contents = "".join(f'<li><b>{len(f["members"])}</b> <a href="#{f["key"]}">{typeset(f["title"])}</a></li>' for f in families)
+    sections = "".join(f"""
+<h2 id="{f["key"]}">{typeset(f["title"])}</h2>
+<p>{family_text(f["about"])}</p>
+<p class="note">From {"; ".join(cite(papers, k) for k in f["papers"])}. <a href="browse.html?family={f["key"]}">Browse {"it" if len(f["members"]) == 1 else "them"}</a></p>
+{family_members(f, entries)}""" for f in families)
+    return page("Families – Small Fusion Systems", f"""
+<h1>Families</h1>
+<p class="lead">If a paper names a fusion system, this page says which entry it is.</p>
+<p>It covers {len(every)} entries. One entry can be in several families, and then it has several names. You can also search for a name on the <a href="browse.html">Browse page</a>, such as <a href="browse.html?q=RV1">RV1</a> or <a href="browse.html?q=F(3^5, 2)">F(3^5, 2)</a>.</p>
+<p>The names were matched by {math("<i>S</i>")}, {math(f"|{OUT_S}|")} and the orders of the essential subgroups and their automorphism groups, not by constructing isomorphisms. Where that wasn’t enough, a calculation told them apart. Nobody has reviewed the matches, so please <a href="{REPO}/issues">tell us</a> if one is wrong.</p>
+<ul class="views">{contents}</ul>{sections}""", current="families.html", description="Published families of exotic fusion systems, with the name of each fusion system in the paper and its entry in the catalogue.")
 
 
 def listed(groups):

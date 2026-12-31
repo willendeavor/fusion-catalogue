@@ -1,5 +1,6 @@
 // Search and filter page. CATALOGUE is defined by catalogue.js:
 //   names  [plain text, html] for every group name in use
+//   families  [key, words to search for] for every published family, and known: { ID: [position of the family, name in the paper], ... }
 //   rows   [order, index, p, n, S, small group id, essentials, |Out_F(S)|, |O_p(F)|, |foc(F)|,
 //           kind (0 not almost reduced, 1 almost reduced, 2 reduced, 3 simple), realisation, G, factors (0 none, 1 recorded, 2 computed here)]
 //           and for a system added later also [page, plain label, html label, paper, products, groups, search, lists or small]
@@ -7,7 +8,7 @@
 (() => {
   const PAGE = 100;
   const [ORDER, INDEX, P, N, S, SMALL, ESS, OUT, CORE, FOCAL, KIND, REAL, G, FACTORS, ADDED] = Array(15).keys();
-  const { names, rows } = CATALOGUE;
+  const { names, families, known, rows } = CATALOGUE;
   const form = document.querySelector(".filters");
   const body = document.querySelector(".results tbody");
   const count = document.querySelector("#count");
@@ -17,17 +18,21 @@
     exotic: "None: exotic", exotic_by_splitting: "None: exotic<br><small>calculated with<br>FusionConstructions</small>", realised_by_splitting: "Has one<br><small>calculated with<br>FusionConstructions</small>", exotic_by_theorem: "None: exotic<br><small>by a theorem,<br>checked by computer</small>", realised_by_theorem: "Has one<br><small>by a theorem,<br>checked by computer</small>", exotic_by_list: "None: exotic<br><small>by the lists of<br>Parker and Semeraro</small>", realised_by_list: "Has one<br><small>by the lists of<br>Parker and Semeraro</small>", probably_exotic: "Probably exotic", probably_realised: "Probably realised", unknown: "Not known" };
   const squash = s => s.toLowerCase().replace(/\s+/g, "");
   const plain = names.map(([text]) => squash(text));
+  const simpler = s => squash(s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[\u2010-\u2015]/g, "-"));
+  const idOf = r => r[ADDED] ? r[ADDED][0] : `${r[ORDER]}.${r[INDEX]}`;
+  const words = families.map(([, text]) => simpler(text));
+  const called = Object.fromEntries(Object.entries(known).map(([id, list]) => [id, list.map(([k, name]) => [k, simpler(name)])]));
   let page = 0, sort = "", descending = false, found = [];
 
   function matcher(query) {
-    const q = squash(query);
+    const q = squash(query), name = simpler(query);
     if (!q) return () => true;
     let m = q.match(/^(\d+)\.(\d*)$/);
     if (m) return r => r[ORDER] == m[1] && (m[2] === "" || r[INDEX] == m[2]);
     m = q.match(/^(?:smallgroup)?[(<]?(\d+),(\d+)[)>]?$/);
     if (m) return r => r[ORDER] == m[1] && r[SMALL] == m[2];
     return r => plain[r[S]] === q || (r[ADDED] && squash(r[ADDED][1]).includes(q)) || (r[G] >= 0 && plain[r[G]].includes(q)) ||
-      (q.length > 2 && plain[r[S]].includes(q));
+      (q.length > 2 && plain[r[S]].includes(q)) || (name.length > 2 && called[idOf(r)]?.some(([k, text]) => text.includes(name) || (name.length > 3 && words[k].includes(name))));
   }
 
   function search() {
@@ -38,6 +43,7 @@
       (!f.real.value || (f.real.value === "any" ? ["named", "constrained", "product", "realised"].includes(r[REAL]) : r[REAL] === f.real.value)) &&
       (!f.factors.value || r[FACTORS] === ["no", "yes", "computed"].indexOf(f.factors.value)) &&
       (!f.source.value || (f.source.value === "later" ? r[ADDED] : f.source.value === "database" ? !r[ADDED] : r[ADDED]?.[3] === f.source.value)) &&
+      (!f.family.value || known[idOf(r)]?.some(([k]) => families[k][0] === f.family.value)) &&
       r[KIND] >= f.reduced.value && hit(r));
     if (sort) {
       const key = sortKeys[sort], get = typeof key === "function" ? key : r => r[key];
@@ -48,7 +54,7 @@
   const number = x => x.toLocaleString("en");
 
   function row(r) {
-    const id = r[ADDED] ? r[ADDED][0] : `${r[ORDER]}.${r[INDEX]}`, label = r[ADDED] ? ` ${r[ADDED][2]}` : "";
+    const id = idOf(r), label = r[ADDED] ? ` ${r[ADDED][2]}` : "";
     const tally = new Map();
     r[ESS].forEach(e => tally.set(e, (tally.get(e) || 0) + 1));
     const essentials = [...tally].map(([e, k]) => `<span class="g">${names[e][1]}</span>${k > 1 ? ` (${k})` : ""}`);

@@ -120,6 +120,23 @@ def system_name(name):
     return re.sub(r"(\d)\^(\d)", r"\1<sup>\2</sup>", name).replace("F(", f"{FUSION}(")
 
 
+def family_name(text):
+    """What a paper calls a fusion system, from families.py, such as F_7^1(4_1) or O^7'(F(2, 9, R))."""
+    text = html.escape(text, quote=False)
+    text = re.sub(r"\bF(?=[_(,]|$)", FUSION, text)
+    text = re.sub(r"\^(\w+)('?)", lambda m: f"<sup>{m[1]}{'′' * len(m[2])}</sup>", re.sub(r"_(P|\d+)", r"<sub>\1</sub>", text))
+    text = text.replace("O<sup>", "<i>O</i><sup>").replace("<sub>P</sub>", "<sub><i>P</i></sub>")
+    return re.sub(r"(?<![\w<&/])([QR](?=\))|[pr](?= =)|A(?= not))", r"<i>\1</i>", text)
+
+
+def family_text(text):
+    """The description of a family in families.py."""
+    text = re.sub(r"\^\(([^)]+)\)", lambda m: f"^{m[1].replace(' ', '')}", text)
+    text = re.sub(r"\^([\w+−]+)", r"<sup>\1</sup>", re.sub(r"\bF_(\d)\^(\d)", r"F<sub>\1</sub><sup>\2</sup>", html.escape(text, quote=False)).replace(")_P", ")<sub>P</sub>"))
+    text = re.sub(r"(?<![A-Za-z])(PSL|PSp|SL|G)(\d)(?=\()", r"\1<sub>\2</sub>", text).replace("Spin7(", "Spin<sub>7</sub>(").replace("Co3", "Co<sub>3</sub>")
+    return re.sub(r"(?<![A-Za-z</&’])([BFHPQRSVijnpqr]|A(?=,| is\b| of index))(?![A-Za-z>’′])", r"<i>\1</i>", text)
+
+
 def typeset(text):
     """The mathematics in a title or a sentence from literature.py, which are plain text."""
     text = html.escape(text, quote=False)
@@ -141,7 +158,7 @@ def shape_html(name):
 ################################ Pages, links and lists ################################
 
 def page(title, body, root="", current="", description=""):
-    links = [("index.html", "Overview"), ("browse.html", "Browse"), ("references.html", "References"), ("methods.html", "Methods"), ("about.html", "About")]
+    links = [("index.html", "Overview"), ("browse.html", "Browse"), ("families.html", "Families"), ("references.html", "References"), ("methods.html", "Methods"), ("about.html", "About")]
     nav = "".join(f'<a href="{root}{url}"{" aria-current=page" if url == current else ""}>{text}</a>' for url, text in links)
     menu = "".join(f'<li><a href="{SITE + path}">{text}</a></li>' if path else f'<li><a href="{root}index.html" aria-current="true">{text}</a></li>'
                    for text, path in SITE_MENU)

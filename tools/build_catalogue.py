@@ -26,6 +26,7 @@ import sqlite3
 from pathlib import Path
 
 import corrections
+import families
 import identifications
 import list_systems
 import named_systems
@@ -311,6 +312,8 @@ SCHEMA = """
             "order" INT, small_group_id INT, group_name TEXT, with_essentials INT,
             without_essentials INT,         -- null if not counted
             PRIMARY KEY ("order", small_group_id));
+        CREATE TABLE family (key TEXT PRIMARY KEY, title TEXT, about TEXT);     -- published families: see tools/families.py
+        CREATE TABLE family_member (family TEXT REFERENCES family(key), name TEXT, system_id TEXT, note TEXT);     -- system_id is in any of the tables above
         CREATE TABLE paper (key TEXT PRIMARY KEY, authors TEXT, title TEXT, published TEXT, doi_or_url TEXT, arxiv TEXT);
         CREATE TABLE reference (
             system_id TEXT REFERENCES fusion_system(id), paper TEXT REFERENCES paper(key),
@@ -419,7 +422,7 @@ def insert_added(db, extra, built, named, found, listed, small, products):
             (r["id"], i, *factor_row(f)) for i, f in enumerate(r["computed_factors"], 1)])
 
 
-def write_sqlite(path, records, orders, removed, extra, built, named, found, listed, small, products, product_counts, small_orders):
+def write_sqlite(path, records, orders, removed, extra, built, named, found, listed, small, products, product_counts, small_orders, known):
     path.unlink(missing_ok=True)
     db = sqlite3.connect(path)
     db.executescript(SCHEMA)
@@ -431,6 +434,8 @@ def write_sqlite(path, records, orders, removed, extra, built, named, found, lis
     db.executemany(f"INSERT INTO coverage VALUES ({','.join('?' * 26)})", [tuple(o.values()) for o in orders])
     db.execute("INSERT INTO release VALUES (?)", (VERSION,))
     db.executemany("INSERT INTO removed VALUES (?,?)", removed.items())
+    db.executemany("INSERT INTO family VALUES (?,?,?)", [(f["key"], f["title"], f["about"]) for f in known])
+    db.executemany("INSERT INTO family_member VALUES (?,?,?,?)", [(f["key"], m["name"], m["id"], m.get("note")) for f in known for m in f["members"]])
     db.commit()
     db.close()
 
@@ -472,11 +477,14 @@ def main():
     list_systems.check_totals(records + extra + built + named + found + listed + small + products)
     orders = coverage(records, extra, built, named, found, listed, small, products, source["groups_searched"])
 
+    known = families.families(records + extra + built + named + found + listed + small + products)
+
     papers = {k: dict(zip(("authors", "title", "published", "doi_or_url", "arxiv"), v)) for k, v in references.PAPERS.items()}
 
     OUT.mkdir(exist_ok=True)
     with open(OUT / "fusion_systems.json", "w", encoding="utf-8", newline="\n") as f:
         f.write('{"version": ' + json.dumps(VERSION) + ',\n"removed": ' + json.dumps(removed) + ',\n"papers": ' + json.dumps(papers, ensure_ascii=False) + ',\n"coverage": [\n' + ",\n".join(map(json.dumps, orders)))
+        f.write('\n],\n"families": [\n' + ",\n".join(json.dumps(x, ensure_ascii=False) for x in known))
         f.write('\n],\n"paper_systems": [\n' + ",\n".join(map(json.dumps, extra)))
         f.write('\n],\n"product_systems": [\n' + ",\n".join(map(json.dumps, built)))
         f.write('\n],\n"named_systems": [\n' + ",\n".join(map(json.dumps, named)))
@@ -487,7 +495,7 @@ def main():
         f.write('\n],\n"product_counts": [\n' + ",\n".join(map(json.dumps, product_counts)))
         f.write('\n],\n"small_orders": [\n' + ",\n".join(map(json.dumps, small_orders)))
         f.write('\n],\n"fusion_systems": [\n' + ",\n".join(map(json.dumps, records)) + "\n]}\n")
-    write_sqlite(OUT / "fusion_systems.sqlite", records, orders, removed, extra, built, named, found, listed, small, products, product_counts, small_orders)
+    write_sqlite(OUT / "fusion_systems.sqlite", records, orders, removed, extra, built, named, found, listed, small, products, product_counts, small_orders, known)
 
     write_names(records + extra + built + named + found)
 
@@ -500,6 +508,7 @@ def main():
     print(f"{len(products)} direct products that are not almost reduced, kept apart")
     print(f"{sum(o['reduced'] for o in orders)} reduced, {sum(o['simple'] for o in orders)} simple, and "
           f"{sum(o['reduced_later'] for o in orders)} and {sum(o['simple_later'] for o in orders)} of those added later")
+    print(f"{len({m['id'] for f in known for m in f['members']})} entries in {len(known)} published families")
     print(f"flags recomputed for {sum(r['flags_source'] == 'recomputed' for r in records)} records")
     print(f"{len(repaired)} repaired, {len(removed)} removed")
     print(f"finite groups: {dict(collections.Counter(r['realisation'] for r in records))}")

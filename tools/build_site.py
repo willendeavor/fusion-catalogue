@@ -19,7 +19,7 @@ from product_systems import group_factors
 from references import misprints
 from simplicity import level
 from site_entries import built_entry, entry, listed_entry, named_entry, other_product_entry, paper_entry, removed_entry, searched_entry, small_entry
-from site_pages import OLD_PRODUCTS, about, browse, methods, missing, overview, reference_page, small_orders_page
+from site_pages import OLD_PRODUCTS, about, browse, family_page, methods, missing, overview, reference_page, small_orders_page
 from site_text import factor_kind, paper_label, shape_html
 
 CATALOGUE = Path("catalogue")
@@ -27,7 +27,7 @@ ASSETS = Path(__file__).parent / "site_assets"
 OUT = Path("site")
 
 
-def browse_data(records, extra):
+def browse_data(records, extra, families):
     names = {}
     position = lambda name: names.setdefault(name, len(names))
     rows = [[r["order"], r["index"], r["p"], r["n"], position(r["group"]["name"]),
@@ -40,7 +40,11 @@ def browse_data(records, extra):
               r["realisation"], position(r["fusion_group"]) if r["fusion_group"] else -1, factor_kind(r),
               [r["id"], r.get("label") or r["fusion_group"] or " x ".join(r.get("inside", [])), paper_label(r),
                "others" if "product_of" in r else "products" if "inside" in r else "groups" if "same_for" in r else "search" if "library_group" in r else "lists" if "listed_in" in r else "small" if "reduction" in r else "paper"]] for r in extra]
-    data = {"names": [[n, shape_html(n)] for n in names], "rows": rows}
+    known = collections.defaultdict(list)
+    for k, f in enumerate(families):
+        for m in f["members"]:
+            known[m["id"]].append([k, m["name"]])
+    data = {"names": [[n, shape_html(n)] for n in names], "families": [[f["key"], f["search"]] for f in families], "known": known, "rows": rows}
     return "const CATALOGUE = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n"
 
 
@@ -50,6 +54,10 @@ class Links:
     def __init__(self, data, library):
         self.copies = {r["duplicate_of"]: r["id"] for r in data["fusion_systems"] if r["duplicate_of"]}
         self.original = {r["id"] for r in data["fusion_systems"]}
+        self.families = collections.defaultdict(list)
+        for f in data["families"]:
+            for m in f["members"]:
+                self.families[m["id"]].append((f["key"], f["title"], m["name"]))
         by_id = {r["id"]: r for r in library}
         self.parts = {r["id"]: group_factors(r, by_id) if r["almost_reduced"] else None for r in library}
         self.on_parts = collections.defaultdict(list)
@@ -94,7 +102,7 @@ class Links:
             neighbours=[x["id"] if x and x["order"] == r["order"] else None for x in self.step[i]],
             same_group=sorted(near.values(), key=lambda x: x["index"]), with_id=len(by_id),
             products=self.products[i], computed_products=self.computed_products[i], built_on=self.built_on[i],
-            copy=self.copies.get(i))
+            copy=self.copies.get(i), families=self.families.get(i, []))
 
 
 def count_library(coverage, library):
@@ -166,13 +174,14 @@ def main():
     (OUT / "data").mkdir(exist_ok=True)
     write_entries(data, links)
     write("index.html", overview(records, library, coverage))
-    write("browse.html", browse(library))
+    write("browse.html", browse(library, data["families"]))
     write("about.html", about(records, library, coverage, data["removed"], papers, extra, built, named, found, listed, small, products))
     write("methods.html", methods(records, library, coverage, data["removed"], papers, extra, built, named, found, listed, small, products, data["product_counts"]))
     write("small-orders.html", small_orders_page(records, papers, small, small_orders, extra))
     write("404.html", missing())
+    write("families.html", family_page(data["families"], entries, papers))
     write("references.html", reference_page(library, papers, misprints()))
-    write("catalogue.js", browse_data(records, later + small + products))
+    write("catalogue.js", browse_data(records, later + small + products, data["families"]))
     write("data/totals.json", totals(records, library, coverage))
     for name in ("style.css", "browse.js", "icon.svg", "geist.woff2", "geist-licence.txt"):
         shutil.copyfile(ASSETS / name, OUT / name)

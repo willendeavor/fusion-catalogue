@@ -9,7 +9,7 @@ from paper_systems import MISPRINT
 from simplicity import FROM_PAPERS, is_product
 from small_systems import COUNTED_BY_THEORY, outside_brackets
 from site_text import (
-    AUT_S, CORE, FOCAL, FUSION, HYPERFOCAL, LIST_LIMIT, OUT_S, REDUCTION, RESIDUAL, cite, group, group_html,
+    AUT_S, CORE, FOCAL, FUSION, HYPERFOCAL, LIST_LIMIT, OUT_S, REDUCTION, RESIDUAL, cite, family_name, group, group_html,
     id_list, listed_html, math, page, paper_label, paper_list, plural, power, sentence, shape_html, system_name, typeset)
 
 
@@ -21,6 +21,12 @@ AUT_E, OUT_E = f"Aut<sub>{FUSION}</sub>(<i>E</i>)", f"Out<sub>{FUSION}</sub>(<i>
 
 def facts_list(facts):
     return f'<dl class="facts">{"".join(f"<dt>{a}</dt><dd>{b}</dd>" for a, b in facts)}</dl>'
+
+
+def known_as(related, papers):
+    """What the papers call this fusion system, and the family it belongs to, as the first row of the facts."""
+    said = [f'<a href="../families.html#{key}">{typeset(title)}</a>: {math(family_name(name))}' for key, title, name in related.families]
+    return [("In the papers", "<br>".join(said))] if said else []
 
 
 def first_line(r, what="A fusion system"):
@@ -346,7 +352,7 @@ def entry(r, by_id, papers, related):
     body = f"""
 <h1>{i}</h1>
 {first_line(r)}{duplicate_note(r, related.copy)}
-{facts_list(facts)}"""
+{facts_list(known_as(related, papers) + facts)}"""
     if r["flags_source"] == "recomputed":
         body += '\n<p class="note">The core and focal subgroup were calculated separately, because the Magma file doesn’t have them. <a href="../methods.html#checks">How this was checked</a>.</p>'
 
@@ -392,7 +398,7 @@ def paper_entry(r, papers, related):
     body = f"""
 <h1>{heading}</h1>
 {first_line(r)}
-{facts_list(facts)}"""
+{facts_list(known_as(related, papers) + facts)}"""
     body += essentials_table(r, columns)
     if r["id"] == MISPRINT:
         body += '\n<p class="note">Parker and Semeraro’s paper gives order 25 for the second essential subgroup, which looks like a misprint. <a href="../references.html#misprints">Why</a>.</p>'
@@ -437,7 +443,7 @@ def built_entry(r, papers, related, by_id):
     body = f"""
 <h1>{r["id"]}: {paper_label(r)}</h1>
 {first_line(r)}
-{facts_list(facts)}"""
+{facts_list(known_as(related, papers) + facts)}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
     body += related_lists(r, related)
     return page(f"{r['id']}: fusion system on {g['name']}", body, root="../",
@@ -462,7 +468,7 @@ def named_entry(r, papers, related):
     body = f"""
 <h1>{r["id"]}: fusion system of {group(r["fusion_group"])}</h1>
 {first_line(r)}
-{facts_list(added_facts(r, s, out_s_order(r), realised, f"{source}. {methods_link('named')}"))}"""
+{facts_list(known_as(related, papers) + added_facts(r, s, out_s_order(r), realised, f"{source}. {methods_link('named')}"))}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
     body += reference_list(r, papers)
     body += related_lists(r, related)
@@ -527,7 +533,7 @@ def searched_entry(r, papers, related, found):
     body = f"""
 <h1>{title}</h1>
 {first_line(r)}
-{facts_list(facts)}"""
+{facts_list(known_as(related, papers) + facts)}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
     body += reference_list(r, papers)
     body += related_lists(r, related)
@@ -557,7 +563,7 @@ def listed_entry(r, papers, related):
     body = f"""
 <h1>{r["id"]}</h1>
 {first_line(r)}
-{facts_list(facts)}"""
+{facts_list(known_as(related, papers) + facts)}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
     body += reference_list(r, papers)
     body += related_lists(r, related)
@@ -596,7 +602,7 @@ def small_entry(r, papers, related):
     body = f"""
 <h1>{i}</h1>
 {first_line(r)}
-{facts_list(facts)}"""
+{facts_list(known_as(related, papers) + facts)}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
     body += related_lists(r, related)
     return page(f"{i}: fusion system on {g['name']}", body, root="../",
@@ -631,7 +637,7 @@ def other_product_entry(r, papers, related, by_id):
     body = f"""
 <h1>{i}</h1>
 {first_line(r, "A direct product of fusion systems,")}
-{facts_list(facts)}"""
+{facts_list(known_as(related, papers) + facts)}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
     body += related_lists(r, related)
     return page(f"{i}: fusion system on {g['name']}", body, root="../",
