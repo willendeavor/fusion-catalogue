@@ -231,9 +231,9 @@ def about(records, library, coverage, removed, papers, extra, built, named, foun
     restored = [r for r in records if r["status"] == "restored"]
     return page("About – Small Fusion Systems", f"""
 <h1>About the catalogue</h1>
-<p class="lead">What is known about {len(library):,} saturated fusion systems on small {math("<i>p</i>")}-groups.</p>
-<p>{len(records):,} of them make up the original database. They were found with a <a href="{MAGMA}">refactored version</a> of the Magma package that <a href="{ORIGINAL}">Chris Parker and Jason Semeraro</a> wrote for their paper <a href="references.html#PS21">“Algorithms for fusion systems with applications to <i>p</i>-groups of small order”</a>. Some came from searching every saturated fusion system on a given group, some from finite simple and almost simple groups, and some from direct products of fusion systems already found. The other {len(library) - len(records):,} were <a href="#added">added later</a>.</p>
-<p>The ID 27.1 is the first fusion system on a group of order 27, which the Magma library calls <code>SmallFusionSystem(27, 1)</code>. IDs do not change.</p>
+<p class="lead">What is known about {len(library):,} saturated fusion systems on small {math("<i>p</i>")}-groups. As the name suggests, the catalogue is designed to be used much like the SmallGroups library.</p>
+<p>{len(records):,} of them come from the original database, which combined systematic searches of given groups with ad hoc additions: fusion systems of finite simple and almost simple groups, and direct products of fusion systems already found. It was made with a <a href="{MAGMA}">refactored version</a> of the Magma package that <a href="{ORIGINAL}">Chris Parker and Jason Semeraro</a> wrote for their paper <a href="references.html#PS21">“Algorithms for fusion systems with applications to <i>p</i>-groups of small order”</a>. The other {len(library) - len(records):,} were <a href="#added">added later</a>.</p>
+<p>The ID 27.1 denotes the first fusion system listed for order 27, which is <code>SmallFusionSystem(27, 1)</code> in {math("GAP")} and in the original Magma library. IDs do not change.</p>
 
 <h2>What the entries mean</h2>
 <dl class="facts">
