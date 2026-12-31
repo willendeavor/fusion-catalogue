@@ -103,9 +103,9 @@ def related_lists(r, related):
                      else f'\n<p class="note">Showing the first {LIST_LIMIT} of {len(related.same_group):,}.</p>')
         if "listed_in" not in r and (not small or r.get("small_group_source", "magma") != "magma"):
             body += "\n<p>This list may be incomplete, because many direct products of this order have no SmallGroup ID here.</p>"
-    body += system_list("Products with this factor", related.products, paper_list)
-    body += system_list("Products with this factor, calculated with FusionConstructions", related.computed_products, paper_list)
-    body += system_list("Others built from this fusion system", related.built_on, paper_list)
+    body += system_list("Direct products with this factor", related.products, paper_list)
+    body += system_list("Direct products with this factor, calculated with FusionConstructions", related.computed_products, paper_list)
+    body += system_list("Other fusion systems built from this one", related.built_on, paper_list)
     before, after = related.neighbours
     return body + '\n<nav class="step" aria-label="Neighbouring fusion systems">' + "".join(
         f'<a href="{x}.html">{text}</a>' if x else "<span></span>"
@@ -236,7 +236,7 @@ def reference_list(r, papers):
         said = [x for x in said if x]
         return f'<li>{cite(papers, k, "../")}, <cite>{typeset(p["title"])}</cite>{year}{": " + " ".join(said) if said else ""}</li>'
     out = ""
-    for about, heading in (("system", "This fusion system in the literature"), ("group", f"Papers on fusion systems on {math('<i>S</i>')}")):
+    for about, heading in (("system", "Papers on this fusion system"), ("group", f"Papers on fusion systems on {math('<i>S</i>')}")):
         found = collections.defaultdict(list)
         for x in r["references"]:
             if x["about"] == about:
@@ -377,8 +377,8 @@ def paper_entry(r, papers, related):
             base = f'<a href="{r["built_from"]}.html">{r["built_from"]}</a>, the fusion system of {group("PSL(3,25)")},'
         realised = f"{math('<i>G</i> =')} {group(r['fusion_group'])}. This extends {base} by {r['extension']}"
         heading = f"{r['id']}: fusion system of {group(r['fusion_group'])}"
-    name = f"{group(r['out_S']['name'])}, order {r['out_S']['order']}" if r["out_S"]["name"] else f"Order {r['out_S']['order']:,}"
-    facts = added_facts(r, f"{group(g['name'])}, SmallGroup({r['order']}, {i})", (math(OUT_S), name), realised, f"{notice} {methods_link('paper')}")
+    out_s = (math(OUT_S), f"{group(r['out_S']['name'])}, order {r['out_S']['order']}") if r["out_S"]["name"] else out_s_order(r)
+    facts = added_facts(r, f"{group(g['name'])}, SmallGroup({r['order']}, {i})", out_s, realised, f"{notice} {methods_link('paper')}")
 
     def automiser(e):
         if not e["out_name"]:
