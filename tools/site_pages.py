@@ -72,14 +72,14 @@ def overview(records, library, coverage):
 <form class="jump" id="jump"><label>Go to a fusion system by ID, such as 27.1
 <input type="text" name="id" inputmode="decimal" autocomplete="off" required pattern="\\s*\\d+\\.\\d+\\s*" title="An ID is the order of S, a dot, then an index: 27.1"></label><button>Open</button></form>
 <h2>Fusion systems by order of <i>S</i></h2>
-<p class="note">Each number counts the fusion systems in the catalogue on groups of that order, so a 0 does not mean that there are none. Every simple one here is reduced, and every reduced one is almost reduced. Which ones are reduced or simple was <a href="methods.html#simple">calculated with FusionConstructions</a>, and nobody has reviewed that. The About page has <a href="about.html#simple">those numbers in one table</a>.</p>
+<p class="note">Each number counts the fusion systems in the catalogue on groups of that order. All simple fusion systems are reduced (except on a group of order {math("<i>p</i>")}), and all reduced ones are almost reduced. Which ones are reduced or simple was mostly <a href="methods.html#simple">calculated with FusionConstructions</a>, a {math("GAP")} package that can determine many properties of a given fusion system. The About page has <a href="about.html#simple">those numbers in one table</a>.</p>
 <fieldset class="show" id="show" hidden><legend>Fusion systems to count</legend>{choices}</fieldset>
 <table class="grid" id="orders">
 <thead><tr><th scope=col>|<i>S</i>|</th>{"".join(f"<th scope=col><i>p</i> = {p}</th>" for p in primes)}</tr></thead>
 <tbody>{"".join(rows)}</tbody>
 </table>
-<p class="note">The original database, the library SmallFusionSystems of the Magma package <a href="{MAGMA}">fusion-systems</a>, has {len(records):,} of the {len(library):,}. The other {len(library) - len(records):,} were <a href="about.html#added">added later</a>. The About page has <a href="about.html#complete">the original number for each order</a>.</p>
-<p class="note">These are the fusion systems found so far, not a classification. <a href="about.html#complete">See what each order is complete for</a>, and <a href="small-orders.html">the smallest orders</a>, where the lists are complete according to a computer search.</p>
+<p class="note">{len(records):,} of these come from the original database, the library SmallFusionSystems of the Magma package <a href="{MAGMA}">fusion-systems</a>. The other {len(library) - len(records):,} were <a href="about.html#added">added later</a>. The About page has <a href="about.html#complete">the original number for each order</a>.</p>
+<p class="note">These are the fusion systems found so far, not a classification. The About page says <a href="about.html#complete">what each order is complete for</a>. <a href="small-orders.html">The smallest orders</a> are complete for fusion systems with an essential subgroup, according to a computer search.</p>
 <h2>Places to start</h2>
 <ul class="views">{items}</ul>
 <script>
