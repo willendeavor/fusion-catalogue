@@ -3,7 +3,7 @@
 #
 #   gap> Read( "gap-library/simple_groups.g" );
 #   gap> SimpleGroupLines( "PSL(5,5)" );                     prints a line for groups.jsonl, and one for each fusion system
-#   gap> SimpleGroupLines( "POmega+(8,3)" );                 about a minute, and it looks for an automorphism first: see below
+#   gap> SimpleGroupLines( "POmega+(8,3)" );                 about 18 minutes, because it looks for an automorphism: see below
 #
 # The names are the components of SimpleGroupData, and "D11" to "D13" and "SD11" to "SD13":
 #
