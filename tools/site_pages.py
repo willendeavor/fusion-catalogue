@@ -197,24 +197,24 @@ def status_rows(library):
     status = collections.Counter(r["realisation"] for r in library)
     kinds = [
         ("A paper, or a theorem", [
-            ("Named group", "named", "It is the fusion system of a finite group that is given"),
+            ("Named group", "named", "The entry gives a finite group that it comes from"),
             ("Constrained", "constrained", "It has a model, by the model theorem"),
             ("Product", "product", "Every recorded factor comes from a finite group"),
             ("Realised, not named", "realised", "A paper shows that there is a group, but does not name it"),
             ("Exotic", "exotic", "A paper says so, or a recorded factor is exotic")]),
         ("Calculated with FusionConstructions", [
-            ("Exotic", "exotic_by_splitting", "A direct factor is exotic. That it is a direct product was calculated"),
-            ("From a finite group", "realised_by_splitting", "Every direct factor comes from one. That it is a direct product was calculated")]),
+            ("Exotic", "exotic_by_splitting", "A direct factor is exotic. The factors were calculated"),
+            ("From a finite group", "realised_by_splitting", "Every direct factor comes from one. The factors were calculated")]),
         ("By a theorem, checked by computer", [
             ("Exotic", "exotic_by_theorem", "A smaller fusion system is exotic. Which one it is was calculated"),
             ("From a finite group", "realised_by_theorem", "A smaller fusion system comes from one. Which one it is was calculated")]),
         ("From the lists of Parker and Semeraro", [
-            ("Exotic", "exotic_by_list", "Their lists say so. The paper with the proofs is still being written"),
-            ("From a finite group", "realised_by_list", "Their lists say so, and name a group")])]
+            ("Exotic", "exotic_by_list", "Their lists say so. The proofs are not published yet"),
+            ("From a finite group", "realised_by_list", "Their lists say so, and name a group. The proofs are not published yet")])]
     if status["probably_exotic"] or status["probably_realised"]:
         kinds.append(("Conjectural", [
-            ("Probably exotic", "probably_exotic", "Worked out here, and not proved"),
-            ("Probably from a finite group", "probably_realised", "Worked out here, and not proved")]))
+            ("Probably exotic", "probably_exotic", 'Not proved. <a href="methods.html#searched">Methods</a> has the reasons'),
+            ("Probably from a finite group", "probably_realised", 'Not proved. <a href="methods.html#searched">Methods</a> has the reasons')]))
     if status["unknown"] or sum(status[k] for _, rows_ in kinds for _, k, _ in rows_) != len(library):
         sys.exit("The table of statuses on the About page does not have every fusion system")
     return "".join(
@@ -247,9 +247,9 @@ def about(records, library, coverage, removed, papers, extra, built, named, foun
 <h2 id="realised">Exotic, or from a finite group?</h2>
 <p>{FUSION} comes from a finite group if it is the fusion system of some finite group {math("<i>G</i>")} on a Sylow subgroup {math("<i>S</i>")}. If there is no such group, {FUSION} is exotic. Not every answer here is equally certain, so each entry says what it rests on:</p>
 <div class="scroll"><table>
-<thead><tr><th scope=col>Entry says</th><th scope=col class="num">Fusion systems</th><th scope=col>Because</th></tr></thead>
+<thead><tr><th scope=col>Status</th><th scope=col class="num">Fusion systems</th><th scope=col>What it rests on</th></tr></thead>
 <tbody>{status_rows(library)}</tbody></table></div>
-<p><b>Only the first group is counted as exotic or realised on this site.</b> Nobody has reviewed the others. If you rely on one of those, please check it first. <a href="methods.html">Methods</a> has the arguments, and what was assumed.</p>
+<p><b>Only the results from a paper or a theorem are counted as exotic or realised on this site.</b> Nobody has reviewed the others in detail. I believe the ones calculated with FusionConstructions, and the ones by a theorem, checked by computer. I have only briefly reviewed the methods behind Parker and Semeraro’s lists and the conjectures. The lists are likely to be confirmed first, when the paper with the proofs appears. If you rely on any of these, please check it first. <a href="methods.html">Methods</a> has the arguments, and what was assumed.</p>
 
 <h2 id="complete">Is it complete?</h2>
 <p><b>No. This is a record of what was found, not a classification.</b> For most orders only some groups were searched. The exceptions are the almost reduced fusion systems of the orders with a number under “Paper’s count”: <a href="references.html#PS21">Parker and Semeraro’s paper</a> lists all of those, and each has an entry here. The same goes for the orders 3<sup>8</sup>, 3<sup>9</sup>, 5<sup>7</sup>, 5<sup>8</sup>, 7<sup>6</sup> and 7<sup>7</sup>, according to the lists in <a href="references.html#PS26">their repository</a>. The proofs for those are in a paper that is still being written.</p>
