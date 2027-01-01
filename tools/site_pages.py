@@ -376,8 +376,17 @@ def methods(records, library, coverage, removed, papers, extra, built, named, fo
     small_split = sum(factor_kind(r) == 2 for r in small)
     if len(by_split) != status["exotic_by_splitting"] + status["realised_by_splitting"]:
         sys.exit("Some entries with a status by their direct factors are not explained on the Methods page")
-    reduced_core = sum(r["reduces_to"] is not None for r in by_thm)
-    hyperfocal = sum(r["hyperfocal_system"] is not None for r in by_thm)
+    identified = [r for r in by_thm if r["reduces_to"] or r["hyperfocal_system"]]
+    corrected = [r for r in by_thm if r["id"] in corrections.CORRECTED]
+    inside = [r for r in built if r.get("inside") and not r.get("factors")]
+    theorem_counts = lambda rows: [sum(r["realisation"] == kind + "_by_theorem" for r in rows) for kind in ("exotic", "realised")]
+    theorem_rows = [
+        (f'The reduction of {FUSION}, for the <a href="#small">smallest orders</a>', small, cite(papers, "BMOR21, Lemma 1.6") + " and Corollary D"),
+        (f"{math(REDUCTION)} with {math(f'<i>Q</i> = {CORE}')}, in the original database", identified, f"The same, with Lemma 1.15, and {cite(papers, 'BCGLO07, Theorem 4.3')}"),
+        (f'The images of {FUSION} on two factors of {math("<i>S</i>")}, for <a href="#built">extensions of direct products</a>', inside, f"{cite(papers, 'PS21, Appendix A')}, and {cite(papers, 'BMOR21, Corollary B')}"),
+        ("A direct factor that has this label itself", [r for r in by_thm if r not in identified and r not in corrected] + [r for r in built if r.get("factors")] + products, "The factors"),
+        (f'{math(f"C<sub>{FUSION}</sub>(<i>X</i>)/<i>X</i>")} for a subgroup {math("<i>X</i>")} of order {math("<i>p</i>")} in {math("Z(<i>S</i>)")}, <a href="#searched">found by a search</a>', found, cite(papers, "HLL22, proof of Proposition 5.7")),
+        (" and ".join(f'<a href="fs/{r["id"]}.html">{r["id"]}</a>' for r in corrected) + ", which differ from the paper that lists them", corrected, '<a href="references.html#misprints">See References</a>')]
     by_theorem = sum(r["realisation"] == "realised" and r["realised_source"] == "AOV17, Theorem B" for r in records)
     from_paper = [r for r in records if (r["fusion_group_source"] or "magma") != "magma"]
     compared = [c for c in coverage if c["paper_almost_reduced"]]
@@ -389,7 +398,7 @@ def methods(records, library, coverage, removed, papers, extra, built, named, fo
         sys.exit("Some fusion system in the paper has no entry: rewrite the paragraph about it")
     if [r["id"] for r in library if r["p"] == 2 and "exotic" in r["realisation"]] != ["1024.2", "8192.37"]:
         sys.exit("The exotic fusion systems on 2-groups have changed: rewrite the sentence about them")
-    if sum(later_theorem.values()) + len(by_thm) != status["exotic_by_theorem"] + status["realised_by_theorem"]:
+    if [sum(n) for n in zip(*(theorem_counts(rows) for _, rows, _ in theorem_rows))] != [status["exotic_by_theorem"], status["realised_by_theorem"]]:
         sys.exit("Some entries with a status by a theorem are not explained on the Methods page")
     if [(c["order"], c["almost_reduced"], c["from_paper"]) for c in short] != [(5 ** 6, 60, 42)]:
         sys.exit("The comparison with the paper has changed: rewrite the paragraph about it")
@@ -423,13 +432,13 @@ def methods(records, library, coverage, removed, papers, extra, built, named, fo
 {simple_text(coverage, papers, from_lists)}
 
 <h2 id="by-theorem">By a theorem, checked by computer</h2>
-<p>Another {status["exotic_by_theorem"] + status["realised_by_theorem"]:,} entries say “by a theorem, checked by computer”. {status["exotic_by_theorem"]:,} are exotic, and {status["realised_by_theorem"]:,} come from finite groups. The theorems are published, but they only apply once a smaller fusion system has been identified. <b>That was done by a calculation that no paper states and nobody has reviewed.</b> So these entries are not included in the numbers of exotic or realised fusion systems above or anywhere else on this site. In the downloads they are marked <code>exotic_by_theorem</code> and <code>realised_by_theorem</code>.</p>
-<p>In the original database there are {len(by_thm):,}. For {reduced_core:,} of these the smaller fusion system is {math(REDUCTION)}, where {math(f"<i>Q</i> = {CORE}")}, and for {hyperfocal} it is {math(HYPERFOCAL)}. It was computed in {math("GAP")} from the stored automorphisms, with FusionConstructions, and matched to an entry here by an isomorphism of fusion systems. Another {len(by_thm) - reduced_core - hyperfocal - len(corrections.CORRECTED)} are direct products with a factor of one of these kinds. The last two, <a href="fs/15625.15.html">15625.15</a> and <a href="fs/15625.22.html">15625.22</a>, <a href="references.html#misprints">differ from the paper</a> that lists them.</p>
-<ul>
-<li><b>If the smaller one is exotic, so is {FUSION}.</b> If a group {math("<i>G</i>")} realised {FUSION}, then {math("C<sub><i>G</i></sub>(<i>Q</i>)/Z(<i>Q</i>)")} would realise {math(f"C<sub>{FUSION}</sub>(<i>Q</i>)/Z(<i>Q</i>)")}, by {cite(papers, "BMOR21, Lemma 1.6")}. By Lemma 1.15 there, the hyperfocal subgroup is a Sylow subgroup of {math("O<sup><i>p</i></sup>")} of that group, and by {cite(papers, "BCGLO07, Theorem 4.3")} there is only one subsystem of {math("<i>p</i>")}-power index on it. So {math("O<sup><i>p</i></sup>")} of the group would realise the smaller fusion system.</li>
-<li><b>If the smaller one comes from a finite group, so does {FUSION}</b>, by {cite(papers, "BMOR21, Corollary D")}, because both have the same reduction, and that is the fusion system of a finite simple group in every case here. If {math("<i>Q</i> = 1")}, Theorem A there is enough. These results use the classification of finite simple groups.</li>
-</ul>
-<p>An error in a stored record or in the calculation would make an entry wrong. <code>tools/identifications.g</code> repeats the calculation. The same label is on {later_theorem["built"]} <a href="#built">extensions of direct products</a> and on {later_theorem["small"]} of the fusion systems that <a href="#small">complete the smallest orders</a>, for similar reasons. It is also on {later_theorem["products"]:,} <a href="#products">direct products that are not almost reduced</a>, because a factor has it. Another {later_theorem["found"]} that were <a href="#searched">found by a search</a> have it because {math(f"C<sub>{FUSION}</sub>(<i>X</i>)/<i>X</i>")} is exotic for a subgroup {math("<i>X</i>")} of order {math("<i>p</i>")} in {math("Z(<i>S</i>)")}. If a group {math("<i>G</i>")} realised {FUSION}, then {math("C<sub><i>G</i></sub>(<i>X</i>)/<i>X</i>")} would realise it, as in {cite(papers, "HLL22, proof of Proposition 5.7")}. <code>tools/centralisers.g</code> repeats that calculation.</p>
+<p>{status["exotic_by_theorem"] + status["realised_by_theorem"]:,} entries say “by a theorem, checked by computer”. The theorems are published, but each needs a related fusion system to be identified first. <b>That was done by a calculation that no paper states and nobody has reviewed.</b> So the numbers of exotic or realised fusion systems on this site leave these entries out. In the downloads they are marked <code>exotic_by_theorem</code> and <code>realised_by_theorem</code>.</p>
+<div class="scroll"><table>
+<thead><tr><th scope=col>What was identified</th><th scope=col class="num">Exotic</th><th scope=col class="num">From a finite group</th><th scope=col>By</th></tr></thead>
+<tbody>{"".join(f'<tr><td>{what}</td>{"".join(f"""<td class="num">{f"{n:,}" if n else "–"}</td>""" for n in theorem_counts(rows))}<td>{by}</td></tr>' for what, rows, by in theorem_rows)}</tbody></table></div>
+<p><b>Why {FUSION} is exotic.</b> Let {math(f"<i>Q</i> = {CORE}")}. If a group {math("<i>G</i>")} realised {FUSION}, then {math("C<sub><i>G</i></sub>(<i>Q</i>)/Z(<i>Q</i>)")} would realise {math(f"C<sub>{FUSION}</sub>(<i>Q</i>)/Z(<i>Q</i>)")}, by Lemma 1.6, and {math("O<sup><i>p</i></sup>")} of that group would realise {math(REDUCTION)}, by Lemma 1.15 and Theorem 4.3. So if either of these is exotic, {FUSION} is too. The argument for {math(f"C<sub>{FUSION}</sub>(<i>X</i>)/<i>X</i>")} is similar.</p>
+<p><b>Why {FUSION} comes from a finite group.</b> By Corollary D, it does if its reduction does. By Corollary B, it does if all of its components do. Both use the classification of finite simple groups.</p>
+<p>An error in a stored record or in the calculation would make an entry wrong. <code>tools/identifications.g</code> and <code>tools/centralisers.g</code> repeat the calculations for the original entries and for the {["", "one", "two", "three", "four", "five"][later_theorem["found"]]} found by a search.</p>
 
 {punctured_text(library, papers, local)}
 
