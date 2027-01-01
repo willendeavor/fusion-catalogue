@@ -1,4 +1,4 @@
-# Checks simplicity.txt: computes the index of O^p'(F) again for every system in it, and whether the reduced ones are simple.
+# Checks simplicity.txt: computes the index of O^p'(F) again for the systems in it, except those that are left out below, and whether the reduced ones are simple.
 # Needs the package FusionConstructions, and smallgrp.
 #
 #   gap -c "PART := 0;; PARTS := 11;;" tools/simplicity.g        every 11th line, to run 11 of these at once
@@ -15,6 +15,8 @@ Read( Concatenation( SIM_Dir, "../gap-library/read.g" ) );
 SIM_Lines := Filtered( SplitString( StringFile( Concatenation( SIM_Dir, "simplicity.txt" ) ), "\n" ), l -> l <> "" and l[1] <> '#' );;
 # These need more than 11 GB each, and follow from two papers instead: see simplicity.py
 SIM_FromPapers := List( [ 247 .. 256 ], k -> Concatenation( "117649.", String( k ) ) );;
+# O^p'(F) was not found in 25 minutes. These follow from 4096.127, 4096.130 and 4096.132, which are computed: see simplicity.py
+SIM_FromSubgroup := [ "4096.128", "4096.131", "4096.133" ];;
 # Too slow for the ones of these orders that were built from smaller ones. simplicity.py compares those with their factors.
 # Those of simple_groups.g are not from smaller ones, and are computed. Most take less than three minutes, and 4096.124 and 4096.125 about 15.
 SIM_FromFactors := id -> ( id[1] = 2048 and id[2] < 59 ) or ( id[1] = 4096 and id[2] < 118 ) or ( id[1] = 8192 and id[2] < 192 )
@@ -22,7 +24,7 @@ SIM_FromFactors := id -> ( id[1] = 2048 and id[2] < 59 ) or ( id[1] = 4096 and i
 good := 0;; bad := [];;
 for k in Filtered( [ 1 .. Length( SIM_Lines ) ], k -> k mod PARTS = PART ) do
   words := SplitString( SIM_Lines[k], " " );
-  if words[1] in SIM_FromPapers or SIM_FromFactors( List( SplitString( words[1], "." ), Int ) ) then continue; fi;
+  if words[1] in SIM_FromPapers or words[1] in SIM_FromSubgroup or SIM_FromFactors( List( SplitString( words[1], "." ), Int ) ) then continue; fi;
   F := AsFusionSystem( SmallFusionSystem( words[1] ) );
   index := Size( AutomizerOfS( F ) ) / Size( AutomizerOfS( PPrimeResidualOfFusionSystem( F ) ) );
   ok := IsOpFTrivial( F ) and HyperfocalSubgroup( F ) = UnderlyingGroup( F ) and String( index ) = words[2] and IsReducedFusionSystem( F ) = ( index = 1 );

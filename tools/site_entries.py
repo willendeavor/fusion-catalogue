@@ -6,7 +6,7 @@ import re
 import corrections
 from build_catalogue import RECOVERED
 from paper_systems import MISPRINT
-from simplicity import FROM_PAPERS, is_product
+from simplicity import FROM_PAPERS, FROM_SUBGROUP, is_product
 from small_systems import COUNTED_BY_THEORY, outside_brackets
 from site_text import (
     AUT_S, CORE, FOCAL, FUSION, HYPERFOCAL, LIST_LIMIT, OUT_S, REDUCTION, RESIDUAL, cite, family_name, group, group_html,
@@ -78,6 +78,8 @@ def almost_reduced_facts(r, papers=None):
     how = '. <b>Calculated with <a href="../methods.html#simple">FusionConstructions</a>.</b>'
     if r["id"] in FROM_PAPERS:
         how = f", by {cite(papers, 'GPSvB25, Proposition 7.1', '../')} and {cite(papers, 'OR17, Proposition 4.1', '../')}."
+    elif r["id"] in FROM_SUBGROUP:
+        how = f": it is {link(FROM_SUBGROUP[r['id']])}, the fusion system of the simple normal subgroup of index {r['residual_index']}."
     elif r.get("residual_source") == "lists":
         how = f", according to {cite(papers, 'PS26', '../')}’s lists."
     if not r["reduced"]:

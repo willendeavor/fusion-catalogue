@@ -19,6 +19,11 @@ LIST = Path(__file__).with_name("simplicity.txt")
 # gives the computed index for all 15 fusion systems on the Sylow subgroups of PSL3(9) and PSL3(25).
 FROM_PAPERS = {f"117649.{k}" for k in range(247, 257)}
 
+# For these three the calculation of O^p'(F) did not finish in 25 minutes. Each is the fusion system of a group that has a simple normal
+# subgroup of index 3, and the fusion system of that subgroup, on the same S, is the other entry. That one is reduced, by calculation.
+# So it is O^p'(F), and the index is the quotient of the two orders |Out(S)|.
+FROM_SUBGROUP = {"4096.128": "4096.127", "4096.131": "4096.130", "4096.133": "4096.132"}
+
 
 def add_simplicity(systems):
     """Set reduced, simple and residual_index, the index of O^p'(F), which is None if F is not almost reduced."""
@@ -46,6 +51,9 @@ def add_simplicity(systems):
     for i in FROM_PAPERS & set(by_id):
         if by_id[i]["residual_index"] * 768 != by_id[i]["out_S"]["order"]:
             raise ValueError(f"the index of {i} is not |Out_F(S)| / 768")
+    for i, j in FROM_SUBGROUP.items():
+        if i in by_id and (not by_id[j]["reduced"] or by_id[i]["residual_index"] * by_id[j]["out_S"]["order"] != by_id[i]["out_S"]["order"]):
+            raise ValueError(f"the index of {i} does not follow from {j}")
     for r in systems:
         index = index_from_factors(r, by_id)
         if r["almost_reduced"] and index and index != r["residual_index"]:

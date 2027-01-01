@@ -12,7 +12,7 @@ import literature
 from build_catalogue import RECOVERED, VERSION
 from paper_systems import MISPRINT
 from product_systems import COMPLETE
-from simplicity import FROM_PAPERS
+from simplicity import FROM_PAPERS, FROM_SUBGROUP
 from small_systems import ALMOST_REDUCED_FROM, COUNTED_BY_THEORY, NOT_FINISHED, NOT_REACHED_FROM, PARTIAL
 from site_text import (
     AUT_S, CORE, FOCAL, FUSION, HYPERFOCAL, MAGMA, ORIGINAL, OUT_S, REDUCTION, REPO, RESIDUAL, cite, family_name, family_text, group, factor_kind, id_list,
@@ -516,6 +516,7 @@ def simple_text(coverage, papers, listed):
 <ul>
 <li><b>Reduced:</b> FusionConstructions computed {math(RESIDUAL)} and compared it with {FUSION}. If they differ, the entry gives the index. For {FROM_FACTORS} fusion systems built from direct products, the index comes from the factors instead, because {math("<i>O</i><sup><i>p</i>′</sup>(<i>F</i><sub>1</sub> × <i>F</i><sub>2</sub>)")} is the product of {math("<i>O</i><sup><i>p</i>′</sup>(<i>F</i><sub>1</sub>)")} and {math("<i>O</i><sup><i>p</i>′</sup>(<i>F</i><sub>2</sub>)")} by {cite(papers, "OR17, Lemma 2.6")}. For the other {BOTH_WAYS} like this it was found both ways, with the same result.</li>
 <li><b>On a Sylow subgroup of</b> {math("PSL<sub>3</sub>(49)")}: there are {len(FROM_PAPERS)} fusion systems that were too large to compute with. {cite(papers, "GPSvB25, Proposition 7.1")} show that each comes from a group {math("<i>G</i>")} with {math("F*(<i>G</i>) = PSL<sub>3</sub>(49)")}, whose fusion system is simple by {cite(papers, "OR17, Proposition 4.1")}. So that is {math(RESIDUAL)}.</li>
+<li><b>From a normal subgroup:</b> for {list_text([f'<a href="fs/{i}.html">{i}</a>' for i in FROM_SUBGROUP])} the calculation did not finish. Each comes from a group with a simple normal subgroup of index 3, whose fusion system is on the same {math("<i>S</i>")} and was computed to be reduced. So that is {math(RESIDUAL)}, and the index is 3.</li>
 <li><b>Simple:</b> for every strongly closed subgroup {math("<i>T</i>")} of {math("<i>S</i>")}, it tried every possible normal subsystem on {math("<i>T</i>")}. By {cite(papers, "Cra11n, Corollary 8.2")}, such a subsystem is determined by {math("<i>T</i>")} and its automorphisms of {math("<i>T</i>")}, so there are few to try.</li>
 <li><b>From the lists of Parker and Semeraro</b>: for {sum(r["residual_source"] == "calculation" for r in listed)} of the {len(listed)} fusion systems <a href="#listed">from those lists</a>, FusionConstructions computed the index. The other {sum(r["residual_source"] == "lists" for r in listed)} have it from the lists, and their entries say so.</li>
 <li><b>Direct products</b> are not simple, so most of them did not need this test. All {reduced - simple:,} reduced fusion systems that are not simple are direct products. That some of them are products was <a href="#splittings">calculated</a> too.</li>
