@@ -303,18 +303,18 @@ HYPERFOCAL = {
 
 # Papers that are not about particular entries
 GENERAL = {
-    "Hal26": "Conditions for O^p'(F) to split over a direct product of p-groups. For two extraspecial groups of order p³ and exponent p, with p ≥ 5, it always does, up to an automorphism of S (Proposition 4.3.9).",
+    "Hal26": "Gives conditions for O^p'(F) to split over a direct product of p-groups. For two extraspecial groups of order p³ and exponent p, with p ≥ 5, it always does, up to an automorphism of S (Proposition 4.3.9).",
     "AKO11": "A book on the theory of fusion systems.",
-    "AO16": "A survey.",
+    "AO16": "A survey of fusion systems.",
     "Cra11n": "Shows that a normal subsystem is determined by its group T and its automorphisms of T (Corollary 8.2). The test for simple fusion systems uses this.",
     "BLO24": "Exotic fusion systems on finite p-groups stay exotic when certain infinite groups are allowed (Theorem A).",
     "BLO25": "The sequel to the paper on realizability by discrete groups.",
     "Bov24": "Proves the sharpness conjecture for a family of Benson–Solomon fusion systems. It was not checked whether this includes Sol(3).",
-    "Gau26b": "Classifies core-free fusion systems on Sylow 3-subgroups of Fi22, Fi23 and B, which are not in the database.",
+    "Gau26b": "Classifies the core-free fusion systems on Sylow 3-subgroups of Fi22, Fi23 and B. For Fi22 the order is 3⁹, and the catalogue has the almost reduced ones from Parker and Semeraro’s lists. The other two groups are not in the catalogue.",
     "Jac12": "Describes the fusion systems of blocks of alternating groups.",
     "KMS20": "States weight conjectures for ℓ-compact groups.",
     "Law24": "Studies representation rings of fusion systems.",
-    "LL26": "Shows for p at least 13 that some exotic fusion systems do not come from blocks.",
+    "LL26": "Shows that for p at least 13 some exotic fusion systems do not come from blocks.",
     "LS07": "Every fusion system on a finite p-group comes from some infinite group.",
     "Oli13": "Shows that fusion systems on some products of 2-groups are products of fusion systems.",
     "Oli21": "Gives conditions for a fusion system to factorise uniquely into indecomposable fusion systems.",
@@ -322,7 +322,7 @@ GENERAL = {
     "OR17": "Determines which fusion systems of finite simple groups are simple.",
     "Rob07": "Builds infinite groups, as amalgams, for saturated fusion systems.",
     "See11": "Builds other infinite groups for fusion systems.",
-    "Ser19": "Shows that exotic fusion systems on a Sylow 7-subgroup of G2(7) do not come from blocks. That group is not in the database.",
+    "Ser19": "Shows that exotic fusion systems on a Sylow 7-subgroup of G2(7) do not come from blocks. The Families page has the ones in the catalogue.",
     "ZZ26": "A preprint that claims the sharpness conjectures for every saturated fusion system.",
 }
 UNREAD = {"AKO11", "AO16", "Oli13", "Rob07"}      # not opened: the description comes from other papers
