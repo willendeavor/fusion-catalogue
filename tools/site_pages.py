@@ -396,10 +396,10 @@ def methods(records, library, coverage, removed, papers, extra, built, named, fo
 
 <h2 id="realised">Results from papers and theorems</h2>
 <ul>
-<li><b>Named group</b> ({status["named"]:,}): a finite group {math("<i>G</i>")} is known for it. For {status["named"] - later_named - len(from_paper):,} it was recorded in Magma. For {len(from_paper)} it comes from a paper, and the entry says which. The other {later_named} were <a href="#added">added later</a>, and the sections about those say where the group comes from.</li>
-<li><b>Constrained</b> ({status["constrained"]:,}): no group was recorded, but a saturated constrained fusion system always has a model, by the model theorem.</li>
-<li><b>Product</b> ({status["product"]:,}): every direct factor comes from a finite group, so the product of those groups works.</li>
-<li><b>Realised, not named</b> ({status["realised"]:,}): a paper shows that there is a group, without naming it for that fusion system. For {by_theorem:,} of these it is a theorem on every fusion system on a 2-group of order at most 2<sup>9</sup>, from {cite(papers, "AOV17")}.</li>
+<li><b>Named group</b> ({status["named"]:,}): a finite group {math("<i>G</i>")} is known to realise the fusion system. For {status["named"] - later_named - len(from_paper):,} of them it was recorded in Magma. For {len(from_paper)} it comes from a paper, and the entry says which. The other {later_named} were <a href="#added">added later</a>, and the sections about those say where the group comes from.</li>
+<li><b>Constrained</b> ({status["constrained"]:,}): no group was recorded, but a saturated constrained fusion system always has a model, by the model theorem, so it comes from a finite group.</li>
+<li><b>Product</b> ({status["product"]:,}): every direct factor comes from a finite group, so the product of those groups realises the fusion system.</li>
+<li><b>Realised, not named</b> ({status["realised"]:,}): a paper shows that there is a group, but does not name it. For {by_theorem:,} of these, that is a theorem of {cite(papers, "AOV17")} about every fusion system on a 2-group of order at most 2<sup>9</sup>.</li>
 <li><b>Exotic</b> ({status["exotic"]:,}): a paper says that {direct:,} of these are exotic. The other {status["exotic"] - direct:,} are direct products with an exotic factor. If {math("<i>G</i>")} realised {math("<i>F</i><sub>1</sub> × <i>F</i><sub>2</sub>")}, then {math("C<sub><i>G</i></sub>(<i>S</i><sub>2</sub>)/Z(<i>S</i><sub>2</sub>)")} would realise {math("<i>F</i><sub>1</sub>")}, so one exotic factor is enough.</li>
 </ul>
 <p>The only exotic fusion systems here with {math("<i>p</i> = 2")} are 1024.2, the smallest Benson–Solomon fusion system Sol(3), and 8192.37, its product with 8.1. That agrees with a preprint by {cite(papers, "BGLvB26")}, who show that 1024.2 is the only one on any 2-group of order at most 2<sup>10</sup>.</p>
