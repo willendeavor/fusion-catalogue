@@ -333,27 +333,28 @@ def about(records, library, coverage, removed, papers, extra, built, named, foun
 def punctured_text(library, papers, local):
     """The section on punctured groups. local is what punctured.py found, for each exotic fusion system."""
     count = collections.Counter((x["answer"], x["because"]) for x in local.values())
-    by_paper = count["yes", "paper"] + count["no", "paper"]
     x, centraliser = math("<i>X</i>"), math(f"C<sub>{FUSION}</sub>(<i>X</i>)")
-    opened = ", ".join(f'<a href="fs/{i}.html">{i}</a>' for i, a in local.items() if a["answer"] == "open")
+    opened = list_text([f'<a href="fs/{i}.html">{i}</a>' for i, a in local.items() if a["answer"] == "open"])
+    rows = [("From a paper, which the entry names", "paper"), ("Calculated here", "calculated"), ("Direct products", "product")]
+    numbers = [[count["yes", b], count["no", b], count["open", b] + count["todo", b]] for _, b in rows]
+    if sum(map(sum, numbers)) != len(local):
+        sys.exit("The table of punctured groups does not have every entry")
     order = {r["id"]: r["order"] for r in library}
     without = sum("exotic" in r["realisation"] and r["id"] not in local for r in library)
     weaker = sum(a["because"] == "calculated" and any(order[s] in (3 ** 8, 5 ** 7, 7 ** 6) for s in a["systems"]) for a in local.values())
     return f"""<h2 id="punctured">Punctured groups</h2>
-<p>A fusion system that comes from a finite group always has a punctured group. An exotic one may or may not, so the entries say which, if it is known. {len(local):,} entries say so. The {without:,} others that are exotic say nothing, because this was not worked out for <a href="#built">extensions of direct products</a>, or for fusion systems that are neither almost reduced nor direct products. The definition is in {cite(papers, "HLL22")}.</p>
+<p>A <i>punctured group</i> for {FUSION} is a transporter system, or a locality, on all the nontrivial subgroups of {math("<i>S</i>")}, as in {cite(papers, "HLL22")}. If {FUSION} comes from a finite group, it always has one. An exotic {FUSION} may not, so {len(local):,} exotic entries say what is known. The other {without:,} say nothing, because this was not worked out for <a href="#built">extensions of direct products</a>, or for fusion systems that are neither almost reduced nor direct products.</p>
+<div class="scroll"><table>
+<thead><tr><th></th><th scope=col class="num">Has one</th><th scope=col class="num">Has none</th><th scope=col class="num">Not known</th></tr></thead>
+<tbody>{"".join(f'<tr><th scope=row>{name}</th>{"".join(f"""<td class="num">{f"{n:,}" if n else "–"}</td>""" for n in row)}</tr>' for (name, _), row in zip(rows, numbers))}</tbody></table></div>
+<p><b>Nobody has reviewed the ones calculated here.</b></p>
+<p><b>How it works.</b> The calculation finds {centraliser} for every subgroup {x} of order {math("<i>p</i>")}, up to conjugation in {FUSION}. It uses two results from {cite(papers, "HLL22")}:</p>
 <ul>
-<li><b>From a paper</b> ({by_paper}): {count["yes", "paper"]} have one and {count["no", "paper"]} don’t, by results on whole families in {cite(papers, "HLL22")} and {cite(papers, "GPSvB25")}. The entry says which result.</li>
-<li><b>Calculated here</b> ({count["yes", "calculated"] + count["no", "calculated"]}): {count["yes", "calculated"]} have one and {count["no", "calculated"]} don’t. <b>Nobody has reviewed these.</b></li>
-<li><b>Direct products</b> ({count["no", "product"]:,}): none of these has one, because a factor is exotic. For a subgroup {x} of order {math("<i>p</i>")} in another factor, {centraliser} has the exotic one as a direct factor.</li>
-<li><b>Not known</b> ({count["open", "calculated"]}): {opened}. Neither reason below applies.</li>
-<li><b>Not worked out</b> ({count["todo", "calculated"]}): an essential subgroup is not abelian and has order more than {math("<i>p</i><sup>3</sup>")}, and the calculation does not cover those.</li>
+<li><b>If every {centraliser} is constrained, {FUSION} has a punctured group.</b> Then {FUSION} is of characteristic {math("<i>p</i>")}-type, and Theorem 2.21 applies.</li>
+<li><b>If one of them is exotic, {FUSION} has none.</b> Then {math(f"N<sub>{FUSION}</sub>(<i>X</i>)")} is exotic too, and Lemma 5.1 applies. {centraliser} is exotic if {centraliser}/{x} is. In a direct product with an exotic factor, any {x} in another factor will do.</li>
 </ul>
-<p>The calculation finds {centraliser} for every subgroup {x} of order {math("<i>p</i>")}, up to conjugation in {FUSION}. It uses two results from {cite(papers, "HLL22")}.</p>
-<ul>
-<li><b>If every {centraliser} is constrained, there is a punctured group.</b> Then {FUSION} is of characteristic {math("<i>p</i>")}-type, and Theorem 2.21 applies.</li>
-<li><b>If one of them is exotic, there is none.</b> This is Lemma 5.1. {centraliser} is exotic if {centraliser}/{x} is, and that one was looked up in this catalogue.</li>
-</ul>
-<p>The smaller fusion system was looked up by the order of the group, its SmallGroup ID if it has one, and the orders of {math(OUT_S)}, the essential subgroups and their automisers. If several entries fit, the page lists them, and all of them are exotic. For {weaker} entries the smaller one has order 3<sup>8</sup>, 5<sup>7</sup> or 7<sup>6</sup>, where this catalogue may not be complete, so those are less certain. The calculation agrees with the papers wherever both have an answer. <code>tools/punctured.g</code> repeats it.</p>"""
+<p><b>Not known.</b> Neither result applies to {opened}. The other {count["todo", "calculated"]} have a nonabelian essential subgroup of order more than {math("<i>p</i><sup>3</sup>")}, which the calculation does not cover.</p>
+<p><b>Finding {centraliser}/{x}.</b> It was looked up here by the order of the group, its SmallGroup ID if it has one, and the orders of {math(OUT_S)}, the essential subgroups and their automisers. If several entries fit, the page lists them, and all of them are exotic. For {weaker} entries the smaller one has order 3<sup>8</sup>, 5<sup>7</sup> or 7<sup>6</sup>, where only the almost reduced fusion systems are complete, so those are less certain. The calculation agrees with the papers wherever both have an answer. <code>tools/punctured.g</code> repeats it.</p>"""
 
 
 def methods(records, library, coverage, removed, papers, extra, built, named, found, from_lists, small, products, product_counts, local):
