@@ -41,7 +41,7 @@ import literature
 import references
 import splittings
 
-VERSION = "1.19"      # also in CITATION.cff. Change it when a system or a status changes
+VERSION, YEAR = "1.19", 2027      # also in CITATION.cff. Change it when a system or a status changes
 SOURCE = Path("source/magma_library.json")
 OUT = Path("catalogue")
 

@@ -9,7 +9,7 @@ from math import comb, log
 
 import corrections
 import literature
-from build_catalogue import RECOVERED, VERSION
+from build_catalogue import RECOVERED, VERSION, YEAR
 from paper_systems import MISPRINT
 from product_systems import COMPLETE
 from simplicity import FROM_PAPERS, FROM_SUBGROUP
@@ -287,7 +287,7 @@ def about(records, library, coverage, removed, papers, extra, built, named, foun
 <p>Every column counts the whole catalogue, except the one for the original database. <a href="methods.html#complete">Methods</a> says what was searched.</p>
 
 <h2 id="simple">Reduced and simple fusion systems</h2>
-<p>All simple fusion systems are reduced, except on a group of order {math("<i>p</i>")}, and all reduced ones are almost reduced. There may be more reduced or simple ones at the orders with a “–” under “Complete for” <a href="#complete">above</a>.</p>
+<p>All simple fusion systems are reduced (except on a group of order {math("<i>p</i>")}), and all reduced ones are almost reduced. There may be more reduced or simple ones at the orders with a “–” under “Complete for” <a href="#complete">above</a>.</p>
 <div class="scroll"><table>
 <thead><tr><th scope=col>|<i>S</i>|</th><th scope=col class="num">Almost reduced</th><th scope=col class="num">Reduced</th><th scope=col class="num">Simple</th></tr></thead>
 <tbody>{kind_rows(coverage)}</tbody></table></div>
@@ -305,15 +305,15 @@ def about(records, library, coverage, removed, papers, extra, built, named, foun
 <p><b>{["No", "One", "Two", "Three"][len(doubles)]} entries are duplicates:</b> {", and ".join(f'<a href="fs/{r["id"]}.html">{r["id"]}</a> is the same fusion system as <a href="fs/{r["duplicate_of"]}.html">{r["duplicate_of"]}</a>' for r in doubles)}. No other problems are known. {len(repaired) + len(restored)} of the original Magma records were damaged and have been recovered, and {len(removed)} damaged copies of other entries were removed. <a href="methods.html#damaged">How this was found</a>.</p>
 
 <h2 id="data">Data</h2>
-<p>Download everything as <a href="data/fusion_systems.json" download>JSON</a> or <a href="data/fusion_systems.sqlite" download>SQLite</a>. The generators needed to rebuild a fusion system are in the <a href="{REPO}">repository</a>, with a reader for {math("GAP")}.</p>
+<p>Download everything as <a href="data/fusion_systems.json" download>JSON</a> or <a href="data/fusion_systems.sqlite" download>SQLite</a>. The <a href="{REPO}">repository</a> has generators for every fusion system, and {math("GAP")} functions to load one by its ID or find the ID of one you have.</p>
 
 <h2 id="cite">How to cite</h2>
 <p>Give the version and the IDs of the fusion systems you use, because what is known about a fusion system can change between versions:</p>
-<p class="cite">Wilbur Halford, <i>Small Fusion Systems: a catalogue of saturated fusion systems on small p-groups</i>, version {VERSION}, 2026. {REPO.removeprefix("https://")}</p>
+<p class="cite">Wilbur Halford, <i>Small Fusion Systems: a catalogue of saturated fusion systems on small p-groups</i>, version {VERSION}, {YEAR}. {REPO.removeprefix("https://")}</p>
 <p>If an entry gives a paper or a repository for a result, please cite that too.</p>
 
 <h2>Notation</h2>
-<p>Groups are named as in Magma’s <code>GroupName</code>, which describes a group’s structure but often does not determine it. Hover over a name to see Magma’s spelling. For the fusion systems <a href="methods.html#small">added later that are not almost reduced</a>, most names come from {math("GAP")} and are written in the same way.</p>
+<p>Groups are named as in Magma’s <code>GroupName</code>, which describes a group’s structure but often does not determine it, and may not be the “best” name for the group. Hover over a name to see Magma’s spelling. For the fusion systems <a href="methods.html#small">added later that are not almost reduced</a>, most names come from {math("GAP")} and are written in the same way.</p>
 <dl class="facts">
 <dt>{math("× &nbsp; ⋊ &nbsp; . &nbsp; ≀")}</dt><dd>Direct product, split extension, non-split or unspecified extension, wreath product</dd>
 <dt>{math("C<sub>n</sub>, D<sub>n</sub>")}</dt><dd>Cyclic of order <i>n</i>, dihedral of order 2<i>n</i></dd>
@@ -322,6 +322,10 @@ def about(records, library, coverage, removed, papers, extra, built, named, foun
 <dt>{math("B(5, 6; 0, 0, 2, 0)")}</dt><dd>One of Blackburn’s <i>p</i>-groups of maximal class, here of order 5<sup>6</sup>, with the parameters used by {cite(papers, "PS21")}</dd>
 <dt>{math("HN, McL, Co<sub>2</sub>, …")}</dt><dd>Sporadic simple groups, with their usual names. {math("M")} is the Monster, {math("B")} the Baby Monster and {math("Th")} the Thompson group.</dd>
 <dt>{math("<sup>2</sup>A<sub>2</sub>(<i>q</i>), C<sub>2</sub>(<i>q</i>), …")}</dt><dd>Simple groups of Lie type, so {math("<sup>2</sup>A<sub>2</sub>(<i>q</i>)")} is {math("PSU<sub>3</sub>(<i>q</i>)")}. A letter with brackets is Lie type; {math("C<sub>2</sub>")} alone is cyclic.</dd>
+<dt>{math("PSL, PSU, PGL, …")}</dt><dd>Linear and unitary groups, with their usual names</dd>
+<dt>{math("A<sub>n</sub>, S<sub>n</sub>")}</dt><dd>Alternating and symmetric groups. {math("<i>S</i>")} alone is the <i>p</i>-group.</dd>
+<dt>{math("UT<sub>4</sub>(7)")}</dt><dd>Upper unitriangular 4 × 4 matrices over the field with 7 elements</dd>
+<dt>{math("He<sub>5</sub><sup>2</sup>")}</dt><dd>Direct product of two copies, here of {math("He<sub>5</sub>")}</dd>
 </dl>""",
                 current="about.html", description="What the entries mean, how certain they are, what is complete, and how to cite the Small Fusion Systems catalogue.")
 
