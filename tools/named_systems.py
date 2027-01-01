@@ -7,9 +7,10 @@
 # 1024.1, .2, .4 to .9 and .17.
 # Order 2^12: two that are like 512.54, on groups that were not searched.
 #
-# The 29 in SIMPLE_GROUPS, of orders 2^11 to 2^13, are from gap-library/simple_groups.g: those of 24 simple groups, and of 5 extensions
-# of these by an automorphism of order 3. The groups of these orders were not searched, and there are at least 9 more simple groups with
-# fusion systems of these orders that are not here, so the orders are not complete.
+# The 38 in SIMPLE_GROUPS, of orders 2^11 to 2^13, are from gap-library/simple_groups.g and large_simple_groups.g: those of 33 simple groups,
+# and of 5 extensions of these by an automorphism of order 3. These are all the simple groups that were found by going through the families
+# with the formulas for their orders, and nobody has reviewed that list. The groups S of these orders were not searched, so the orders
+# are not complete.
 
 import re
 
@@ -93,6 +94,8 @@ SIMPLE_GROUPS = {
                  [(128, None), (128, None), (256, None), (256, None), (512, None)]),
     "2048.65": (None, "a Sylow 2-subgroup of the Tits group", 2, 256, 1, "2F(4,2)'", None,
                  [(256, None), (256, None)]),
+    "2048.66": (None, "a Sylow 2-subgroup of PSL4(47)", 2, 256, 1, "PSL(4,47)", "PSL4(q) for all q = 15 mod 32, and PSU4(q) for all q = 17 mod 32",
+                [(32, None), (32, None), (16, None), (16, None), (64, None)]),
     "4096.118": ("D2048", None, 2, 1024, 1, "PSL(2,12289)", "PSL2(q) for all q = ±4095 mod 8192",
                  [(1, "C2^2"), (1, "C2^2")]),
     "4096.119": ("SD4096", None, 2, 1024, 1, "PSL(3,5119)", "PSL3(q) for all q = 1023 mod 2048",
@@ -125,6 +128,14 @@ SIMPLE_GROUPS = {
                  [(512, None), (1024, None), (1024, None), (1024, None), (1024, None)]),
     "4096.133": (None, "a Sylow 2-subgroup of Ω8+(2)", 2, 256, 3, "D(4,3).C3", None,
                  [(512, None), (1024, None), (1024, None)]),
+    "4096.134": (None, "a Sylow 2-subgroup of PSp6(7)", 2, 128, 1, "C(3,7)", "PSp6(q) for all q = ±7 mod 16",
+                 [(256, None), (512, None), (512, None), (512, None), (1024, None), (1024, None)]),
+    "4096.135": (None, "a Sylow 2-subgroup of Ω7(7)", 4, 256, 1, "B(3,7)", "Ω7(q) for all q = ±7 mod 16",
+                 [(128, None), (128, None), (128, None), (128, None), (256, None)]),
+    "4096.136": (None, "a Sylow 2-subgroup of PSp4(31)", 2, 512, 1, "C(2,31)", "PSp4(q) for all q = ±31 mod 64",
+                 [(32, None), (32, None), (16, None), (128, None), (128, None)]),
+    "4096.137": (None, "a Sylow 2-subgroup of G2(31)", 2, 512, 1, "G(2,31)", "G2(q) for all q = ±31 mod 64",
+                 [(128, None), (128, None), (512, None)]),
     "8192.192": ("D4096", None, 2, 2048, 1, "PSL(2,8191)", "PSL2(q) for all q = ±8191 mod 16384",
                  [(1, "C2^2"), (1, "C2^2")]),
     "8192.193": ("SD8192", None, 2, 2048, 1, "PSL(3,6143)", "PSL3(q) for all q = 2047 mod 4096",
@@ -137,16 +148,27 @@ SIMPLE_GROUPS = {
                  [(256, None), (256, None), (256, None), (512, None), (1024, None), (512, None)]),
     "8192.197": (None, "a Sylow 2-subgroup of Suz", 2, 512, 3, "Suz", None,
                  [(1024, None), (2048, None), (1024, None)]),
+    "8192.198": (None, "a Sylow 2-subgroup of Ω8-(7)", 4, 256, 1, "2D(4,7)", "Ω8-(q) for all q = ±7 mod 16",
+                 [(256, None), (256, None), (256, None), (256, None), (256, None), (512, None)]),
+    "8192.199": (None, "a Sylow 2-subgroup of PSL4(31)", 2, 1024, 1, "PSL(4,31)", "PSL4(q) for all q = 31 mod 64, and PSU4(q) for all q = 33 mod 64",
+                 [(32, None), (32, None), (128, None), (32, None), (32, None)]),
+    "8192.200": ("C64wrC2", "a Sylow 2-subgroup of PSL3(193)", 64, 64, 1, "PSL(3,193)", "PSL3(q) for all q = 65 mod 128, and PSU3(q) for all q = 63 mod 128",
+                 [(4, None), (1, "C64^2")]),
+    "8192.201": ("SD64wrC2", "a Sylow 2-subgroup of PSL5(47)", 2, 1024, 1, "PSL(5,47)", "PSL5(q) for all q = 15 mod 32, and PSU5(q) for all q = 17 mod 32",
+                 [(32, None), (64, None), (128, None), (32, None), (128, None)]),
 }
+# What the fusion system was made from, if that is not the finite group in SIMPLE_GROUPS, its essential subgroups or another entry
+BUILT = {"2048.66": "the group PSU4(17), which has the same fusion system", "4096.137": "matrices of the group G2(97), which has the same fusion system",
+         "8192.201": "a Sylow 2-subgroup and its character of degree 5", "4096.133": "4096.132"}
 # On the same group S
 SAME_S = {"4096.131": "4096.130", "4096.132": "4096.130", "4096.133": "4096.130", "4096.125": "4096.124", "4096.128": "4096.127"}
 
 
 def simple_group_systems(found):
-    """The systems from simple_groups.g, in the order of their IDs."""
-    if {i for i, d in found.items() if d["found_by"] == "simple_groups.g"} != SIMPLE_GROUPS.keys():
+    """The systems from simple_groups.g and large_simple_groups.g, in the order of their IDs."""
+    if {i for i, d in found.items() if d["found_by"] in ("simple_groups.g", "large_simple_groups.g")} != SIMPLE_GROUPS.keys():
         raise ValueError("found.jsonl does not have the fusion systems that are described in SIMPLE_GROUPS")
-    systems = []      # built says what the fusion system was made from: the finite group, its essential subgroups or another entry
+    systems = []
     for i, (name, about, centre, derived, out, fusion_group, also, shapes) in SIMPLE_GROUPS.items():
         d, (order, index) = found[i], map(int, i.split("."))
         if d["aut_S"]["order"] != order // centre * out or len(shapes) != len(d["essentials"]):
@@ -173,7 +195,7 @@ def simple_group_systems(found):
             "id": i, "index": index, "p": 2, "n": len(f"{order:b}") - 1, "order": order, "group": group, "about_group": about,
             "almost_reduced": True, "out_S": {"order": out, "aut_order": d["aut_S"]["order"]}, "essentials": essentials,
             "fusion_group": fusion_group, "same_for": also, "same_group": SAME_S.get(i), "realisation": "named",
-            "built": "essential subgroups" if papers and papers[0][0] == "AOV12" else "4096.132" if i == "4096.133" else "finite group",
+            "built": "essential subgroups" if papers and papers[0][0] == "AOV12" else BUILT.get(i, "finite group"),
             "references": [{"paper": k, "place": place, "about": kind, "claim": claim} for k, place, kind, claim in papers]})
     return systems
 

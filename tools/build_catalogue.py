@@ -27,6 +27,7 @@ from pathlib import Path
 
 import corrections
 import families
+import fibre_products
 import identifications
 import list_systems
 import named_systems
@@ -184,7 +185,7 @@ def add_duplicates(records):
             raise ValueError(f"{r['id']} is not a duplicate of {r['duplicate_of']}")
 
 
-def coverage(records, extra, built, named, found, listed, small, products, searched):
+def coverage(records, extra, built, named, found, listed, small, products, fibres, searched):
     """Per order: how many systems are known and how many groups S were searched for them."""
     rows = []
     for p, n in sorted({(r["p"], r["n"]) for r in records + built + listed + products}):
@@ -209,6 +210,7 @@ def coverage(records, extra, built, named, found, listed, small, products, searc
             "from_lists": sum(r["order"] == p ** n for r in listed),
             "from_small": sum(r["order"] == p ** n for r in small),
             "from_other_products": sum(r["order"] == p ** n for r in products),
+            "from_fibre_products": sum(r["order"] == p ** n for r in fibres),
             "reduced": sum(r["reduced"] for r in here),
             "simple": sum(r["simple"] for r in here),
             "reduced_later": sum(r["reduced"] for r in extra + built + named + found + listed if r["order"] == p ** n),
@@ -244,7 +246,7 @@ SCHEMA = """
             group_name TEXT, "order" INT, small_group_id INT, out_name TEXT, out_order INT, PRIMARY KEY (system_id, position));
         CREATE TABLE coverage (
             p INT, n INT, "order" INT PRIMARY KEY, total INT, almost_reduced INT, with_group INT, exotic INT, exotic_by_theorem INT, probably_exotic INT,
-            exotic_by_splitting INT, decomposable INT, decomposable_computed INT, groups_searched INT, groups_of_order INT, paper_almost_reduced INT, from_paper INT, from_products INT, from_groups INT, from_search INT, from_lists INT, from_small INT, from_other_products INT,
+            exotic_by_splitting INT, decomposable INT, decomposable_computed INT, groups_searched INT, groups_of_order INT, paper_almost_reduced INT, from_paper INT, from_products INT, from_groups INT, from_search INT, from_lists INT, from_small INT, from_other_products INT, from_fibre_products INT,
             reduced INT, simple INT, reduced_later INT, simple_later INT);
         CREATE TABLE paper_system (     -- not in the original database: see tools/paper_systems.py
             id TEXT PRIMARY KEY, label TEXT, p INT, n INT, "order" INT, group_name TEXT, small_group_id INT,
@@ -308,6 +310,13 @@ SCHEMA = """
         CREATE TABLE other_product_factor (     -- the indecomposable factors, with the columns of computed_factor
             system_id TEXT REFERENCES other_product(id), position INT, factor_id TEXT,
             group_name TEXT, "order" INT, small_group_id INT, out_name TEXT, out_order INT, PRIMARY KEY (system_id, position));
+        CREATE TABLE fibre_product (    -- built from almost simple groups, and not almost reduced: see tools/fibre_products.py
+            id TEXT PRIMARY KEY, p INT, n INT, "order" INT, group_name TEXT, small_group_id INT, centre_order INT, derived_order INT,
+            out_s_order INT, aut_s_order INT, core_order INT, focal_order INT, reduction TEXT REFERENCES fusion_system(id), fusion_group TEXT, realisation TEXT,
+            almost_simple TEXT, quotient_order INT, r_order INT, r_small_group_id INT);     -- G is the fibre product of an almost simple group and R over the quotient
+        CREATE TABLE fibre_product_essential (
+            system_id TEXT REFERENCES fibre_product(id), position INT, "order" INT, name TEXT, aut_order INT, out_order INT,
+            PRIMARY KEY (system_id, position));
         CREATE TABLE product_count (    -- direct products with an essential subgroup, by whether every indecomposable factor has one: see tools/other_products.py
             "order" INT PRIMARY KEY, fitting INT, fitting_listed INT, others INT, others_listed INT);
         CREATE TABLE small_order (      -- every group of the orders that were searched completely
@@ -357,7 +366,7 @@ def insert_records(db, records):
             (r["id"], x["paper"], x["place"], x["about"], x.get("name"), x.get("claim"), x.get("evidence")) for x in r["references"]])
 
 
-def insert_added(db, extra, built, named, found, listed, small, products):
+def insert_added(db, extra, built, named, found, listed, small, products, fibres):
     """The systems that were added later. Each kind has its own tables."""
     for r in extra:
         g, o = r["group"], r["out_S"]
@@ -423,18 +432,25 @@ def insert_added(db, extra, built, named, found, listed, small, products):
             (r["id"], i, e["order"], e["name"], e["aut_order"], e["out_order"]) for i, e in enumerate(r["essentials"], 1)])
         db.executemany("INSERT INTO other_product_factor VALUES (?,?,?,?,?,?,?,?)", [
             (r["id"], i, *factor_row(f)) for i, f in enumerate(r["computed_factors"], 1)])
+    for r in fibres:
+        g, o, x = r["group"], r["out_S"], r["fibre_product"]
+        db.execute(f"INSERT INTO fibre_product VALUES ({','.join('?' * 19)})", (
+            r["id"], r["p"], r["n"], r["order"], g["name"], g["small_group_id"][1], g["centre_order"], g["derived_order"], o["order"], o["aut_order"],
+            r["core_order"], r["focal_order"], r["reduction"], r["fusion_group"], r["realisation"], x["almost_simple"], x["quotient_order"], *x["R"]))
+        db.executemany("INSERT INTO fibre_product_essential VALUES (?,?,?,?,?,?)", [
+            (r["id"], i, e["order"], e["name"], e["aut_order"], e["out_order"]) for i, e in enumerate(r["essentials"], 1)])
 
 
-def write_sqlite(path, records, orders, removed, extra, built, named, found, listed, small, products, product_counts, small_orders, known, local):
+def write_sqlite(path, records, orders, removed, extra, built, named, found, listed, small, products, fibres, product_counts, small_orders, known, local):
     path.unlink(missing_ok=True)
     db = sqlite3.connect(path)
     db.executescript(SCHEMA)
     insert_records(db, records)
-    insert_added(db, extra, built, named, found, listed, small, products)
+    insert_added(db, extra, built, named, found, listed, small, products, fibres)
     db.executemany("INSERT INTO product_count VALUES (?,?,?,?,?)", [tuple(c.values()) for c in product_counts])
     db.executemany("INSERT INTO small_order VALUES (?,?,?,?,?)", [(o["order"], i, name, some, none) for o in small_orders for i, name, some, none in o["groups"]])
     db.executemany("INSERT INTO paper VALUES (?,?,?,?,?,?)", [(k, *v) for k, v in references.PAPERS.items()])
-    db.executemany(f"INSERT INTO coverage VALUES ({','.join('?' * 26)})", [tuple(o.values()) for o in orders])
+    db.executemany(f"INSERT INTO coverage VALUES ({','.join('?' * 27)})", [tuple(o.values()) for o in orders])
     db.execute("INSERT INTO release VALUES (?)", (VERSION,))
     db.executemany("INSERT INTO removed VALUES (?,?)", removed.items())
     db.executemany("INSERT INTO punctured VALUES (?,?,?,?,?)", [(i, x["answer"], x["source"] and ", ".join(x["source"]), x["because"], " ".join(x["systems"]) or None) for i, x in local.items()])
@@ -471,17 +487,18 @@ def main():
     small_orders = small_systems.small_orders(records)
     small = small_systems.small_systems(records, small_orders, extra)
     listed = list_systems.list_systems(built)
+    fibres = fibre_products.fibre_products(records)
     products = other_products.other_products(records + extra + named + built + small)
-    product_counts = other_products.counts(records + extra + named + built + small + products)
-    described = {r["id"] for r in records if r["status"] == "restored"} | {r["id"] for r in extra + built + named + listed + small + products}
+    product_counts = other_products.counts(records + extra + named + built + small + products + fibres)
+    described = {r["id"] for r in records if r["status"] == "restored"} | {r["id"] for r in extra + built + named + listed + small + products + fibres}
     if not described <= set(paper_systems.found_systems()):
         raise ValueError("found.jsonl does not have every fusion system")
     found = search_systems.search_systems(records, described)       # raises if any other system has no entry
-    simplicity.add_simplicity(records + extra + built + named + found + listed + small + products)
-    list_systems.check_totals(records + extra + built + named + found + listed + small + products)
-    orders = coverage(records, extra, built, named, found, listed, small, products, source["groups_searched"])
+    simplicity.add_simplicity(records + extra + built + named + found + listed + small + products + fibres)
+    list_systems.check_totals(records + extra + built + named + found + listed + small + products + fibres)
+    orders = coverage(records, extra, built, named, found, listed, small, products, fibres, source["groups_searched"])
 
-    every = records + extra + built + named + found + listed + small + products
+    every = records + extra + built + named + found + listed + small + products + fibres
     known = families.families(every)
     local = punctured.punctured(every, known)
 
@@ -499,12 +516,13 @@ def main():
         f.write('\n],\n"list_systems": [\n' + ",\n".join(map(json.dumps, listed)))
         f.write('\n],\n"small_systems": [\n' + ",\n".join(map(json.dumps, small)))
         f.write('\n],\n"other_products": [\n' + ",\n".join(map(json.dumps, products)))
+        f.write('\n],\n"fibre_products": [\n' + ",\n".join(map(json.dumps, fibres)))
         f.write('\n],\n"product_counts": [\n' + ",\n".join(map(json.dumps, product_counts)))
         f.write('\n],\n"small_orders": [\n' + ",\n".join(map(json.dumps, small_orders)))
         f.write('\n],\n"fusion_systems": [\n' + ",\n".join(map(json.dumps, records)) + "\n]}\n")
-    write_sqlite(OUT / "fusion_systems.sqlite", records, orders, removed, extra, built, named, found, listed, small, products, product_counts, small_orders, known, local)
+    write_sqlite(OUT / "fusion_systems.sqlite", records, orders, removed, extra, built, named, found, listed, small, products, fibres, product_counts, small_orders, known, local)
 
-    write_names(records + extra + built + named + found)
+    write_names(records + extra + built + named + found + fibres)
 
     print(f"{len(records)} fusion systems, {sum(r['almost_reduced'] for r in records)} almost reduced")
     print(f"{len(extra)} more from the paper and {len(built)} built from products {product_systems.summary(built)}, kept apart")
@@ -513,6 +531,7 @@ def main():
     print(f"{len(listed)} from the lists of Parker and Semeraro {list_systems.summary(listed)}, kept apart")
     print(f"{len(small)} others that are not almost reduced, for the orders {[o['order'] for o in small_orders]}, kept apart")
     print(f"{len(products)} direct products that are not almost reduced, kept apart")
+    print(f"{len(fibres)} built from almost simple groups that are not almost reduced, kept apart")
     print(f"{sum(o['reduced'] for o in orders)} reduced, {sum(o['simple'] for o in orders)} simple, and "
           f"{sum(o['reduced_later'] for o in orders)} and {sum(o['simple_later'] for o in orders)} of those added later")
     print(f"{len({m['id'] for f in known for m in f['members']})} entries in {len(known)} published families")

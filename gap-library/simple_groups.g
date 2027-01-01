@@ -1,9 +1,11 @@
-# Builds the fusion systems of 24 simple groups, and of 5 extensions of them by an automorphism of order 3, on 2-groups of order
-# 2^11 to 2^13: 2048.59 to 2048.65, 4096.118 to 4096.133 and 8192.192 to 8192.197.
+# Builds the fusion systems of 27 simple groups, and of 5 extensions of them by an automorphism of order 3, on 2-groups of order
+# 2^11 to 2^13: 2048.59 to 2048.65, 4096.118 to 4096.135, 8192.192 to 8192.197 and 8192.200. Six more are in large_simple_groups.g.
 #
 #   gap> Read( "gap-library/simple_groups.g" );
 #   gap> SimpleGroupLines( "PSL(5,5)" );                     prints a line for groups.jsonl, and one for each fusion system
 #   gap> SimpleGroupLines( "POmega+(8,3)" );                 about 18 minutes, because it looks for an automorphism: see below
+#
+# "PSp(6,7)", "POmega(7,7)" and "PSL(3,193)" take 13 to 30 minutes.
 #
 # The names are the components of SimpleGroupData, and "D11" to "D13" and "SD11" to "SD13":
 #
@@ -34,6 +36,15 @@ Read( Concatenation( INPUT_FILENAME(){ [ 1 .. Length( INPUT_FILENAME() ) - Lengt
 Read( Concatenation( FSL_Dir, "write.g" ) );
 if LoadPackage( "FusionConstructions", false ) <> true then Error( "the package FusionConstructions is needed" ); fi;
 
+# G on the 1-spaces of the singular vectors, for G = Omega(e,d,q) without -1
+OnSingularPoints := function( e, d, q )
+  local G, Q, v, orb, H;
+  G := Omega( e, d, q ); Q := InvariantQuadraticForm( G ).matrix;
+  repeat v := Random( GF( q )^d ); until not IsZero( v ) and IsZero( v * Q * v );
+  orb := Orbit( G, NormedRowVector( v ), OnLines ); H := Group( List( GeneratorsOfGroup( G ), g -> Permutation( g, orb, OnLines ) ) );
+  SetSize( H, Size( G ) ); return H;
+end;
+
 SimpleGroupData := rec();      # name -> function that returns G, or [ G, an extension of G of index 3 ]
 CallFuncList( function()
   local primitive, extended, name;
@@ -43,6 +54,9 @@ CallFuncList( function()
     CallFuncList( function( n, q ) SimpleGroupData.( Concatenation( "PSL(", String( n ), ",", String( q ), ")" ) ) := function() return [ PSL( n, q ) ]; end; end, name );
   od;
   SimpleGroupData.( "PSL(3,97)" ) := function() return extended( PGL( 3, 97 ) ); end;
+  SimpleGroupData.( "PSL(3,193)" ) := function() return [ PSL( 3, 193 ) ]; end;
+  SimpleGroupData.( "PSp(6,7)" ) := function() return [ PSp( 6, 7 ) ]; end;
+  SimpleGroupData.( "POmega(7,7)" ) := function() return [ OnSingularPoints( 0, 7, 7 ) ]; end;
   SimpleGroupData.( "PSL(3,16)" ) := function() return extended( PGL( 3, 16 ) ); end;
   SimpleGroupData.( "PSU(4,4)" ) := function() return [ PSU( 4, 4 ) ]; end;
   SimpleGroupData.( "2F4(2)'" ) := function() return [ primitive( 1600, 17971200 ) ]; end;

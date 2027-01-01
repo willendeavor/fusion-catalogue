@@ -5,6 +5,7 @@ import re
 
 import corrections
 from build_catalogue import RECOVERED
+from fibre_products import SHOWN
 from paper_systems import MISPRINT
 from simplicity import FROM_PAPERS, FROM_SUBGROUP, is_product
 from small_systems import COUNTED_BY_THEORY, outside_brackets
@@ -487,8 +488,10 @@ def named_entry(r, papers, related):
     if r["built"]:
         if r["built"] == "essential subgroups":
             source = "Built from its essential subgroups, because the finite group is large"
-        elif r["built"] != "finite group":
+        elif r["built"][0].isdigit():
             source = f"Built from {link(r['built'])} and an automorphism of {math('<i>S</i>')}"
+        elif r["built"] != "finite group":
+            source = f"Built from {typeset(r['built'])}, because the group in the title is large"
     elif r["references"]:
         first = r["references"][0]
         realised += f", from {cite(papers, first['paper'] + ', ' + first['place'], '../')}"
@@ -641,6 +644,43 @@ def small_entry(r, papers, related):
     body += related_lists(r, related)
     return page(f"{i}: fusion system on {g['name']}", body, root="../",
                 description=f"Fusion system {i} on {g['name']}, order {p}^{r['n']}, not in the original database.")
+
+
+def fibre_entry(r, papers, related, same):
+    """The page of a system that was built from an almost simple group, and is not almost reduced: see fibre_products.py. same: the entries with the same A and R."""
+    g, p, x = r["group"], r["p"], r["fibre_product"]
+    shown, simple, extra = SHOWN[x["almost_simple"]]
+    G, A, L, R = (math(f"<i>{letter}</i>") for letter in "GALR")
+    added = f", with {extra}" if extra else ""
+    if r["fusion_group"]:
+        realised = f"{G} = {group(r['fusion_group'])}"
+    else:
+        realised = (f"{G} is the group of all pairs {math('(<i>a</i>, <i>r</i>)')} in {math('<i>A</i> × <i>R</i>')} with the same image in {math('<i>A</i>/<i>L</i>')}. "
+                    f"Here {A} = {group(shown)}{added}, {L} = {group(simple)}, and {R} = SmallGroup({x['R'][0]}, {x['R'][1]}) has a map onto {math('<i>A</i>/<i>L</i>')}, which has order {x['quotient_order']}")
+        others = [i for i in same if i != r["id"]]
+        if others:
+            realised += f". Other maps from {R} onto {math('<i>A</i>/<i>L</i>')} give {', '.join(map(link, others[:6]))}" + (f" and {len(others) - 6} more" if len(others) > 6 else "")
+    facts = [
+        (math("<i>S</i>"), f"{group(g['name'])}, SmallGroup({r['order']}, {g['small_group_id'][1]})"),
+        (math("|Z(<i>S</i>)|, |<i>S</i>′|"), math(f"{power(p, g['centre_order'])}, {power(p, g['derived_order'])}")),
+        (math(f"|{AUT_S}|"), f"{r['out_S']['aut_order']:,}"),
+        out_s_order(r),
+        (math(f"|{CORE}|"), math(power(p, r["core_order"]))),
+        (math(f"|{FOCAL}|"), math(power(p, r["focal_order"]))),
+        *almost_reduced_facts(r),
+        ("Constrained", "No"),
+        ("Direct factors", INDECOMPOSABLE),
+        ("From a finite group", full_stop(realised)),
+        ("Source", f"Built from {G}. Its reduction is {link(r['reduction'])}, the fusion system of {group(simple)}. {methods_link('almost-simple')}"),
+    ]
+    body = f"""
+<h1>{r["id"]}</h1>
+{first_line(r)}
+{facts_list(known_as(related, papers) + with_punctured(r, facts, related, papers))}"""
+    body += essentials_table(r, added_columns(p, "not recorded"))
+    body += related_lists(r, related)
+    return page(f"{r['id']}: fusion system on {g['name']}", body, root="../",
+                description=f"Fusion system {r['id']} on {g['name']}, order {p}^{r['n']}, not in the original database.")
 
 
 def other_product_entry(r, papers, related, by_id):

@@ -4,7 +4,7 @@
 //   punctured  { ID: yes, no, open or todo } for exotic fusion systems
 //   rows   [order, index, p, n, S, small group id, essentials, |Out_F(S)|, |O_p(F)|, |foc(F)|,
 //           kind (0 not almost reduced, 1 almost reduced, 2 reduced, 3 simple), realisation, G, factors (0 none, 1 recorded, 2 computed here)]
-//           and for a system added later also [page, plain label, html label, paper, products, groups, search, lists or small]
+//           and for a system added later also [page, plain label, html label, paper, products, groups, search, lists, small, others or almost-simple]
 // where S, essentials and G are positions in names (G is -1 if no group is recorded).
 (() => {
   const PAGE = 100;
