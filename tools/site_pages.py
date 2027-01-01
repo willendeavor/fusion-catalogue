@@ -372,6 +372,10 @@ def methods(records, library, coverage, removed, papers, extra, built, named, fo
     split = [r for r in records if r["computed_factors"]]
     by_split = [r for r in records if r["realisation"].endswith("_by_splitting")]
     inherited = sum(r["computed_factors"] is None for r in by_split)
+    alone = sum(bool(r["computed_indecomposable"]) for r in records)
+    small_split = sum(factor_kind(r) == 2 for r in small)
+    if len(by_split) != status["exotic_by_splitting"] + status["realised_by_splitting"]:
+        sys.exit("Some entries with a status by their direct factors are not explained on the Methods page")
     reduced_core = sum(r["reduces_to"] is not None for r in by_thm)
     hyperfocal = sum(r["hyperfocal_system"] is not None for r in by_thm)
     by_theorem = sum(r["realisation"] == "realised" and r["realised_source"] == "AOV17, Theorem B" for r in records)
@@ -406,11 +410,15 @@ def methods(records, library, coverage, removed, papers, extra, built, named, fo
 <p>Fusion systems were matched to the papers by {math("<i>S</i>")} and the orders of the automisers. <a href="references.html">The references</a> list every paper with the fusion systems it describes.</p>
 
 <h2 id="splittings">Direct products calculated with FusionConstructions</h2>
-<p>For {len(split):,} entries of the original database, the Magma record has no direct factors, but the fusion system is a direct product according to a calculation made for this catalogue in December 2026. It used <a href="https://github.com/willendeavor/FusionConstructions">FusionConstructions</a>, a {math("GAP")} package for direct products of fusion systems that was written alongside the catalogue. The package extends Parker and Semeraro’s. <b>No paper states these splittings, and nobody has reviewed them.</b> The entry gives the factors and says where they come from. A factor with no essential subgroups is written as a group that it is the fusion system of, such as {group("C3:C2")}, where the first part is a Sylow subgroup and the second is isomorphic to {math(OUT_S)}.</p>
-<p>{len(by_split):,} entries have a status that depends on this. {status["exotic_by_splitting"]:,} are exotic, because a factor is known to be exotic. {status["realised_by_splitting"]:,} come from finite groups, because every factor does. All of them say “calculated with FusionConstructions”. They are not included in the numbers of exotic or realised fusion systems above or anywhere else on this site. In the downloads they are marked <code>exotic_by_splitting</code> and <code>realised_by_splitting</code>. {inherited} of them are products that Magma did record, with one of these fusion systems as a factor.</p>
-<p>The calculation looked for two strongly closed subgroups that {math("<i>S</i>")} is the direct product of, and compared the orders of the automisers with those of their images in the two factors. Every factor with essential subgroups was then matched to an entry here by an isomorphism. For all {len(split):,}, the orders that the factors predict for {math(OUT_S)}, {math(CORE)} and the essential subgroups are those stored by Magma. An error in a stored record would still make an entry wrong.</p>
-<p>The factors of {sum(factor_kind(r) == 2 for r in small)} of the fusion systems <a href="#small">added later that are not almost reduced</a> were calculated in the same way.</p>
-<p>The calculation also found that the other {sum(r["computed_indecomposable"] for r in records):,} entries of the original database with nothing recorded are indecomposable, so they are not direct products. Magma recorded another {sum(r["indecomposable"] is True for r in records)} as indecomposable, all of order {power(3, 729)}.</p>
+<p><a href="https://github.com/willendeavor/FusionConstructions">FusionConstructions</a> is a {math("GAP")} package that was written alongside the catalogue, and it extends Parker and Semeraro’s. In December 2026 it was used to look for direct factors of the {len(split) + alone + len(small):,} fusion systems that had none recorded and are in the original database or <a href="#small">complete the smallest orders</a>. <b>No paper states these results, and nobody has reviewed them.</b></p>
+<div class="scroll"><table>
+<thead><tr><th></th><th scope=col class="num">Direct products</th><th scope=col class="num">Indecomposable</th></tr></thead>
+<tbody><tr><th scope=row>Original database</th><td class="num">{len(split):,}</td><td class="num">{alone:,}</td></tr>
+<tr><th scope=row>Added to complete the smallest orders</th><td class="num">{small_split:,}</td><td class="num">{len(small) - small_split:,}</td></tr></tbody></table></div>
+<p>Magma had already recorded another {sum(r["indecomposable"] is True for r in records)} as indecomposable, all of order {power(3, 729)}.</p>
+<p><b>How it works.</b> The calculation looks for two strongly closed subgroups that {math("<i>S</i>")} is the direct product of, and compares {math(f"|{OUT_S}|")} with the orders for the images of {FUSION} on those two subgroups. Each factor with essential subgroups was then matched to an entry here by an isomorphism. For the {len(split):,}, the factors also predict the orders of {math(OUT_S)}, {math(CORE)} and the essential subgroups, and these agree with Magma. An error in a stored record would still make an entry wrong.</p>
+<p><b>Factors without essential subgroups.</b> These are written as a group, such as {group("C3:C2")}, and the factor is the fusion system of that group. The first part is a Sylow subgroup, and the second is isomorphic to {math(OUT_S)}.</p>
+<p><b>Statuses that depend on this.</b> {status["exotic_by_splitting"]:,} entries are exotic because a factor is, and {status["realised_by_splitting"]:,} come from finite groups because every factor does. In {inherited} of these, Magma recorded the factors, but the status of a factor was calculated. They all say “calculated with FusionConstructions”, and the numbers of exotic or realised fusion systems on this site leave them out. In the downloads they are marked <code>exotic_by_splitting</code> and <code>realised_by_splitting</code>.</p>
 
 {simple_text(coverage, papers, from_lists)}
 
