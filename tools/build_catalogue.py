@@ -61,7 +61,7 @@ FINITE = {"named", "constrained", "product", "realised"}      # the statuses tha
 def realisation_status(record, factor_statuses, computed_statuses=(), smaller_status=None, identified=False):
     """What is known about F being the fusion system of a finite group.
 
-    named         a group G with F = F_S(G) is recorded in MAGMA, or named in a paper
+    named         a group G with F = F_S(G) is recorded in MAGMA, or named in a paper, or F was built from G: see named_systems.py
     exotic        a paper says that there is no such group, or a direct factor has none
     constrained   C_S(O_p(F)) <= O_p(F), so F has a model by the model theorem
     product       every direct factor comes from a finite group, so the product of their groups works
@@ -260,10 +260,11 @@ SCHEMA = """
         CREATE TABLE product_essential (
             system_id TEXT REFERENCES product_system(id), position INT, "order" INT, name TEXT, aut_order INT, out_order INT,
             PRIMARY KEY (system_id, position));
-        CREATE TABLE named_system (     -- not in the original database, but in a paper that names a group: see tools/named_systems.py
-            id TEXT PRIMARY KEY, p INT, n INT, "order" INT, group_name TEXT, centre_order INT, derived_order INT,
+        CREATE TABLE named_system (     -- not in the original database, but built from a finite group that is given: see tools/named_systems.py
+            id TEXT PRIMARY KEY, p INT, n INT, "order" INT, group_name TEXT, about_group TEXT, centre_order INT, derived_order INT,
             out_s_order INT, aut_s_order INT, almost_reduced INT, fusion_group TEXT, same_for TEXT,
-            same_group TEXT REFERENCES fusion_system(id), realisation TEXT, reduced INT, simple INT, residual_index INT);
+            same_group TEXT,                -- an entry on the same group, in fusion_system or here
+            realisation TEXT, built TEXT, reduced INT, simple INT, residual_index INT);
         CREATE TABLE named_essential (
             system_id TEXT REFERENCES named_system(id), position INT, "order" INT, name TEXT, aut_order INT, out_order INT,
             PRIMARY KEY (system_id, position));
@@ -376,9 +377,9 @@ def insert_added(db, extra, built, named, found, listed, small, products):
             (r["id"], i, e["order"], e["name"], e["aut_order"], e["out_order"]) for i, e in enumerate(r["essentials"], 1)])
     for r in named:
         g, o = r["group"], r["out_S"]
-        db.execute(f"INSERT INTO named_system VALUES ({','.join('?' * 17)})", (
-            r["id"], r["p"], r["n"], r["order"], g["name"], g["centre_order"], g["derived_order"], o["order"], o["aut_order"],
-            r["almost_reduced"], r["fusion_group"], r["same_for"], r["same_group"], r["realisation"], *simplicity_row(r)))
+        db.execute(f"INSERT INTO named_system VALUES ({','.join('?' * 19)})", (
+            r["id"], r["p"], r["n"], r["order"], g["name"], r["about_group"], g["centre_order"], g["derived_order"], o["order"], o["aut_order"],
+            r["almost_reduced"], r["fusion_group"], r["same_for"], r["same_group"], r["realisation"], r["built"], *simplicity_row(r)))
         db.executemany("INSERT INTO named_essential VALUES (?,?,?,?,?,?)", [
             (r["id"], i, e["order"], e["name"], e["aut_order"], e["out_order"]) for i, e in enumerate(r["essentials"], 1)])
         db.executemany("INSERT INTO named_reference VALUES (?,?,?,?,?)", [

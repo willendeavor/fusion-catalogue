@@ -457,9 +457,14 @@ SIMPLE = {302: "PSL<sub>3</sub>(49)", 773: "PSL<sub>4</sub>(7)", 780: "PSU<sub>4
 def named_entry(r, papers, related):
     """The page of a system that was built from a finite group, because a paper lists it and the database does not have it."""
     g, p, classes = r["group"], r["p"], len(r["essentials"])
-    s = shape_html(g["name"])
+    s = shape_html(g["name"]) + (f", {typeset(r['about_group'])}" if r["about_group"] else "")
     realised, source = f"{math('<i>G</i> =')} {group(r['fusion_group'])}", "Built from the finite group in the title"
-    if r["references"]:
+    if r["built"]:
+        if r["built"] == "essential subgroups":
+            source = "Built from its essential subgroups, because the finite group is large"
+        elif r["built"] != "finite group":
+            source = f"Built from {link(r['built'])} and an automorphism of {math('<i>S</i>')}"
+    elif r["references"]:
         first = r["references"][0]
         realised += f", from {cite(papers, first['paper'] + ', ' + first['place'], '../')}"
         source = "Built from a finite group in a published list"

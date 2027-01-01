@@ -20,6 +20,7 @@ PAPERS = {
     "BGLvB26": ("D. Burrell, P. Gautam, J. Lynd, M. van Beek", "Fusion systems on groups of order 2^10", "Preprint (2026)", None, "2612.12978"),
     "BLO24": ("C. Broto, R. Levi, B. Oliver", "Realizability of fusion systems by discrete groups", "Trans. Amer. Math. Soc. 379 (2026), 5261–5317", "10.1090/tran/9671", "2409.09703"),
     "BLO25": ("C. Broto, R. Levi, B. Oliver", "Realizability of fusion systems by discrete groups: II", "J. Algebra 715 (2027), 655–708", "10.1016/j.jalgebra.2026.11.005", "2505.16375"),
+    "BMO12": ("C. Broto, J. Møller, B. Oliver", "Equivalences between fusion systems of finite groups of Lie type", "J. Amer. Math. Soc. 25 (2012), 1–20", "10.1090/s0894-0347-2011-00713-3", "0803.1746"),
     "BMOR21": ("C. Broto, J. Møller, B. Oliver, A. Ruiz", "Realizability and tameness of fusion systems", "Proc. Lond. Math. Soc. 127 (2023), 1816–1864", "10.1112/plms.12571", "2102.08278"),
     "Bov22": ("M. Praderio Bova", "Green correspondence on centric Mackey functor over fusion systems", "J. Algebra 638 (2024), 279–357", "10.1016/j.jalgebra.2023.09.041", "2208.07125"),
     "Bov24": ("M. Praderio Bova", "Higher limits over the fusion orbit category via centralizers of amalgams", "Preprint (2024)", None, "2411.01352"),
@@ -322,7 +323,6 @@ GENERAL = {
     "Rob07": "Builds infinite groups, as amalgams, for saturated fusion systems.",
     "See11": "Builds other infinite groups for fusion systems.",
     "Ser19": "Shows that exotic fusion systems on a Sylow 7-subgroup of G2(7) do not come from blocks. That group is not in the database.",
-    "Str26": "Classifies the fusion systems on a Sylow 2-subgroup of Ω8+(2), of order 2^12. That group is not in the database.",
     "ZZ26": "A preprint that claims the sharpness conjectures for every saturated fusion system.",
 }
 UNREAD = {"AKO11", "AO16", "Oli13", "Rob07"}      # not opened: the description comes from other papers

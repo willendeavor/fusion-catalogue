@@ -16,8 +16,9 @@ SIM_Lines := Filtered( SplitString( StringFile( Concatenation( SIM_Dir, "simplic
 # These need more than 11 GB each, and follow from two papers instead: see simplicity.py
 SIM_FromPapers := List( [ 247 .. 256 ], k -> Concatenation( "117649.", String( k ) ) );;
 # Too slow for the ones of these orders that were built from smaller ones. simplicity.py compares those with their factors.
-SIM_FromFactors := id -> id[1] in [ 2048, 4096, 823543 ] or ( id[1] = 390625 and id[2] > 16 ) or ( id[1] = 19683 and id[2] > 32 )
-                         or id[1] in [ 8192, 59049, 1953125, 5764801 ];;
+# Those of simple_groups.g are not from smaller ones, and are computed. Most take less than three minutes, and 4096.124 and 4096.125 about 15.
+SIM_FromFactors := id -> ( id[1] = 2048 and id[2] < 59 ) or ( id[1] = 4096 and id[2] < 118 ) or ( id[1] = 8192 and id[2] < 192 )
+                         or ( id[1] = 390625 and id[2] > 16 ) or ( id[1] = 19683 and id[2] > 32 ) or id[1] in [ 823543, 59049, 1953125, 5764801 ];;
 good := 0;; bad := [];;
 for k in Filtered( [ 1 .. Length( SIM_Lines ) ], k -> k mod PARTS = PART ) do
   words := SplitString( SIM_Lines[k], " " );

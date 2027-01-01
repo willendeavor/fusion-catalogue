@@ -427,8 +427,13 @@ DIRECT = COMPLETE
 
 def named_text(named, papers):
     """The part of the Methods page on these systems."""
-    link = {r["id"]: f'<a href="fs/{r["id"]}.html">{r["id"]}</a>' for r in named}
-    count = collections.Counter(r["n"] for r in named)
+    simple, named = [r for r in named if r["built"]], [r for r in named if not r["built"]]
+    extensions = [r for r in simple if r["residual_index"] > 1]
+    link = {r["id"]: f'<a href="fs/{r["id"]}.html">{r["id"]}</a>' for r in named + simple}
+    count, later = collections.Counter(r["n"] for r in named), collections.Counter(r["n"] for r in simple)
+    on_cyclic = [r for r in simple if r["built"] == "essential subgroups"]
+    if len(extensions) != 5 or {r["residual_index"] for r in extensions} != {3} or not all(r["simple"] for r in simple if r not in extensions):
+        sys.exit("The fusion systems from simple_groups.g have changed: rewrite the text about them")
     return f"""<h3 id="named">Built from finite groups</h3>
 <p>{len(named)} fusion systems on 2-groups were built in December 2026: {count[9]} of order 2<sup>9</sup>, {count[10]} of order 2<sup>10</sup> and {count[12]} of order 2<sup>12</sup>. Those of orders 2<sup>9</sup> and 2<sup>10</sup>, except {link["512.54"]}, are in Theorem 6.1 of {cite(papers, "AOV17")} or Theorem 4.1 of {cite(papers, "BGLvB26")}, and were missing from the original database. All {len(named)} were tested in {math("GAP")} to be saturated and almost reduced.</p>
 <ul>
@@ -436,6 +441,15 @@ def named_text(named, papers):
 <li>{link["512.52"]}, {link["1024.22"]} and {link["1024.23"]} were computed from HS, M<sub>24</sub> and He as permutation groups, and the stored automorphisms were compared with those of the groups again. The last two are on the same group as 1024.17, the fusion system of PSL<sub>5</sub>(2), and the three are not isomorphic.</li>
 <li>{link["512.53"]} is the only almost reduced fusion system that a complete search found on SmallGroup(512, 58362). By Proposition 6.3 of {cite(papers, "AOV17")}, it is the fusion system of O′N. It was not compared with that group.</li>
 <li>{link["512.54"]} is the fusion system of PSL<sub>2</sub>(7) ≀ C<sub>3</sub>, where C<sub>3</sub> permutes three copies of PSL<sub>2</sub>(7). It is on the same group as 512.48, which is the direct product of the three. It is almost reduced but not reduced, so the paper does not list it. Two of order 2<sup>12</sup> are like it: {link["4096.116"]}, of {group("PSL(2,17)wrC3")}, and {link["4096.117"]}, of {group("PSL(3,3)wrC3")}. They were built from {", ".join(f'<a href="fs/{i}.html">{i}</a>' for i in ("16.1", "16.3")).replace(", ", " and ")}, the fusion systems of the smaller groups. Other fusion systems like this may be missing.</li>
+</ul>
+<h3 id="simple-groups">Fusion systems of simple groups of orders 2<sup>11</sup> to 2<sup>13</sup></h3>
+<p>{len(simple)} more were added in January 2027: {later[11]} of order 2<sup>11</sup>, {later[12]} of order 2<sup>12</sup> and {later[13]} of order 2<sup>13</sup>. {len(simple) - len(extensions)} are the fusion systems of finite simple groups, and {len(extensions)} those of extensions by an automorphism of order 3. <b>These orders are not complete.</b> Their groups were not searched, and at least 9 other simple groups, such as {math("PSp<sub>6</sub>(7)")} and {math("G<sub>2</sub>(31)")}, have fusion systems of these orders that are not here.</p>
+<ul>
+<li><b>Computed from the group:</b> {len(simple) - len(on_cyclic) - 1} of them. For each, {math("<i>F</i>")} and the group give the same number of classes of elements of 2-power order. The number for {math("<i>F</i>")} was counted from the automisers alone, and the one for the group from its character table, from eigenvalues, or by testing conjugacy in the group. A second calculation in the simple groups found no essential subgroup that had been missed.</li>
+<li><b>On dihedral and semidihedral groups:</b> {list_text([link[r["id"]] for r in on_cyclic])} were built from their essential subgroups, like the smaller ones above. By {cite(papers, "AOV12")}, each is the only reduced fusion system on its group.</li>
+<li><b>{link["4096.133"]}</b>, of {group("D(4,3).C3")}, was built from {link["4096.132"]} and an automorphism of {math("<i>S</i>")} of order 3. All subgroups of order 3 of {math("Aut(<i>S</i>)")} are conjugate, because {math("|Aut(<i>S</i>)|")} is 3 times a power of 2, so there is only one such extension up to isomorphism. A preprint by {cite(papers, "Str26")} uses the same argument, and shows that {list_text([link[f"4096.{k}"] for k in range(130, 134)])} are all the fusion systems with {math(f"{CORE} = 1")} on this group.</li>
+<li><b>Saturation:</b> a fusion system of a finite group is always saturated, so this only tests the stored data. 8 passed the full test. For 20 larger ones only necessary conditions were tested, and for {link["8192.197"]}, of Suz, that did not finish.</li>
+<li><b>Other groups with the same fusion system:</b> for {sum(r["same_for"] is not None for r in simple)} of these entries the group is one of infinitely many. Which {math("<i>q</i>")} give the same one follows from {cite(papers, "BMO12, Theorem A")}. The conditions on {math("<i>q</i>")} were worked out here, and so was the step from {math("SL<sub><i>n</i></sub>(<i>q</i>)")} to {math("PSL<sub><i>n</i></sub>(<i>q</i>)")}. Nobody has reviewed them.</li>
 </ul>"""
 
 
@@ -511,7 +525,7 @@ def simple_text(coverage, papers, listed):
 
 
 # Almost reduced entries whose fusion_group is a finite simple group. All of them were compared with Theorem 4.8 of OR17
-FROM_SIMPLE_GROUPS, FROM_SIMPLE_GROUPS_REDUCED = 123, 114
+FROM_SIMPLE_GROUPS, FROM_SIMPLE_GROUPS_REDUCED = 147, 138
 # Systems from direct products: those with the index taken from the factors, and those where it was also computed
 FROM_FACTORS, BOTH_WAYS = 5888, 335
 
@@ -723,7 +737,13 @@ def reference_page(library, papers, misprints):
     order = sorted(papers, key=lambda k: (k != "PS21", re.sub(r"\b(?:[A-Z]\. )+", "", papers[k]["authors"]).lower(), re.findall(r"\b(?:19|20)\d\d\b", papers[k]["published"])[-1]))
     out, further = [], []
     cited = [k for k in order if any(x.get("evidence") == "cited" for r in library for x in r["references"] if x["paper"] == k)]
-    on_group = collections.Counter(tuple(r["group"].get("small_group_id") or (r["order"], r["group"]["name"])) for r in library if r["almost_reduced"])
+    def key(r):
+        """The group of an entry. If it has no name, what about_group says: a Sylow 2-subgroup of some finite group."""
+        name = r["group"]["name"]
+        return tuple(r["group"].get("small_group_id") or (r["order"], r["about_group"] if (name or "").startswith("order ") and r.get("about_group") else name))
+
+    group_text = lambda b: typeset(b[0].upper() + b[1:]) if b.startswith("a Sylow") else group(b)
+    on_group = collections.Counter(key(r) for r in library if r["almost_reduced"])
     for k in order:
         p = papers[k]
         doi = p["doi_or_url"]
@@ -731,7 +751,7 @@ def reference_page(library, papers, misprints):
         if p["arxiv"]:
             links.append(f'<a href="https://arxiv.org/abs/{p["arxiv"]}">arXiv:{p["arxiv"]}</a>')
         systems = [r["id"] for r in library if any(x["paper"] == k and x["about"] == "system" for x in r["references"])]
-        groups = {tuple(r["group"].get("small_group_id") or (r["order"], r["group"]["name"])) for r in library
+        groups = {key(r) for r in library
                   if r["almost_reduced"] and any(x["paper"] == k and (x["about"] == "group" or "claim" not in x) for x in r["references"])}
         listed = f'<p>{typeset(literature.GENERAL[k])}{" Not read directly." if k in literature.UNREAD else ""}</p>' if k in literature.GENERAL else ""
         if systems:
@@ -740,7 +760,7 @@ def reference_page(library, papers, misprints):
         if used:
             listed += f'<details><summary>Theorems used for {plural(len(used), "fusion system")}</summary>{id_list(used, "fs/")}</details>'
         listed += "" if not groups else f'<details><summary>{plural(len(groups), "group")} {math("<i>S</i>")}</summary><ul class="ids">' + "".join(
-            (f'<li><a href="browse.html?q=SmallGroup({a},{b})&amp;reduced=1">SmallGroup({a}, {b})</a>' if isinstance(b, int) else f"<li>{group(b)}, of order {a:,}") + f": {on_group[a, b]}</li>"
+            (f'<li><a href="browse.html?q=SmallGroup({a},{b})&amp;reduced=1">SmallGroup({a}, {b})</a>' if isinstance(b, int) else f"<li>{group_text(b)}, of order {a:,}") + f": {on_group[a, b]}</li>"
             for a, b in sorted(groups, key=lambda g: (g[0], isinstance(g[1], str), g[1]))) + "</ul></details>"
         (further if k in literature.GENERAL else out).append(
             f'<li id="{k}"><p>{p["authors"]}, <cite>{typeset(p["title"])}</cite>, {p["published"]}. {", ".join(links)}</p>{listed}</li>')

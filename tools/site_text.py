@@ -142,7 +142,7 @@ def typeset(text):
     text = html.escape(text, quote=False)
     text = re.sub(r"\^(\w+)", r"<sup>\1</sup>", text)
     text = re.sub(r"\b3D4(?=\()", "<sup>3</sup>D<sub>4</sub>", text)
-    text = re.sub(r"(?<![A-Za-z])(PSL|PSU|PGL|PSp|SL|SU|Sp|G|M|J|Co|Fi|Ω|RV)(\d+)([+-]?)",
+    text = re.sub(r"(?<![A-Za-z])(PSL|PSU|PGL|PSp|SL|SU|Sp|G|M|J|Co|Fi|PΩ|Ω|RV)(\d+)([+-]?)",
                   lambda m: f"{m[1]}<sub>{m[2]}</sub>" + (f"<sup>{m[3].replace('-', '−')}</sup>" if m[3] else ""), text)
     text = text.replace("F_Sol", "F<sub>Sol</sub>")
     return re.sub(r"(?<![A-Za-z<&/])([pqlnS])(?![A-Za-z>′’])", r"<i>\1</i>", text)

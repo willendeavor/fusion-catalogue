@@ -62,12 +62,14 @@ class Links:
         self.parts = {r["id"]: group_factors(r, by_id) if r["almost_reduced"] else None for r in library}
         self.on_parts = collections.defaultdict(list)
         self.on_group, self.on_name, self.products, self.computed_products, self.built_on = (collections.defaultdict(list) for _ in range(5))
+        self.on_same = collections.defaultdict(list)        # by the entry that named_systems.py says is on the same group
         self.step = {r["id"]: (before, after) for before, r, after in zip([None] + library, library, library[1:] + [None])}
         for r in library:
             if r["group"].get("small_group_id"):
                 self.on_group[tuple(r["group"]["small_group_id"])].append(r)
             if self.parts[r["id"]]:
                 self.on_parts[self.parts[r["id"]]].append(r)
+            self.on_same[r.get("same_group") or r["id"]].append(r)
             for name in self.names(r):
                 self.on_name[r["order"], name].append(r)
             for f in sorted(set(r.get("factors") or [])):
@@ -80,7 +82,7 @@ class Links:
 
     @staticmethod
     def names(r):
-        return {r["group"]["name"], r.get("also_named")} - {None}
+        return {name for name in (r["group"]["name"], r.get("also_named")) if name and not name.startswith("order ")}
 
     def same_group(self, r, x):
         """Whether two entries with the same name of S are on the same group. A name can belong to several groups, so this only
@@ -97,7 +99,7 @@ class Links:
     def entry(self, r):
         i, small = r["id"], tuple(r["group"].get("small_group_id") or ())
         by_id = self.on_group.get(small, [])
-        near = {x["id"]: x for x in by_id + self.on_parts.get(self.parts[i], []) + [x for name in self.names(r) for x in self.on_name[r["order"], name] if self.same_group(r, x)] if x is not r}
+        near = {x["id"]: x for x in by_id + self.on_parts.get(self.parts[i], []) + self.on_same[r.get("same_group") or i] + [x for name in self.names(r) for x in self.on_name[r["order"], name] if self.same_group(r, x)] if x is not r}
         return SimpleNamespace(
             neighbours=[x["id"] if x and x["order"] == r["order"] else None for x in self.step[i]],
             same_group=sorted(near.values(), key=lambda x: x["index"]), with_id=len(by_id),

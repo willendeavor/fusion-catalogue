@@ -18,6 +18,7 @@ The IDs are those of the Magma library, so `SmallFusionSystem( 27, 1 )` is the s
 - **2048.1 to 2048.58, 4096.1 to 4096.114, 8192.1 to 8192.191, 19683.33 to 19683.500, 59049.1 to 59049.1298, 390625.17 to 390625.639, 1953125.1 to 1953125.2038, 823543.1 to 823543.104 and 5764801.1 to 5764801.179** are, with the 32 of order 3^9 and the 16 of order 5^8 that the Magma library has, all the direct products of these orders of almost reduced fusion systems in the library. They only have their two `factors`. The groups of these orders were not searched.
 - **4096.115, 19683.501 to 19683.643, 390625.640 to 390625.934 and 823543.105 to 823543.130** were built from direct products by `products.g`. They have `inside`, `index` and `swap`, as above.
 - **4096.116 and 4096.117** are the fusion systems of PSL2(17) wr C3 and PSL3(3) wr C3, built by `named.g`.
+- **2048.59 to 2048.65, 4096.118 to 4096.133 and 8192.192 to 8192.197** are the fusion systems of 24 finite simple groups, such as PSL5(5), G2(4), 3D4(2) and Suz, and of five extensions of these by an automorphism of order 3. They were built by `simple_groups.g`, most of them from the group itself. Other simple groups have fusion systems of these orders too, and at least 9 of those are missing.
 - **1024.24 to 1024.58** are all the direct products of order 2^10 of almost reduced fusion systems in the library. They only have their two `factors`.
 - **16.10 to 16.12, 32.39 to 32.48, 64.214 to 64.235, 81.33 to 81.49, 243.199 to 243.310, 625.52 to 625.77, 3125.420 to 3125.801 and 2401.28 to 2401.123** are not almost reduced. They were found by `complete.g` on 23 groups that the original search had skipped. With them, the library has every saturated fusion system with an essential subgroup on the groups of order up to 2^6, 3^5, 5^5 and 7^4, according to that search.
 - **19683.644 to 19683.734, 59049.1299 to 59049.1342, 390625.935 to 390625.1030 and 823543.131 to 823543.219** were found by Parker and Semeraro. They are converted from the lists in [their repository](https://github.com/semeraro3733-glitch/FusionSystems), with their agreement. If you use one, please cite [their paper](https://arxiv.org/abs/2003.01600) and the repository. `tools/listed.jsonl` says where each one is in the lists.
@@ -78,6 +79,7 @@ Take one F for each entry that has an essential subgroup in every indecomposable
 | `read.g` | The reader |
 | `identify.g` | `IdFusionSystem`. `read.g` loads it |
 | `named.g` | Builds 512.50 to 512.54, 1024.20 to 1024.23, 4096.116 and 4096.117. Needs the packages FusionSystems and FusionConstructions |
+| `simple_groups.g` | Builds 2048.59 to 2048.65, 4096.118 to 4096.133 and 8192.192 to 8192.197, and has two tests for them. Needs the packages FusionSystems and FusionConstructions |
 | `recover.g` | Rebuilds 2187.853, 1024.15 and 1024.16. Needs the packages FusionSystems and FusionConstructions |
 | `names.json` | The groups for `FusionSystemName`. `tools/build_catalogue.py` writes it |
 | `check.g`, `check_id.g` | Tests: every fusion system loads, and random ones are found again on another copy of S |
@@ -103,7 +105,7 @@ Names of groups, references and whether a fusion system is exotic are not here. 
 
 The fusion systems of the Magma library were converted once, by `build_library.py` in [history/](../history/README.md). All fusion systems on isomorphic groups were moved to one copy of the group, by isomorphisms that were checked on every element. Those lines do not change any more.
 
-The fusion systems in `found.jsonl` were added afterwards. Those of order 5^6 are described in `tools/paper_systems.py`, the direct products and those from `products.g` in `tools/product_systems.py`, those from `named.g` in `tools/named_systems.py`, those from `complete.g` in `tools/small_systems.py`, the direct products that are not almost reduced in `tools/other_products.py`, and the others in `tools/search_systems.py`. `tools/build_catalogue.py` stops if a fusion system there has no description.
+The fusion systems in `found.jsonl` were added afterwards. Those of order 5^6 are described in `tools/paper_systems.py`, the direct products and those from `products.g` in `tools/product_systems.py`, those from `named.g` and `simple_groups.g` in `tools/named_systems.py`, those from `complete.g` in `tools/small_systems.py`, the direct products that are not almost reduced in `tools/other_products.py`, and the others in `tools/search_systems.py`. `tools/build_catalogue.py` stops if a fusion system there has no description.
 
 ## Fusion systems on p^(1+2) x p^(1+2)
 
