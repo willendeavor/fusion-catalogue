@@ -11,7 +11,7 @@ Every fusion system has an ID such as `27.1`: the order of the group S, then a n
 
 The lists for the smallest orders include every direct product with an essential subgroup. For larger orders, a direct product is only added if each of its indecomposable factors has an essential subgroup. All that fit this rule are there for orders 2^8, 3^7, 5^7 and 7^6, and many are still missing for larger ones. The products that do not fit are easy to build, so there is [a list of factors and a function for that](gap-library/README.md#direct-products-that-are-not-listed) instead. The original database has 759 of those, and it was kept whole.
 
-**This is not a classification.** For most orders, only some of the groups S were searched. For the orders up to 2^7, 3^6, 5^6 and 7^5, there is every saturated fusion system with an essential subgroup, according to a computer search and some arguments that nobody has reviewed, and the site has a table of the numbers for each group. The About page of the site has a table of what was searched, and the Methods page says how each kind of result was reached.
+**This is not a classification.** For most orders, only some of the groups S were searched. For the orders up to 2^7, 3^6, 5^6 and 7^5, there is every saturated fusion system with an essential subgroup, according to a computer search and some arguments that nobody has reviewed, and the site has a table of the numbers for each group. The About page of the site has a table of what each order is complete for, and the Methods page says how each kind of result was reached.
 
 ## Using it
 

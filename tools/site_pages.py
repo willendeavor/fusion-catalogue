@@ -5,7 +5,7 @@ import html
 import json
 import re
 import sys
-from math import log
+from math import comb, log
 
 import corrections
 import literature
@@ -79,7 +79,7 @@ def overview(records, library, coverage):
 <tbody>{"".join(rows)}</tbody>
 </table>
 <p class="note">The original database, the library SmallFusionSystems of the Magma package <a href="{MAGMA}">fusion-systems</a>, has {len(records):,} of the {len(library):,}. The other {len(library) - len(records):,} were <a href="about.html#added">added later</a>. The About page has <a href="about.html#complete">the original number for each order</a>.</p>
-<p class="note">These are the fusion systems found so far, not a classification. <a href="about.html#complete">See what was searched</a>, and <a href="small-orders.html">the smallest orders</a>, where the lists are complete according to a computer search.</p>
+<p class="note">These are the fusion systems found so far, not a classification. <a href="about.html#complete">See what each order is complete for</a>, and <a href="small-orders.html">the smallest orders</a>, where the lists are complete according to a computer search.</p>
 <h2>Places to start</h2>
 <ul class="views">{items}</ul>
 <script>
@@ -159,18 +159,32 @@ def duplicates_text(records):
             for r in records if r["duplicate_of"]]
 
 
+# What the catalogue has every one of, by order: everything with an essential subgroup, the almost reduced ones, or the reduced ones.
+# 3^7 is in the paper of Parker and Semeraro, and the larger orders with "Almost reduced" are in the lists in their repository.
+COMPLETE_FOR = {(p, n): "All" for p, last in ((2, 7), (3, 6), (5, 6), (7, 5)) for n in range(3, last + 1)}
+COMPLETE_FOR |= {order: "Almost reduced" for order in ((3, 7), (3, 8), (3, 9), (5, 7), (5, 8), (7, 6), (7, 7))}
+COMPLETE_FOR |= {order: "Reduced" for order in ((2, 8), (2, 9), (2, 10))}
+
+
+def check_products(library):
+    """Stop if an order in COMPLETE_FOR does not have every direct product of the smaller fusion systems of that kind."""
+    for kind, test in (("Almost reduced", "almost_reduced"), ("Reduced", "reduced")):
+        rows = [r for r in library if r[test] and not r.get("duplicate_of")]
+        for p in {p for p, _ in COMPLETE_FOR}:
+            single, products = collections.Counter(), collections.Counter()
+            for r in rows:
+                if r["p"] == p:
+                    (products if factor_kind(r) else single)[r["n"]] += 1
+            ways = [1] + [0] * max(single)      # the number of multisets of indecomposable ones, by the order of their product
+            for n, count in single.items():
+                ways = [sum(ways[m - k * n] * comb(count + k - 1, k) for k in range(m // n + 1)) for m in range(len(ways))]
+            for (q, n), what in COMPLETE_FOR.items():
+                if q == p and what in ("All", kind) and products[n] != ways[n] - single[n]:
+                    sys.exit(f"{kind} direct products of order {p}^{n}: {products[n]} in the catalogue, but there are {ways[n] - single[n]}")
+
+
 def coverage_rows(coverage):
     """The table on the About page with a row for each order."""
-    def searched(c):
-        if not c["groups_searched"]:
-            if c["total"]:
-                return "Not searched group by group"
-            sources = [text for key, text in (("from_products", "from smaller ones"), ("from_groups", "from finite groups"), ("from_lists", "from Parker and Semeraro’s lists")) if c[key]]
-            return "None. Built " + list_text(sources).replace("smaller ones and from Parker", "smaller ones, or taken from Parker")
-        if c["groups_searched"] == c["groups_of_order"]:
-            return f"All {c['groups_of_order']:,}"
-        return f"{c['groups_searched']:,}" + (f" of {c['groups_of_order']:,}" if c["groups_of_order"] else "")
-
     def row(c):
         k = c["library"]
         return k["total"], c["total"], k["almost_reduced"], c["paper_almost_reduced"], k["with_group"], k["exotic"], k["products"], k["products_computed"]
@@ -178,8 +192,15 @@ def coverage_rows(coverage):
     cells = lambda numbers: "".join(f'<td class="num">{f"{n:,}" if n else "–"}</td>' for n in numbers)
     totals = [sum(n or 0 for n in column) for column in zip(*map(row, coverage))]
     totals[3] = None        # the paper does not cover every order
-    return "".join(f'<tr><th scope=row>{c["p"]}<sup>{c["n"]}</sup></th>{cells(row(c))}<td>{searched(c)}</td></tr>' for c in coverage) + (
+    return "".join(f'<tr><th scope=row>{c["p"]}<sup>{c["n"]}</sup></th>{cells(row(c))}<td>{COMPLETE_FOR.get((c["p"], c["n"]), "–")}</td></tr>' for c in coverage) + (
         f"<tr><th scope=row>All</th>{cells(totals)}<td></td></tr>")
+
+
+def searched_rows(coverage):
+    """The table on the Methods page of how many groups of each order the original search went through."""
+    return "".join(
+        f'<tr><th scope=row>{c["p"]}<sup>{c["n"]}</sup></th><td class="num">{c["groups_searched"]:,}</td><td class="num">{f"{c['groups_of_order']:,}" if c["groups_of_order"] else "–"}</td></tr>'
+        for c in coverage if c["groups_searched"])
 
 
 def kind_rows(coverage):
@@ -226,6 +247,7 @@ def status_rows(library):
 def about(records, library, coverage, removed, papers, extra, built, named, found, listed, small, products):
     """The About page."""
     repaired = [r for r in records if r["repaired"]]
+    check_products(library)
     calculated = len(small) + sum(r["computed_factors"] is not None or r["computed_indecomposable"] for r in records)
     restored = [r for r in records if r["status"] == "restored"]
     return page("About – Small Fusion Systems", f"""
@@ -252,12 +274,16 @@ def about(records, library, coverage, removed, papers, extra, built, named, foun
 <p><b>Only the results from a paper or a theorem are counted as exotic or realised on this site.</b> Nobody has reviewed the others in detail. I believe the ones calculated with FusionConstructions, and the ones by a theorem, checked by computer. I have only briefly reviewed the methods behind Parker and Semeraro’s lists and the conjectures. The lists are likely to be confirmed first, when the paper with the proofs appears. If you rely on any of these, please check it first. <a href="methods.html">Methods</a> has the arguments, and what was assumed.</p>
 
 <h2 id="complete">Is it complete?</h2>
-<p><b>No. This is a record of what was found, not a classification.</b> For most orders only some groups were searched. The exceptions are the almost reduced fusion systems of the orders with a number under “Paper’s count”: <a href="references.html#PS21">Parker and Semeraro’s paper</a> lists all of those, and each has an entry here. The same goes for the orders 3<sup>8</sup>, 3<sup>9</sup>, 5<sup>7</sup>, 5<sup>8</sup>, 7<sup>6</sup> and 7<sup>7</sup>, according to the lists in <a href="references.html#PS26">their repository</a>. The proofs for those are in a paper that is still being written.</p>
-<p>For the smallest orders, up to 2<sup>7</sup>, 3<sup>6</sup>, 5<sup>6</sup> and 7<sup>5</sup>, there is an entry for every saturated fusion system with an essential subgroup, <b>according to a computer search</b> that is not a proof. <a href="small-orders.html">The smallest orders</a> has the numbers for each group, also of those without essential subgroups.</p>
+<p><b>No. This is a record of what was found, not a classification.</b> The last column says what each order is complete for:</p>
+<ul>
+<li><b>All:</b> every fusion system with an essential subgroup, <b>according to a computer search</b> that is not a proof. <a href="small-orders.html">The smallest orders</a> has the numbers for each group.</li>
+<li><b>Almost reduced:</b> for 3<sup>7</sup>, by <a href="references.html#PS21">Parker and Semeraro’s paper</a>. For larger orders, by the lists in <a href="references.html#PS26">their repository</a>. The proofs for those are not published yet.</li>
+<li><b>Reduced:</b> by {cite(papers, "AOV17")} for 2<sup>8</sup> and 2<sup>9</sup>, and by {cite(papers, "BGLvB26")} for 2<sup>10</sup>.</li>
+</ul>
 <div class="scroll"><table>
-<thead><tr><th scope=col>|<i>S</i>|</th><th scope=col class="num">Fusion systems</th><th scope=col class="num">In the original database</th><th scope=col class="num">Almost reduced</th><th scope=col class="num">Paper’s count</th><th scope=col class="num">Named group</th><th scope=col class="num">Exotic</th><th scope=col class="num">Products</th><th scope=col class="num">Products, calculated</th><th scope=col>Groups searched</th></tr></thead>
+<thead><tr><th scope=col>|<i>S</i>|</th><th scope=col class="num">Fusion systems</th><th scope=col class="num">In the original database</th><th scope=col class="num">Almost reduced</th><th scope=col class="num">Paper’s count</th><th scope=col class="num">Named group</th><th scope=col class="num">Exotic</th><th scope=col class="num">Products</th><th scope=col class="num">Products, calculated</th><th scope=col>Complete for</th></tr></thead>
 <tbody>{coverage_rows(coverage)}</tbody></table></div>
-<p>Every column counts the whole catalogue, except the one for the original database. The last column comes from the search logs. It also counts groups that were searched only for almost reduced fusion systems, such as all of those of order 2<sup>8</sup>. For orders {power(2, 128)}, {power(3, 729)}, {power(5, 15625)} and {power(7, 16807)}, the missing ones were <a href="methods.html#small">added later</a>, for all the groups. <a href="methods.html#complete">More about what was searched</a>.</p>
+<p>Every column counts the whole catalogue, except the one for the original database. <a href="methods.html#complete">Methods</a> says what was searched.</p>
 
 <h2 id="simple">Reduced and simple fusion systems</h2>
 <p>Every simple fusion system here is reduced, and every reduced one is almost reduced. For most orders the catalogue is not complete, so these are not the numbers of all reduced or simple fusion systems of that order.</p>
@@ -291,7 +317,7 @@ def about(records, library, coverage, removed, papers, extra, built, named, foun
 <dt>{math("HN, McL, Co<sub>2</sub>, …")}</dt><dd>Sporadic simple groups, with their usual names. {math("M")} is the Monster, {math("B")} the Baby Monster and {math("Th")} the Thompson group.</dd>
 <dt>{math("<sup>2</sup>A<sub>2</sub>(<i>q</i>), C<sub>2</sub>(<i>q</i>), …")}</dt><dd>Simple groups of Lie type, so {math("<sup>2</sup>A<sub>2</sub>(<i>q</i>)")} is {math("PSU<sub>3</sub>(<i>q</i>)")}. A letter with brackets is Lie type; {math("C<sub>2</sub>")} alone is cyclic.</dd>
 </dl>""",
-                current="about.html", description="What the entries mean, how certain they are, what was searched, and how to cite the Small Fusion Systems catalogue.")
+                current="about.html", description="What the entries mean, how certain they are, what is complete, and how to cite the Small Fusion Systems catalogue.")
 
 
 def punctured_text(library, papers, local):
@@ -390,7 +416,11 @@ def methods(records, library, coverage, removed, papers, extra, built, named, fo
 {punctured_text(library, papers, local)}
 
 <h2 id="complete">What was searched</h2>
-<p>The table on the <a href="about.html#complete">About page</a> has the number of groups that were searched for each order. It comes from the search logs, which do not say directly whether a search looked for every saturated fusion system or only the almost reduced ones. For order 2<sup>8</sup> it seems to have been only the almost reduced ones: on at least 272 of the groups for which the search recorded nothing, there are direct products with an essential subgroup, and the two gaps described next do not explain that. Searches that included fusion systems that are not almost reduced skipped abelian groups, and nonabelian groups of order at least {math("<i>p</i><sup>4</sup>")} with {math("|<i>S</i>:Z(<i>S</i>)| = <i>p</i><sup>2</sup>")}. The second was a mistake in the Magma package, which was corrected in December 2025, after these searches. For orders up to 2<sup>7</sup>, 3<sup>6</sup>, 5<sup>6</sup> and 7<sup>5</sup>, <a href="#small">the missing ones have been added</a>. For the larger orders, fusion systems that are not almost reduced are still missing on those groups, and on others that were searched only for almost reduced ones. Almost reduced ones are not affected.</p>
+<p>The <a href="about.html#complete">About page</a> says what each order is complete for. This table has the number of groups that the original search went through:</p>
+<div class="scroll"><table>
+<thead><tr><th scope=col>|<i>S</i>|</th><th scope=col class="num">Groups searched</th><th scope=col class="num">Groups of that order</th></tr></thead>
+<tbody>{searched_rows(coverage)}</tbody></table></div>
+<p>The other orders were not searched group by group. The numbers come from the search logs, which do not say directly whether a search looked for every saturated fusion system or only the almost reduced ones. For order 2<sup>8</sup> it seems to have been only the almost reduced ones: on at least 272 of the groups for which the search recorded nothing, there are direct products with an essential subgroup, and the two gaps described next do not explain that. Searches that included fusion systems that are not almost reduced skipped abelian groups, and nonabelian groups of order at least {math("<i>p</i><sup>4</sup>")} with {math("|<i>S</i>:Z(<i>S</i>)| = <i>p</i><sup>2</sup>")}. The second was a mistake in the Magma package, which was corrected in December 2025, after these searches. For orders up to 2<sup>7</sup>, 3<sup>6</sup>, 5<sup>6</sup> and 7<sup>5</sup>, <a href="#small">the missing ones have been added</a>. For the larger orders, fusion systems that are not almost reduced are still missing on those groups, and on others that were searched only for almost reduced ones. Almost reduced ones are not affected.</p>
 <p>The log has no end for the original search of SmallGroup(2187, 961). It was probably stopped, so fusion systems that are not almost reduced could be missing on this group. {sum(r["group"]["small_group_id"] == [2187, 961] for r in records)} entries are on it. The groups of order 3<sup>7</sup> after it were not searched.</p>
 <p>For {len(compared)} orders, <a href="references.html#PS21">Parker and Semeraro’s paper</a> lists every almost reduced fusion system. Every one of them has a matching entry here. For order 5<sup>6</sup> the paper has 102, and the original database had only 60, because most of the groups in the paper’s list were not among those searched. The other {len(extra)} have since been found and <a href="#added">added</a>.</p>
 <p>The search was repeated in December 2026 with a newer package by the same authors, for {math("GAP")}, on all 15 groups of order 5<sup>6</sup> and all 11 of order 3<sup>6</sup> in the paper’s list. It looked for almost reduced fusion systems only. It found 102 and 70, as the paper does, and no fusion system of the catalogue was missed.</p>
