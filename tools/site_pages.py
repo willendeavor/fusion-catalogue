@@ -248,6 +248,7 @@ def about(records, library, coverage, removed, papers, extra, built, named, foun
     """The About page."""
     repaired = [r for r in records if r["repaired"]]
     check_products(library)
+    doubles = [r for r in records if r["duplicate_of"]]
     calculated = len(small) + sum(r["computed_factors"] is not None or r["computed_indecomposable"] for r in records)
     restored = [r for r in records if r["status"] == "restored"]
     return page("About – Small Fusion Systems", f"""
@@ -286,17 +287,22 @@ def about(records, library, coverage, removed, papers, extra, built, named, foun
 <p>Every column counts the whole catalogue, except the one for the original database. <a href="methods.html#complete">Methods</a> says what was searched.</p>
 
 <h2 id="simple">Reduced and simple fusion systems</h2>
-<p>Every simple fusion system here is reduced, and every reduced one is almost reduced. For most orders the catalogue is not complete, so these are not the numbers of all reduced or simple fusion systems of that order.</p>
+<p>All simple fusion systems are reduced, except on a group of order {math("<i>p</i>")}, and all reduced ones are almost reduced. There may be more reduced or simple ones at the orders with a “–” under “Complete for” <a href="#complete">above</a>.</p>
 <div class="scroll"><table>
 <thead><tr><th scope=col>|<i>S</i>|</th><th scope=col class="num">Almost reduced</th><th scope=col class="num">Reduced</th><th scope=col class="num">Simple</th></tr></thead>
 <tbody>{kind_rows(coverage)}</tbody></table></div>
 <p>The last two columns were <a href="methods.html#simple">calculated with FusionConstructions</a>. Nobody has reviewed the calculation.</p>
 
 <h2 id="added">Fusion systems added later</h2>
-<p>{len(extra) + len(built) + len(named) + len(found) + len(listed):,} almost reduced fusion systems are not in the original database: {len(extra)} <a href="methods.html#paper">from Parker and Semeraro’s paper</a>, {len(built):,} <a href="methods.html#built">built from direct products</a>, {len(named)} <a href="methods.html#named">built from finite groups</a>, {len(found)} <a href="methods.html#searched">found by a search</a> and {len(listed)} <a href="methods.html#listed">from the lists in Parker and Semeraro’s repository</a>. Another {len(small) + len(products):,} are not almost reduced: {len(small):,} <a href="small-orders.html">complete the lists for the smallest orders</a>, and {len(products):,} are <a href="methods.html#products">direct products of larger orders</a>. The Source on each page says where it came from, <a href="browse.html?source=later">Browse can show or hide them</a>, and they are kept apart in the downloads. The numbers on this site include them, unless they are about the original database. Their IDs are new, so the Magma function <code>SmallFusionSystem</code> cannot load them.</p>
+<p>{len(library) - len(records):,} fusion systems are not in the original database. The Source on each page says where it came from.</p>
+<ul>
+<li><b>Almost reduced ({len(extra) + len(built) + len(named) + len(found) + len(listed):,}):</b> {len(built):,} <a href="methods.html#built">built from direct products</a>, {len(listed)} <a href="methods.html#listed">from the lists in Parker and Semeraro’s repository</a>, {len(found)} <a href="methods.html#searched">found by a search</a>, {len(extra)} <a href="methods.html#paper">from Parker and Semeraro’s paper</a>, and {len(named)} <a href="methods.html#named">built from finite groups</a>.</li>
+<li><b>Not almost reduced ({len(small) + len(products):,}):</b> {len(small):,} <a href="small-orders.html">complete the lists for the smallest orders</a>, and {len(products):,} are <a href="methods.html#products">direct products of larger orders</a>.</li>
+</ul>
+<p>They are included in the numbers on this site, unless those are about the original database. <a href="browse.html?source=later">Browse can show or hide them</a>, and the downloads keep them apart. The {math("GAP")} library can load all of them, but the original Magma library can’t.</p>
 
 <h2 id="problems">Known problems</h2>
-<p>No entry has a known problem. {len(repaired) + len(restored)} of the Magma records were damaged. All of them have been repaired, found again or rebuilt, and {len(removed)} damaged copies of other entries were removed. {". ".join(duplicates_text(records))}. <a href="methods.html#damaged">How this was found</a>.</p>
+<p><b>{["No", "One", "Two", "Three"][len(doubles)]} entries are duplicates:</b> {", and ".join(f'<a href="fs/{r["id"]}.html">{r["id"]}</a> is the same fusion system as <a href="fs/{r["duplicate_of"]}.html">{r["duplicate_of"]}</a>' for r in doubles)}. No other problems are known. {len(repaired) + len(restored)} of the original Magma records were damaged and have been recovered, and {len(removed)} damaged copies of other entries were removed. <a href="methods.html#damaged">How this was found</a>.</p>
 
 <h2 id="data">Data</h2>
 <p>Download everything as <a href="data/fusion_systems.json" download>JSON</a> or <a href="data/fusion_systems.sqlite" download>SQLite</a>. The generators needed to rebuild a fusion system are in the <a href="{REPO}">repository</a>, with a reader for {math("GAP")}.</p>
