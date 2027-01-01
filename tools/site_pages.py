@@ -392,7 +392,12 @@ def methods(records, library, coverage, removed, papers, extra, built, named, fo
     from_paper = [r for r in records if (r["fusion_group_source"] or "magma") != "magma"]
     compared = [c for c in coverage if c["paper_almost_reduced"]]
     short = [c for c in compared if c["almost_reduced"] != c["paper_almost_reduced"]]
+    words = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
+    after = {r["group"]["small_group_id"][1] for r in records if r["order"] == 2187 and r["group"]["small_group_id"] and r["group"]["small_group_id"][1] > 961}
     # The text below states these as facts, so it has to be rewritten if they stop being true
+    two = {(n, old): sum(r["order"] == n and r["reduced"] and not factor_kind(r) and not r.get("duplicate_of") for r in (records if old else library)) for n in (512, 1024) for old in (True, False)}
+    if two != {(512, True): 8, (512, False): 12, (1024, True): 9, (1024, False): 13} or {c["order"] for c in compared} != {81, 243, 729, 2187, 625, 3125, 15625, 2401, 16807}:
+        sys.exit("The table of what the catalogue was compared with is out of date")
     if any(r["realisation"] == "unknown" and (r["almost_reduced"] or r["p"] == 2) for r in records):
         sys.exit("Some almost reduced fusion system or 2-group is not settled: rewrite the paragraph about it")
     if any(c["library"]["almost_reduced"] != c["paper_almost_reduced"] for c in compared):
@@ -439,7 +444,7 @@ def methods(records, library, coverage, removed, papers, extra, built, named, fo
 <tbody>{"".join(f'<tr><td>{what}</td>{"".join(f"""<td class="num">{f"{n:,}" if n else "–"}</td>""" for n in theorem_counts(rows))}<td>{by}</td></tr>' for what, rows, by in theorem_rows)}</tbody></table></div>
 <p><b>Why {FUSION} is exotic.</b> Let {math(f"<i>Q</i> = {CORE}")}. If a group {math("<i>G</i>")} realised {FUSION}, then {math("C<sub><i>G</i></sub>(<i>Q</i>)/Z(<i>Q</i>)")} would realise {math(f"C<sub>{FUSION}</sub>(<i>Q</i>)/Z(<i>Q</i>)")}, by Lemma 1.6, and {math("O<sup><i>p</i></sup>")} of that group would realise {math(REDUCTION)}, by Lemma 1.15 and Theorem 4.3. So if either of these is exotic, {FUSION} is too. The argument for {math(f"C<sub>{FUSION}</sub>(<i>X</i>)/<i>X</i>")} is similar.</p>
 <p><b>Why {FUSION} comes from a finite group.</b> By Corollary D, it does if its reduction does. By Corollary B, it does if all of its components do. Both use the classification of finite simple groups.</p>
-<p>An error in a stored record or in the calculation would make an entry wrong. <code>tools/identifications.g</code> and <code>tools/centralisers.g</code> repeat the calculations for the original entries and for the {["", "one", "two", "three", "four", "five"][later_theorem["found"]]} found by a search.</p>
+<p>An error in a stored record or in the calculation would make an entry wrong. <code>tools/identifications.g</code> and <code>tools/centralisers.g</code> repeat the calculations for the original entries and for the {words[later_theorem["found"]]} found by a search.</p>
 
 {punctured_text(library, papers, local)}
 
@@ -448,11 +453,23 @@ def methods(records, library, coverage, removed, papers, extra, built, named, fo
 <div class="scroll"><table>
 <thead><tr><th scope=col>|<i>S</i>|</th><th scope=col class="num">Groups searched</th><th scope=col class="num">Groups of that order</th></tr></thead>
 <tbody>{searched_rows(coverage)}</tbody></table></div>
-<p>The other orders were not searched group by group. The numbers come from the search logs, which do not say directly whether a search looked for every saturated fusion system or only the almost reduced ones. For order 2<sup>8</sup> it seems to have been only the almost reduced ones: on at least 272 of the groups for which the search recorded nothing, there are direct products with an essential subgroup, and the two gaps described next do not explain that. Searches that included fusion systems that are not almost reduced skipped abelian groups, and nonabelian groups of order at least {math("<i>p</i><sup>4</sup>")} with {math("|<i>S</i>:Z(<i>S</i>)| = <i>p</i><sup>2</sup>")}. The second was a mistake in the Magma package, which was corrected in December 2025, after these searches. For orders up to 2<sup>7</sup>, 3<sup>6</sup>, 5<sup>6</sup> and 7<sup>5</sup>, <a href="#small">the missing ones have been added</a>. For the larger orders, fusion systems that are not almost reduced are still missing on those groups, and on others that were searched only for almost reduced ones. Almost reduced ones are not affected.</p>
-<p>The log has no end for the original search of SmallGroup(2187, 961). It was probably stopped, so fusion systems that are not almost reduced could be missing on this group. {sum(r["group"]["small_group_id"] == [2187, 961] for r in records)} entries are on it. The groups of order 3<sup>7</sup> after it were not searched.</p>
-<p>For {len(compared)} orders, <a href="references.html#PS21">Parker and Semeraro’s paper</a> lists every almost reduced fusion system. Every one of them has a matching entry here. For order 5<sup>6</sup> the paper has 102, and the original database had only 60, because most of the groups in the paper’s list were not among those searched. The other {len(extra)} have since been found and <a href="#added">added</a>.</p>
-<p>The search was repeated in December 2026 with a newer package by the same authors, for {math("GAP")}, on all 15 groups of order 5<sup>6</sup> and all 11 of order 3<sup>6</sup> in the paper’s list. It looked for almost reduced fusion systems only. It found 102 and 70, as the paper does, and no fusion system of the catalogue was missed.</p>
-<p>For 2-groups of order at most 2<sup>9</sup>, {cite(papers, "AOV17")} list every reduced fusion system that is not a direct product. For order 2<sup>10</sup>, {cite(papers, "BGLvB26")} list 13. The catalogue has all of them. In the original database 4 of the 12 of order 2<sup>9</sup> and 4 of the 13 of order 2<sup>10</sup> were missing, and they have been <a href="#named">added</a>.</p>
+<p>The numbers come from the search logs. The other orders were not searched group by group.</p>
+<p><b>What the original search missed.</b> For orders up to 2<sup>7</sup>, 3<sup>6</sup>, 5<sup>6</sup> and 7<sup>5</sup>, <a href="#small">the missing fusion systems have been added</a>. For larger orders, some that are not almost reduced can still be missing:</p>
+<ul>
+<li><b>On nonabelian groups of order at least {math("<i>p</i><sup>4</sup>")} with {math("|<i>S</i>:Z(<i>S</i>)| = <i>p</i><sup>2</sup>")}.</b> The search skipped these by mistake. The Magma package was corrected in December 2025, after the searches. Almost reduced fusion systems are not affected.</li>
+<li><b>On groups that were searched only for almost reduced ones.</b> The logs do not say directly which groups these were. For order 2<sup>8</sup> it seems to have been all of them: for at least 272 groups, the search recorded nothing although there are direct products with an essential subgroup.</li>
+<li><b>On SmallGroup(2187, 961).</b> The log of this search has no end, so it was probably stopped. After this group, the original database only has entries on {words[len(after)]} groups of order 3<sup>7</sup>.</li>
+</ul>
+<p><b>How completeness was checked.</b></p>
+<div class="scroll"><table>
+<thead><tr><th scope=col>Compared with</th><th scope=col>What it lists</th><th scope=col>Result</th></tr></thead>
+<tbody>
+<tr><td><a href="references.html#PS21">Parker and Semeraro’s paper</a></td><td>Every almost reduced fusion system for {words[len(compared)]} orders: 3<sup>4</sup> to 3<sup>7</sup>, 5<sup>4</sup> to 5<sup>6</sup>, 7<sup>4</sup> and 7<sup>5</sup></td><td>All are here. For order 5<sup>6</sup>, the original database had {short[0]["almost_reduced"]} of the {short[0]["paper_almost_reduced"]}, and the other {len(extra)} were <a href="#paper">added</a>.</td></tr>
+<tr><td>A new search in December 2026, with their {math("GAP")} package</td><td>The almost reduced ones on the 15 groups of order 5<sup>6</sup> and 11 of order 3<sup>6</sup> in the paper</td><td>It found 102 and 70, as the paper does.</td></tr>
+<tr><td>The lists in <a href="references.html#PS26">their repository</a></td><td>The almost reduced ones of orders 3<sup>8</sup>, 3<sup>9</sup>, 5<sup>7</sup>, 5<sup>8</sup>, 7<sup>6</sup> and 7<sup>7</sup> that are not direct products</td><td>All are here, and {sum(r["order"] != 59049 for r in from_lists)} were <a href="#listed">added from the lists</a>. The proofs are not published yet.</td></tr>
+<tr><td>{cite(papers, "AOV17")}</td><td>Every reduced one on a 2-group of order at most 2<sup>9</sup> that is not a direct product</td><td>All are here. Four of the 12 of order 2<sup>9</sup> were <a href="#named">added</a>.</td></tr>
+<tr><td>{cite(papers, "BGLvB26")}</td><td>The same for order 2<sup>10</sup></td><td>All 13 are here. Four were <a href="#named">added</a>.</td></tr>
+</tbody></table></div>
 
 <h2 id="added">Fusion systems added later</h2>
 <p>{len(extra) + len(built) + len(named) + len(found) + len(from_lists):,} almost reduced fusion systems, and {len(small) + len(products):,} others, are not in the original database.</p>
