@@ -14,7 +14,8 @@
 # - POmega+(8,3).3, which is 4096.133, is made from the fusion system F of POmega+(8,3) instead, by adding an automorphism a of S of
 #   order 3 that maps F to itself. |Aut(S)| = 2^20 * 3, so all subgroups of order 3 in the group of outer automorphisms of S that
 #   preserve F are conjugate, and up to isomorphism there is one extension of this kind. The one of the finite group is like this, so
-#   it is the same. This argument is ours and nobody has reviewed it.
+#   it is the same. G. Stroth uses the same argument in Proposition 6.3 of arXiv:2604.20315, a preprint that finds all four fusion
+#   systems with O_2(F) = 1 on this S: 4096.130 to 4096.133.
 #
 # PGL3(97) has the same fusion system as PSL3(97), so it gives no line of its own.
 #
