@@ -225,9 +225,8 @@ def status_rows(library):
 
 def about(records, library, coverage, removed, papers, extra, built, named, found, listed, small, products):
     """The About page."""
-    indecomposable = sum(r["indecomposable"] is True for r in records)
     repaired = [r for r in records if r["repaired"]]
-    split = [r for r in library if factor_kind(r) == 2]
+    calculated = len(small) + sum(r["computed_factors"] is not None or r["computed_indecomposable"] for r in records)
     restored = [r for r in records if r["status"] == "restored"]
     return page("About – Small Fusion Systems", f"""
 <h1>About the catalogue</h1>
@@ -237,12 +236,12 @@ def about(records, library, coverage, removed, papers, extra, built, named, foun
 
 <h2>What the entries mean</h2>
 <dl class="facts">
-<dt>Essential subgroups</dt><dd>One representative of each class, with its automiser in {FUSION}. {math("<i>S</i>")} itself is listed separately.</dd>
+<dt>Essential subgroups</dt><dd>One representative of each {FUSION}-conjugacy class, with its automiser {math(f"Aut<sub>{FUSION}</sub>(<i>E</i>)")}.</dd>
 <dt>Almost reduced</dt><dd>{math(f"{CORE} = 1")} and {math(f"<i>O</i><sup><i>p</i></sup>({FUSION}) = {FUSION}")}. The second condition is the same as {math(f"{FOCAL} = <i>S</i>")}.</dd>
-<dt>Reduced</dt><dd>Almost reduced, and {math(f"{RESIDUAL} = {FUSION}")}. The index in an entry is that of {math(f"Aut<sub>{RESIDUAL}</sub>(<i>S</i>)")} in {math(f"Aut<sub>{FUSION}</sub>(<i>S</i>)")}. This was <a href="methods.html#simple">calculated with FusionConstructions</a>.</dd>
-<dt>Simple</dt><dd>{math("<i>F</i>")} has no normal subsystem other than itself and the trivial one. This was <a href="methods.html#simple">calculated</a> too. Every simple one here is reduced.</dd>
+<dt>Reduced</dt><dd>Almost reduced, and {math(f"{RESIDUAL} = {FUSION}")}. If only the second condition fails, the entry gives the index of {math(RESIDUAL)}, which is the index of {math(f"Aut<sub>{RESIDUAL}</sub>(<i>S</i>)")} in {math(f"Aut<sub>{FUSION}</sub>(<i>S</i>)")}.</dd>
+<dt>Simple</dt><dd>{math("<i>F</i>")} has no normal subsystem other than itself and the trivial one. Reduced and simple were <a href="methods.html#simple">calculated with FusionConstructions</a>, unless the entry says otherwise.</dd>
 <dt>Constrained</dt><dd>{math(CORE)} contains its own centraliser in {math("<i>S</i>")}.</dd>
-<dt>Direct factors</dt><dd>Recorded when the fusion system was built as a direct product. For {len(split):,} others they were <a href="methods.html#splittings">calculated with FusionConstructions</a>, and the entry says so. Magma recorded {indecomposable} fusion systems as indecomposable, all of order 3<sup>6</sup>.</dd>
+<dt>Direct factors</dt><dd>The fusion systems that {FUSION} is a direct product of, or “Indecomposable” if it is not a direct product. For {calculated:,} entries this was <a href="methods.html#splittings">calculated with FusionConstructions</a>, and they say so. If {FUSION} was built as a direct product, the factors may be under Source instead.</dd>
 </dl>
 
 <h2 id="realised">Exotic, or from a finite group?</h2>
@@ -375,7 +374,7 @@ def methods(records, library, coverage, removed, papers, extra, built, named, fo
 <p>{len(by_split):,} entries have a status that depends on this. {status["exotic_by_splitting"]:,} are exotic, because a factor is known to be exotic. {status["realised_by_splitting"]:,} come from finite groups, because every factor does. All of them say “calculated with FusionConstructions”. They are not included in the numbers of exotic or realised fusion systems above or anywhere else on this site. In the downloads they are marked <code>exotic_by_splitting</code> and <code>realised_by_splitting</code>. {inherited} of them are products that Magma did record, with one of these fusion systems as a factor.</p>
 <p>The calculation looked for two strongly closed subgroups that {math("<i>S</i>")} is the direct product of, and compared the orders of the automisers with those of their images in the two factors. Every factor with essential subgroups was then matched to an entry here by an isomorphism. For all {len(split):,}, the orders that the factors predict for {math(OUT_S)}, {math(CORE)} and the essential subgroups are those stored by Magma. An error in a stored record would still make an entry wrong.</p>
 <p>The factors of {sum(factor_kind(r) == 2 for r in small)} of the fusion systems <a href="#small">added later that are not almost reduced</a> were calculated in the same way.</p>
-<p>The calculation also found that the other {sum(r["computed_indecomposable"] for r in records):,} entries of the original database with nothing recorded are indecomposable, so they are not direct products.</p>
+<p>The calculation also found that the other {sum(r["computed_indecomposable"] for r in records):,} entries of the original database with nothing recorded are indecomposable, so they are not direct products. Magma recorded another {sum(r["indecomposable"] is True for r in records)} as indecomposable, all of order {power(3, 729)}.</p>
 
 {simple_text(coverage, papers, from_lists)}
 
