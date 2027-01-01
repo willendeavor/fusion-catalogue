@@ -27,7 +27,7 @@ ASSETS = Path(__file__).parent / "site_assets"
 OUT = Path("site")
 
 
-def browse_data(records, extra, families):
+def browse_data(records, extra, families, punctured):
     names = {}
     position = lambda name: names.setdefault(name, len(names))
     rows = [[r["order"], r["index"], r["p"], r["n"], position(r["group"]["name"]),
@@ -44,7 +44,7 @@ def browse_data(records, extra, families):
     for k, f in enumerate(families):
         for m in f["members"]:
             known[m["id"]].append([k, m["name"]])
-    data = {"names": [[n, shape_html(n)] for n in names], "families": [[f["key"], f["search"]] for f in families], "known": known, "rows": rows}
+    data = {"names": [[n, shape_html(n)] for n in names], "families": [[f["key"], f["search"]] for f in families], "known": known, "punctured": {i: x["answer"] for i, x in punctured.items()}, "rows": rows}
     return "const CATALOGUE = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n"
 
 
@@ -54,6 +54,7 @@ class Links:
     def __init__(self, data, library):
         self.copies = {r["duplicate_of"]: r["id"] for r in data["fusion_systems"] if r["duplicate_of"]}
         self.original = {r["id"] for r in data["fusion_systems"]}
+        self.punctured = data["punctured"]
         self.families = collections.defaultdict(list)
         for f in data["families"]:
             for m in f["members"]:
@@ -104,7 +105,7 @@ class Links:
             neighbours=[x["id"] if x and x["order"] == r["order"] else None for x in self.step[i]],
             same_group=sorted(near.values(), key=lambda x: x["index"]), with_id=len(by_id),
             products=self.products[i], computed_products=self.computed_products[i], built_on=self.built_on[i],
-            copy=self.copies.get(i), families=self.families.get(i, []))
+            copy=self.copies.get(i), families=self.families.get(i, []), punctured=self.punctured.get(i))
 
 
 def count_library(coverage, library):
@@ -178,12 +179,12 @@ def main():
     write("index.html", overview(records, library, coverage))
     write("browse.html", browse(library, data["families"]))
     write("about.html", about(records, library, coverage, data["removed"], papers, extra, built, named, found, listed, small, products))
-    write("methods.html", methods(records, library, coverage, data["removed"], papers, extra, built, named, found, listed, small, products, data["product_counts"]))
+    write("methods.html", methods(records, library, coverage, data["removed"], papers, extra, built, named, found, listed, small, products, data["product_counts"], data["punctured"]))
     write("small-orders.html", small_orders_page(records, papers, small, small_orders, extra))
     write("404.html", missing())
     write("families.html", family_page(data["families"], entries, papers))
     write("references.html", reference_page(library, papers, misprints()))
-    write("catalogue.js", browse_data(records, later + small + products, data["families"]))
+    write("catalogue.js", browse_data(records, later + small + products, data["families"], data["punctured"]))
     write("data/totals.json", totals(records, library, coverage))
     for name in ("style.css", "browse.js", "icon.svg", "geist.woff2", "geist-licence.txt"):
         shutil.copyfile(ASSETS / name, OUT / name)

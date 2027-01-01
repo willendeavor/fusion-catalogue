@@ -30,7 +30,7 @@ The lists for the smallest orders include every direct product with an essential
 
 `AsFusionSystem( F )` turns a fusion system of the library into an object of that package. [FusionConstructions](https://github.com/willendeavor/FusionConstructions), an add-on to it for direct products, O^p(F) and O^p'(F), was written alongside this catalogue.
 
-**As data:** `catalogue/fusion_systems.json` and `catalogue/fusion_systems.sqlite` have the properties, sources and references. `families` in the JSON, and the tables `family` and `family_member`, list the published families of exotic fusion systems with the name each paper uses. `gap-library/` has the automorphisms, as one JSON object per line.
+**As data:** `catalogue/fusion_systems.json` and `catalogue/fusion_systems.sqlite` have the properties, sources and references. `families` in the JSON, and the tables `family` and `family_member`, list the published families of exotic fusion systems with the name each paper uses. `gap-library/` has the automorphisms, as one JSON object per line. `punctured` in both says whether an exotic fusion system has a punctured group: `yes`, `no`, `open` (not known) or `todo` (not worked out). If it has no source, it was calculated by `tools/punctured.g`, and nobody has reviewed it.
 
 **As a website:** `python tools/build_site.py` writes `site/`, which can be opened from disk or copied to any web host. If the host lets you choose a page for addresses that do not exist, use `404.html`.
 

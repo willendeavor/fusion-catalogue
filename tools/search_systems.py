@@ -137,7 +137,7 @@ def search_systems(records, others):
             "library_group": g, "also_named": ALSO.get(g), "about_group": ABOUT.get(g), "almost_reduced": True,
             "out_S": {"order": d["aut_S"]["order"] // (order // centre), "aut_order": d["aut_S"]["order"]}, "essentials": essentials,
             "fusion_group": None, "realisation": "unknown", "extension_order": None, "status_source": None, "reason": None,
-            "reduces_to": None, "probable_group": None,
+            "reduces_to": None, "centraliser": None, "probable_group": None,
             "references": [{"paper": k, "place": place, "about": "group", "claim": claim} for k, place, claim in PAPERS.get(g, [])]})
     systems.sort(key=lambda r: (r["p"], r["n"], r["index"]))
     on = collections.defaultdict(list)
@@ -159,7 +159,7 @@ def add_lists(systems):
         raise ValueError("published_lists.txt does not have the same fusion systems")
     for r in systems:
         number, place, status = listed[r["id"]]
-        if (status == "exotic") != r["realisation"].endswith("exotic"):
+        if (status == "exotic") != ("exotic" in r["realisation"]):
             raise ValueError(f"{r['id']} is {status} in the lists of PS26")
         claim = "listed as exotic" if status == "exotic" else "listed as coming from a finite group"
         r["references"].append({"paper": "PS26", "place": f"SmallGroup({r['order']},{number}), number {place}", "about": "system", "claim": claim})
@@ -171,6 +171,11 @@ def only(systems, out_s, essentials, what):
     if len(found) != 1:
         raise ValueError(f"{len(found)} fusion systems match {what}")
     return found[0]
+
+
+# C_F(X)/X for a subgroup X of order p in Z(S). If F came from a finite group G, then C_G(X)/X would realise this: see the proof of
+# HLL22, Proposition 5.7. centralisers.g computes these with FusionConstructions, and finds an isomorphism to the entry
+CENTRALISERS = {"78125.172": "15625.16", "78125.177": "15625.26", "117649.340": "16807.2"}
 
 
 def add_statuses(on, by_id):
@@ -201,7 +206,7 @@ def add_statuses(on, by_id):
     r["realisation"], r["status_source"] = "exotic", ["GPSvB25", "Proposition 7.2"]
     r["references"].insert(0, {"paper": "GPSvB25", "place": "Theorem 1.1(2) and Proposition 7.2", "about": "system",
                                "claim": "one of the two exotic fusion systems found by Henke and Shpectorov. The other is 6561.1"})
-    add_reasons(on)
+    add_reasons(on, by_id)
 
 
 def residual_index(r):
@@ -236,7 +241,7 @@ def residuals(r, systems):
     return found
 
 
-def add_reasons(on):
+def add_reasons(on, by_id):
     """The systems that no theorem covers as a group.
 
     If F is reduced and S has an abelian subgroup A of index p, then Oli14, COS17 and OR20 say whether it is exotic. For
@@ -318,6 +323,15 @@ def add_reasons(on):
             status = {x["realisation"] for x in below}
             if status not in ({"exotic"}, {"named"}):
                 raise ValueError(f"the fusion systems that {r['id']} reduces to have the statuses {status}")
+            if r["id"] in CENTRALISERS:
+                smaller = CENTRALISERS[r["id"]]
+                if status != {"exotic"} or by_id[smaller]["realisation"] != "exotic":
+                    raise ValueError(f"{r['id']} should be exotic because {smaller} is")
+                r["centraliser"] = smaller
+                settle(r, "exotic_by_theorem", reason="centraliser")
+                r["references"].insert(0, {"paper": "HLL22", "place": "Proof of Proposition 5.7", "about": "theorem",
+                                           "claim": f"if this fusion system came from a finite group, then so would {smaller}, which is exotic"})
+                continue
             settle(r, "probably_exotic" if status == {"exotic"} else "probably_realised", reason="residual")
     if any(r["realisation"] == "unknown" for systems in on.values() for r in systems):
         raise ValueError("some fusion systems have no status")

@@ -33,6 +33,7 @@ import named_systems
 import other_products
 import paper_systems
 import product_systems
+import punctured
 import search_systems
 import simplicity
 import small_systems
@@ -40,7 +41,7 @@ import literature
 import references
 import splittings
 
-VERSION = "1.18"      # also in CITATION.cff. Change it when a system or a status changes
+VERSION = "1.19"      # also in CITATION.cff. Change it when a system or a status changes
 SOURCE = Path("source/magma_library.json")
 OUT = Path("catalogue")
 
@@ -273,7 +274,7 @@ SCHEMA = """
             id TEXT PRIMARY KEY, p INT, n INT, "order" INT, group_name TEXT, small_group_id INT, about_group TEXT, centre_order INT,
             derived_order INT, out_s_order INT, aut_s_order INT, almost_reduced INT, fusion_group TEXT, realisation TEXT,
             status_source TEXT,             -- the paper that says whether it comes from a finite group. If null, that was worked out here
-            reason TEXT, reduces_to TEXT, probable_group TEXT, reduced INT, simple INT, residual_index INT);
+            reason TEXT, reduces_to TEXT, centraliser TEXT, probable_group TEXT, reduced INT, simple INT, residual_index INT);
         CREATE TABLE search_essential (
             system_id TEXT REFERENCES search_system(id), position INT, "order" INT, name TEXT, aut_order INT, out_order INT,
             PRIMARY KEY (system_id, position));
@@ -313,6 +314,7 @@ SCHEMA = """
             "order" INT, small_group_id INT, group_name TEXT, with_essentials INT,
             without_essentials INT,         -- null if not counted
             PRIMARY KEY ("order", small_group_id));
+        CREATE TABLE punctured (system_id TEXT PRIMARY KEY, answer TEXT, source TEXT, because TEXT, systems TEXT);     -- whether an exotic one has a punctured group: see tools/punctured.py
         CREATE TABLE family (key TEXT PRIMARY KEY, title TEXT, about TEXT);     -- published families: see tools/families.py
         CREATE TABLE family_member (family TEXT REFERENCES family(key), name TEXT, system_id TEXT, note TEXT);     -- system_id is in any of the tables above
         CREATE TABLE paper (key TEXT PRIMARY KEY, authors TEXT, title TEXT, published TEXT, doi_or_url TEXT, arxiv TEXT);
@@ -386,10 +388,10 @@ def insert_added(db, extra, built, named, found, listed, small, products):
             (r["id"], x["paper"], x["place"], x["about"], x["claim"]) for x in r["references"]])
     for r in found:
         g, o = r["group"], r["out_S"]
-        db.execute(f"INSERT INTO search_system VALUES ({','.join('?' * 21)})", (
+        db.execute(f"INSERT INTO search_system VALUES ({','.join('?' * 22)})", (
             r["id"], r["p"], r["n"], r["order"], g["name"], g["small_group_id"] and g["small_group_id"][1], r["about_group"], g["centre_order"],
             g["derived_order"], o["order"], o["aut_order"], r["almost_reduced"], r["fusion_group"], r["realisation"],
-            r["status_source"] and ", ".join(filter(None, r["status_source"])), r["reason"], " or ".join(r["reduces_to"] or []) or None, r["probable_group"], *simplicity_row(r)))
+            r["status_source"] and ", ".join(filter(None, r["status_source"])), r["reason"], " or ".join(r["reduces_to"] or []) or None, r["centraliser"], r["probable_group"], *simplicity_row(r)))
         db.executemany("INSERT INTO search_essential VALUES (?,?,?,?,?,?)", [
             (r["id"], i, e["order"], e["name"], e["aut_order"], e["out_order"]) for i, e in enumerate(r["essentials"], 1)])
         db.executemany("INSERT INTO search_reference VALUES (?,?,?,?,?)", [
@@ -423,7 +425,7 @@ def insert_added(db, extra, built, named, found, listed, small, products):
             (r["id"], i, *factor_row(f)) for i, f in enumerate(r["computed_factors"], 1)])
 
 
-def write_sqlite(path, records, orders, removed, extra, built, named, found, listed, small, products, product_counts, small_orders, known):
+def write_sqlite(path, records, orders, removed, extra, built, named, found, listed, small, products, product_counts, small_orders, known, local):
     path.unlink(missing_ok=True)
     db = sqlite3.connect(path)
     db.executescript(SCHEMA)
@@ -435,6 +437,7 @@ def write_sqlite(path, records, orders, removed, extra, built, named, found, lis
     db.executemany(f"INSERT INTO coverage VALUES ({','.join('?' * 26)})", [tuple(o.values()) for o in orders])
     db.execute("INSERT INTO release VALUES (?)", (VERSION,))
     db.executemany("INSERT INTO removed VALUES (?,?)", removed.items())
+    db.executemany("INSERT INTO punctured VALUES (?,?,?,?,?)", [(i, x["answer"], x["source"] and ", ".join(x["source"]), x["because"], " ".join(x["systems"]) or None) for i, x in local.items()])
     db.executemany("INSERT INTO family VALUES (?,?,?)", [(f["key"], f["title"], f["about"]) for f in known])
     db.executemany("INSERT INTO family_member VALUES (?,?,?,?)", [(f["key"], m["name"], m["id"], m.get("note")) for f in known for m in f["members"]])
     db.commit()
@@ -478,7 +481,9 @@ def main():
     list_systems.check_totals(records + extra + built + named + found + listed + small + products)
     orders = coverage(records, extra, built, named, found, listed, small, products, source["groups_searched"])
 
-    known = families.families(records + extra + built + named + found + listed + small + products)
+    every = records + extra + built + named + found + listed + small + products
+    known = families.families(every)
+    local = punctured.punctured(every, known)
 
     papers = {k: dict(zip(("authors", "title", "published", "doi_or_url", "arxiv"), v)) for k, v in references.PAPERS.items()}
 
@@ -486,7 +491,8 @@ def main():
     with open(OUT / "fusion_systems.json", "w", encoding="utf-8", newline="\n") as f:
         f.write('{"version": ' + json.dumps(VERSION) + ',\n"removed": ' + json.dumps(removed) + ',\n"papers": ' + json.dumps(papers, ensure_ascii=False) + ',\n"coverage": [\n' + ",\n".join(map(json.dumps, orders)))
         f.write('\n],\n"families": [\n' + ",\n".join(json.dumps(x, ensure_ascii=False) for x in known))
-        f.write('\n],\n"paper_systems": [\n' + ",\n".join(map(json.dumps, extra)))
+        f.write('\n],\n"punctured": {\n' + ",\n".join(f"{json.dumps(i)}: {json.dumps(x)}" for i, x in local.items()) + "\n}")
+        f.write(',\n"paper_systems": [\n' + ",\n".join(map(json.dumps, extra)))
         f.write('\n],\n"product_systems": [\n' + ",\n".join(map(json.dumps, built)))
         f.write('\n],\n"named_systems": [\n' + ",\n".join(map(json.dumps, named)))
         f.write('\n],\n"search_systems": [\n' + ",\n".join(map(json.dumps, found)))
@@ -496,7 +502,7 @@ def main():
         f.write('\n],\n"product_counts": [\n' + ",\n".join(map(json.dumps, product_counts)))
         f.write('\n],\n"small_orders": [\n' + ",\n".join(map(json.dumps, small_orders)))
         f.write('\n],\n"fusion_systems": [\n' + ",\n".join(map(json.dumps, records)) + "\n]}\n")
-    write_sqlite(OUT / "fusion_systems.sqlite", records, orders, removed, extra, built, named, found, listed, small, products, product_counts, small_orders, known)
+    write_sqlite(OUT / "fusion_systems.sqlite", records, orders, removed, extra, built, named, found, listed, small, products, product_counts, small_orders, known, local)
 
     write_names(records + extra + built + named + found)
 
@@ -510,6 +516,7 @@ def main():
     print(f"{sum(o['reduced'] for o in orders)} reduced, {sum(o['simple'] for o in orders)} simple, and "
           f"{sum(o['reduced_later'] for o in orders)} and {sum(o['simple_later'] for o in orders)} of those added later")
     print(f"{len({m['id'] for f in known for m in f['members']})} entries in {len(known)} published families")
+    print("punctured groups:", dict(collections.Counter((x["answer"], x["because"]) for x in local.values())))
     print(f"flags recomputed for {sum(r['flags_source'] == 'recomputed' for r in records)} records")
     print(f"{len(repaired)} repaired, {len(removed)} removed")
     print(f"finite groups: {dict(collections.Counter(r['realisation'] for r in records))}")

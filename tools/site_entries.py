@@ -29,6 +29,29 @@ def known_as(related, papers):
     return [("In the papers", "<br>".join(said))] if said else []
 
 
+def with_punctured(r, facts, related, papers):
+    """The facts, with whether an exotic fusion system has a punctured group after whether it comes from a finite group."""
+    x = related.punctured
+    if not x:
+        return facts
+    link = lambda i: f'<a href="{i}.html">{i}</a>'
+    n = len(x["systems"])
+    smaller = ("one of " if n > 1 else "") + ", ".join(map(link, x["systems"][:4])) + (f" and {n - 4} more" if n > 4 else "")
+    centraliser, small = math(f"C<sub>{FUSION}</sub>(<i>X</i>)"), f"subgroup {math('<i>X</i>')} of order {r['p']}"
+    here = f"This was calculated here, and nobody has reviewed it. {methods_link('punctured')}"
+    text = {
+        ("yes", "paper"): lambda: f"Yes, by {cite(papers, ', '.join(x['source']), '../')}",
+        ("no", "paper"): lambda: f"No, by {cite(papers, ', '.join(x['source']), '../')}",
+        ("yes", "calculated"): lambda: f"Yes, because {centraliser} is constrained for every {small}. {here}",
+        ("no", "calculated"): lambda: f"No, because {centraliser}/{math('<i>X</i>')} is exotic for a {small}: it is {smaller}. {here}",
+        ("no", "product"): lambda: f"No, because its factor {smaller} is exotic. {methods_link('punctured')}",
+        ("open", "calculated"): lambda: f"Not known. For a {small}, {centraliser} is not constrained, so the usual argument for a punctured group fails. The usual argument against one fails too, because {centraliser}/{math('<i>X</i>')} comes from a finite group: it is {smaller}. {here}",
+        ("todo", "calculated"): lambda: f"Not worked out. {methods_link('punctured')}",
+    }[x["answer"], x["because"]]()
+    k = [a for a, _ in facts].index("From a finite group") + 1
+    return facts[:k] + [("Punctured group", full_stop(text))] + facts[k:]
+
+
 def first_line(r, what="A fusion system"):
     """The sentence under the title. It does not name S, because the facts below it start with S."""
     classes = len(r["essentials"])
@@ -233,7 +256,7 @@ def by_theorem(r, by_id, papers):
 
 def reference_list(r, papers):
     """The papers on this system, the general theorems that its status rests on, then the papers on its group."""
-    smaller = r.get("hyperfocal_system") or r.get("reduces_to")
+    smaller = r.get("centraliser") or r.get("hyperfocal_system") or r.get("reduces_to")
     def item(k, found):
         p, said = papers[k], []
         for x in found:
@@ -354,7 +377,7 @@ def entry(r, by_id, papers, related):
     body = f"""
 <h1>{i}</h1>
 {first_line(r)}{duplicate_note(r, related.copy)}
-{facts_list(known_as(related, papers) + facts)}"""
+{facts_list(known_as(related, papers) + with_punctured(r, facts, related, papers))}"""
     if r["flags_source"] == "recomputed":
         body += '\n<p class="note">The core and focal subgroup were calculated separately, because the Magma file doesn’t have them. <a href="../methods.html#checks">How this was checked</a>.</p>'
 
@@ -400,7 +423,7 @@ def paper_entry(r, papers, related):
     body = f"""
 <h1>{heading}</h1>
 {first_line(r)}
-{facts_list(known_as(related, papers) + facts)}"""
+{facts_list(known_as(related, papers) + with_punctured(r, facts, related, papers))}"""
     body += essentials_table(r, columns)
     if r["id"] == MISPRINT:
         body += '\n<p class="note">Parker and Semeraro’s paper gives order 25 for the second essential subgroup, which looks like a misprint. <a href="../references.html#misprints">Why</a>.</p>'
@@ -445,7 +468,7 @@ def built_entry(r, papers, related, by_id):
     body = f"""
 <h1>{r["id"]}: {paper_label(r)}</h1>
 {first_line(r)}
-{facts_list(known_as(related, papers) + facts)}"""
+{facts_list(known_as(related, papers) + with_punctured(r, facts, related, papers))}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
     body += related_lists(r, related)
     return page(f"{r['id']}: fusion system on {g['name']}", body, root="../",
@@ -475,7 +498,7 @@ def named_entry(r, papers, related):
     body = f"""
 <h1>{r["id"]}: fusion system of {group(r["fusion_group"])}</h1>
 {first_line(r)}
-{facts_list(known_as(related, papers) + added_facts(r, s, out_s_order(r), realised, f"{source}. {methods_link('named')}"))}"""
+{facts_list(known_as(related, papers) + with_punctured(r, added_facts(r, s, out_s_order(r), realised, f"{source}. {methods_link('named')}"), related, papers))}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
     body += reference_list(r, papers)
     body += related_lists(r, related)
@@ -507,6 +530,10 @@ def searched_realised(r, papers, found):
         realised = f"Yes, according to {given}. {size}. There is more than one of these, so the group is not named here"
     elif known == "exotic":
         realised = f"No, it is exotic, according to {given}"
+    elif known == "exotic_by_theorem":
+        x = math("<i>X</i>")
+        realised = because_of_theorem(f"{math(f'C<sub>{FUSION}</sub>(<i>X</i>)')}/{x} is exotic for a subgroup {x} of order {p} in {math('Z(<i>S</i>)')}: it is {link(r['centraliser'])}",
+                                      True, source("HLL22", "proof of Proposition 5.7"))
     elif simple:
         realised = f"Probably, from {'' if k == 1 else 'an extension of '}{math(simple)}{'' if k == 1 else f' by a group of order {k}'}. {conjecture}"
     else:
@@ -540,7 +567,7 @@ def searched_entry(r, papers, related, found):
     body = f"""
 <h1>{title}</h1>
 {first_line(r)}
-{facts_list(known_as(related, papers) + facts)}"""
+{facts_list(known_as(related, papers) + with_punctured(r, facts, related, papers))}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
     body += reference_list(r, papers)
     body += related_lists(r, related)
@@ -570,7 +597,7 @@ def listed_entry(r, papers, related):
     body = f"""
 <h1>{r["id"]}</h1>
 {first_line(r)}
-{facts_list(known_as(related, papers) + facts)}"""
+{facts_list(known_as(related, papers) + with_punctured(r, facts, related, papers))}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
     body += reference_list(r, papers)
     body += related_lists(r, related)
@@ -609,7 +636,7 @@ def small_entry(r, papers, related):
     body = f"""
 <h1>{i}</h1>
 {first_line(r)}
-{facts_list(known_as(related, papers) + facts)}"""
+{facts_list(known_as(related, papers) + with_punctured(r, facts, related, papers))}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
     body += related_lists(r, related)
     return page(f"{i}: fusion system on {g['name']}", body, root="../",
@@ -644,7 +671,7 @@ def other_product_entry(r, papers, related, by_id):
     body = f"""
 <h1>{i}</h1>
 {first_line(r, "A direct product of fusion systems,")}
-{facts_list(known_as(related, papers) + facts)}"""
+{facts_list(known_as(related, papers) + with_punctured(r, facts, related, papers))}"""
     body += essentials_table(r, added_columns(p, "not recorded"))
     body += related_lists(r, related)
     return page(f"{i}: fusion system on {g['name']}", body, root="../",

@@ -135,6 +135,7 @@ def browse(library, families):
 <label>Direct factors<select name="factors"><option value="">Any</option><option value="yes">Recorded</option><option value="computed">Calculated with FusionConstructions</option><option value="no">None</option></select></label>
 <label>Source<select name="source"><option value="">Any</option><option value="database">Original database</option><option value="later">Added later</option><option value="paper">Added from the paper</option><option value="products">Built from products</option><option value="groups">Built from finite groups</option><option value="search">Found by a search</option><option value="lists">From the lists of Parker and Semeraro</option><option value="small">Found by a search, not almost reduced</option><option value="others">Direct products, not almost reduced</option></select></label>
 <label>Published family<select name="family"><option value="">Any</option>{"".join(f'<option value="{f["key"]}">{f["title"]}</option>' for f in families)}</select></label>
+<label>Punctured group<select name="punctured"><option value="">Any</option><option value="yes">Exotic, with one</option><option value="no">Exotic, without one</option><option value="open">Not known</option><option value="todo">Not worked out</option></select></label>
 <label>Reduced or simple<select name="reduced"><option value="">Any</option><option value="1">Almost reduced</option><option value="2">Reduced</option><option value="3">Simple</option></select></label>
 <button type="reset">Clear</button>
 </form>
@@ -294,7 +295,33 @@ def about(records, library, coverage, removed, papers, extra, built, named, foun
                 current="about.html", description="What the entries mean, how certain they are, what was searched, and how to cite the Small Fusion Systems catalogue.")
 
 
-def methods(records, library, coverage, removed, papers, extra, built, named, found, from_lists, small, products, product_counts):
+def punctured_text(library, papers, local):
+    """The section on punctured groups. local is what punctured.py found, for each exotic fusion system."""
+    count = collections.Counter((x["answer"], x["because"]) for x in local.values())
+    by_paper = count["yes", "paper"] + count["no", "paper"]
+    x, centraliser = math("<i>X</i>"), math(f"C<sub>{FUSION}</sub>(<i>X</i>)")
+    opened = ", ".join(f'<a href="fs/{i}.html">{i}</a>' for i, a in local.items() if a["answer"] == "open")
+    order = {r["id"]: r["order"] for r in library}
+    without = sum("exotic" in r["realisation"] and r["id"] not in local for r in library)
+    weaker = sum(a["because"] == "calculated" and any(order[s] in (3 ** 8, 5 ** 7, 7 ** 6) for s in a["systems"]) for a in local.values())
+    return f"""<h2 id="punctured">Punctured groups</h2>
+<p>A fusion system that comes from a finite group always has a punctured group. An exotic one may or may not, so the entries say which, if it is known. {len(local):,} entries say so. The {without:,} others that are exotic say nothing, because this was not worked out for <a href="#built">extensions of direct products</a>, or for fusion systems that are neither almost reduced nor direct products. The definition is in {cite(papers, "HLL22")}.</p>
+<ul>
+<li><b>From a paper</b> ({by_paper}): {count["yes", "paper"]} have one and {count["no", "paper"]} don’t, by results on whole families in {cite(papers, "HLL22")} and {cite(papers, "GPSvB25")}. The entry says which result.</li>
+<li><b>Calculated here</b> ({count["yes", "calculated"] + count["no", "calculated"]}): {count["yes", "calculated"]} have one and {count["no", "calculated"]} don’t. <b>Nobody has reviewed these.</b></li>
+<li><b>Direct products</b> ({count["no", "product"]:,}): none of these has one, because a factor is exotic. For a subgroup {x} of order {math("<i>p</i>")} in another factor, {centraliser} has the exotic one as a direct factor.</li>
+<li><b>Not known</b> ({count["open", "calculated"]}): {opened}. Neither reason below applies.</li>
+<li><b>Not worked out</b> ({count["todo", "calculated"]}): an essential subgroup is not abelian and has order more than {math("<i>p</i><sup>3</sup>")}, and the calculation does not cover those.</li>
+</ul>
+<p>The calculation finds {centraliser} for every subgroup {x} of order {math("<i>p</i>")}, up to conjugation in {FUSION}. It uses two results from {cite(papers, "HLL22")}.</p>
+<ul>
+<li><b>If every {centraliser} is constrained, there is a punctured group.</b> Then {FUSION} is of characteristic {math("<i>p</i>")}-type, and Theorem 2.21 applies.</li>
+<li><b>If one of them is exotic, there is none.</b> This is Lemma 5.1. {centraliser} is exotic if {centraliser}/{x} is, and that one was looked up in this catalogue.</li>
+</ul>
+<p>The smaller fusion system was looked up by the order of the group, its SmallGroup ID if it has one, and the orders of {math(OUT_S)}, the essential subgroups and their automisers. If several entries fit, the page lists them, and all of them are exotic. For {weaker} entries the smaller one has order 3<sup>8</sup>, 5<sup>7</sup> or 7<sup>6</sup>, where this catalogue may not be complete, so those are less certain. The calculation agrees with the papers wherever both have an answer. <code>tools/punctured.g</code> repeats it.</p>"""
+
+
+def methods(records, library, coverage, removed, papers, extra, built, named, found, from_lists, small, products, product_counts, local):
     """The Methods page. status counts the whole library, and the lists of records are of the original database."""
     status = collections.Counter(r["realisation"] for r in library)
     recomputed = sum(r["flags_source"] == "recomputed" for r in records)
@@ -305,7 +332,7 @@ def methods(records, library, coverage, removed, papers, extra, built, named, fo
     listed, he5 = [r for r in extra if r["listed"]], math("He<sub>5</sub> × He<sub>5</sub>")
     direct = sum(r["exotic_source"] is not None for r in records) + sum(r["realisation"] == "exotic" and not r.get("factors") and not r.get("product_of") for r in library if "exotic_source" not in r)
     later_named = status["named"] - sum(r["realisation"] == "named" for r in records)
-    later_theorem = {kind: sum(r["realisation"].endswith("_by_theorem") for r in rows) for kind, rows in (("built", built), ("small", small), ("products", products))}
+    later_theorem = {kind: sum(r["realisation"].endswith("_by_theorem") for r in rows) for kind, rows in (("built", built), ("small", small), ("products", products), ("found", found))}
     by_thm = [r for r in records if r["realisation"].endswith("_by_theorem")]
     split = [r for r in records if r["computed_factors"]]
     by_split = [r for r in records if r["realisation"].endswith("_by_splitting")]
@@ -330,7 +357,7 @@ def methods(records, library, coverage, removed, papers, extra, built, named, fo
     return page("Methods – Small Fusion Systems", f"""
 <h1>Methods</h1>
 <p class="lead">Where each kind of statement in the catalogue comes from, and what could be wrong with it. The <a href="about.html">About page</a> has the short version.</p>
-<nav aria-label="On this page"><ul class="ids"><li><a href="#realised">Published results</a></li><li><a href="#splittings">Direct products</a></li><li><a href="#simple">Reduced and simple</a></li><li><a href="#by-theorem">By a theorem, checked by computer</a></li><li><a href="#complete">Searches</a></li><li><a href="#added">Added later</a></li><li><a href="#duplicates">Duplicates</a></li><li><a href="#damaged">Damaged records</a></li><li><a href="#checks">Checks</a></li></ul></nav>
+<nav aria-label="On this page"><ul class="ids"><li><a href="#realised">Published results</a></li><li><a href="#splittings">Direct products</a></li><li><a href="#simple">Reduced and simple</a></li><li><a href="#by-theorem">By a theorem, checked by computer</a></li><li><a href="#punctured">Punctured groups</a></li><li><a href="#complete">Searches</a></li><li><a href="#added">Added later</a></li><li><a href="#duplicates">Duplicates</a></li><li><a href="#damaged">Damaged records</a></li><li><a href="#checks">Checks</a></li></ul></nav>
 
 <h2 id="realised">Results from papers and theorems</h2>
 <ul>
@@ -359,7 +386,9 @@ def methods(records, library, coverage, removed, papers, extra, built, named, fo
 <li><b>If the smaller one is exotic, so is {FUSION}.</b> If a group {math("<i>G</i>")} realised {FUSION}, then {math("C<sub><i>G</i></sub>(<i>Q</i>)/Z(<i>Q</i>)")} would realise {math(f"C<sub>{FUSION}</sub>(<i>Q</i>)/Z(<i>Q</i>)")}, by {cite(papers, "BMOR21, Lemma 1.6")}. By Lemma 1.15 there, the hyperfocal subgroup is a Sylow subgroup of {math("O<sup><i>p</i></sup>")} of that group, and by {cite(papers, "BCGLO07, Theorem 4.3")} there is only one subsystem of {math("<i>p</i>")}-power index on it. So {math("O<sup><i>p</i></sup>")} of the group would realise the smaller fusion system.</li>
 <li><b>If the smaller one comes from a finite group, so does {FUSION}</b>, by {cite(papers, "BMOR21, Corollary D")}, because both have the same reduction, and that is the fusion system of a finite simple group in every case here. If {math("<i>Q</i> = 1")}, Theorem A there is enough. These results use the classification of finite simple groups.</li>
 </ul>
-<p>An error in a stored record or in the calculation would make an entry wrong. <code>tools/identifications.g</code> repeats the calculation. The same label is on {later_theorem["built"]} <a href="#built">extensions of direct products</a> and on {later_theorem["small"]} of the fusion systems that <a href="#small">complete the smallest orders</a>, for similar reasons. It is also on {later_theorem["products"]:,} <a href="#products">direct products that are not almost reduced</a>, because a factor has it.</p>
+<p>An error in a stored record or in the calculation would make an entry wrong. <code>tools/identifications.g</code> repeats the calculation. The same label is on {later_theorem["built"]} <a href="#built">extensions of direct products</a> and on {later_theorem["small"]} of the fusion systems that <a href="#small">complete the smallest orders</a>, for similar reasons. It is also on {later_theorem["products"]:,} <a href="#products">direct products that are not almost reduced</a>, because a factor has it. Another {later_theorem["found"]} that were <a href="#searched">found by a search</a> have it because {math(f"C<sub>{FUSION}</sub>(<i>X</i>)/<i>X</i>")} is exotic for a subgroup {math("<i>X</i>")} of order {math("<i>p</i>")} in {math("Z(<i>S</i>)")}. If a group {math("<i>G</i>")} realised {FUSION}, then {math("C<sub><i>G</i></sub>(<i>X</i>)/<i>X</i>")} would realise it, as in {cite(papers, "HLL22, proof of Proposition 5.7")}. <code>tools/centralisers.g</code> repeats that calculation.</p>
+
+{punctured_text(library, papers, local)}
 
 <h2 id="complete">What was searched</h2>
 <p>The table on the <a href="about.html#complete">About page</a> has the number of groups that were searched for each order. It comes from the search logs, which do not say directly whether a search looked for every saturated fusion system or only the almost reduced ones. For order 2<sup>8</sup> it seems to have been only the almost reduced ones: on at least 272 of the groups for which the search recorded nothing, there are direct products with an essential subgroup, and the two gaps described next do not explain that. Searches that included fusion systems that are not almost reduced skipped abelian groups, and nonabelian groups of order at least {math("<i>p</i><sup>4</sup>")} with {math("|<i>S</i>:Z(<i>S</i>)| = <i>p</i><sup>2</sup>")}. The second was a mistake in the Magma package, which was corrected in December 2025, after these searches. For orders up to 2<sup>7</sup>, 3<sup>6</sup>, 5<sup>6</sup> and 7<sup>5</sup>, <a href="#small">the missing ones have been added</a>. For the larger orders, fusion systems that are not almost reduced are still missing on those groups, and on others that were searched only for almost reduced ones. Almost reduced ones are not affected.</p>
@@ -481,6 +510,7 @@ def searched_text(found, coverage, papers):
 <li>{cite(papers, "GPSvB25")} describe the fusion systems on a Sylow subgroup of {math("PSp<sub>4</sub>(9)")}, and say of three of those found here that they are exotic.</li>
 <li>{len(polynomial)} are fusion systems of <a href="families.html#clelland-parker">Clelland and Parker</a>. {cite(papers, "HLL22, Section 5.3")} say, citing Clelland and Parker, that they are exotic. We have not read the original proof.</li>
 </ul>
+<p>For {sum(r["realisation"] == "exotic_by_theorem" for r in found)}, {", ".join(link_page(r["id"]) for r in found if r["realisation"] == "exotic_by_theorem")}, the entry says that they are exotic “<a href="#by-theorem">by a theorem, checked by computer</a>”.</p>
 <p>For another {len(guesses)} the entry says “Probably not” ({guessed["probably_exotic"]}) or “Probably” ({guessed["probably_realised"]}). <b>These are conjectures.</b> They were worked out here from published theorems, and nobody has reviewed them. {cite(papers, "PS26")} give the same answer for all of them:</p>
 <ul>
 <li>If {math(f"O<sup><i>p</i>′</sup>({FUSION})")} comes from a finite group, then so does {FUSION}, by {cite(papers, "BMOR21, Corollary D")}.</li>

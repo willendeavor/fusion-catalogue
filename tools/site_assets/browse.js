@@ -1,6 +1,7 @@
 // Search and filter page. CATALOGUE is defined by catalogue.js:
 //   names  [plain text, html] for every group name in use
 //   families  [key, words to search for] for every published family, and known: { ID: [position of the family, name in the paper], ... }
+//   punctured  { ID: yes, no, open or todo } for exotic fusion systems
 //   rows   [order, index, p, n, S, small group id, essentials, |Out_F(S)|, |O_p(F)|, |foc(F)|,
 //           kind (0 not almost reduced, 1 almost reduced, 2 reduced, 3 simple), realisation, G, factors (0 none, 1 recorded, 2 computed here)]
 //           and for a system added later also [page, plain label, html label, paper, products, groups, search, lists or small]
@@ -8,7 +9,7 @@
 (() => {
   const PAGE = 100;
   const [ORDER, INDEX, P, N, S, SMALL, ESS, OUT, CORE, FOCAL, KIND, REAL, G, FACTORS, ADDED] = Array(15).keys();
-  const { names, families, known, rows } = CATALOGUE;
+  const { names, families, known, punctured, rows } = CATALOGUE;
   const form = document.querySelector(".filters");
   const body = document.querySelector(".results tbody");
   const count = document.querySelector("#count");
@@ -44,6 +45,7 @@
       (!f.factors.value || r[FACTORS] === ["no", "yes", "computed"].indexOf(f.factors.value)) &&
       (!f.source.value || (f.source.value === "later" ? r[ADDED] : f.source.value === "database" ? !r[ADDED] : r[ADDED]?.[3] === f.source.value)) &&
       (!f.family.value || known[idOf(r)]?.some(([k]) => families[k][0] === f.family.value)) &&
+      (!f.punctured.value || punctured[idOf(r)] === f.punctured.value) &&
       r[KIND] >= f.reduced.value && hit(r));
     if (sort) {
       const key = sortKeys[sort], get = typeof key === "function" ? key : r => r[key];
