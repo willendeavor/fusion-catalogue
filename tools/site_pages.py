@@ -594,7 +594,7 @@ def named_text(named, papers):
 <li><b>With help from another group:</b> {list_text([link[i] for i in ("2048.66", "4096.137", "8192.201")])} are among these, but their groups are too large to compute in. For {group("PSL(4,47)")} and {group("G(2,31)")} we used {group("PSU(4,17)")} and {group("G(2,97)")}, which have the same fusion systems by {cite(papers, "BMO12, Theorem A")}. For {group("PSL(5,47)")} we used {math("<i>S</i>")} and its character of degree 5, because two embeddings of a 2-group in this group are conjugate if they have the same character. On smaller groups that have an entry, these methods gave that entry.</li>
 <li><b>On dihedral and semidihedral groups ({len(on_cyclic)}):</b> {list_text([link[r["id"]] for r in on_cyclic])} were built from their essential subgroups, like the smaller ones above. By {cite(papers, "AOV12")}, each is the only reduced fusion system on its group.</li>
 <li><b>{link["4096.133"]}</b>, of {group("D(4,3).C3")}, was built from {link["4096.132"]} and an automorphism of {math("<i>S</i>")} of order 3. Since {math("|Aut(<i>S</i>)|")} is 3 times a power of 2, all subgroups of order 3 of {math("Aut(<i>S</i>)")} are conjugate, and hence there is only one such extension up to isomorphism. A preprint by {cite(papers, "Str26")} uses the same argument, and shows that {list_text([link[f"4096.{k}"] for k in range(130, 134)])} are all the fusion systems with {math(f"{CORE} = 1")} on this group.</li>
-<li><b>Saturation:</b> the fusion system of a finite group is always saturated, so this only tests the stored data. 17 passed the full test, and all of the nine that were added last are among them. For 20 larger ones we only tested necessary conditions, and for {link["8192.197"]}, of Suz, that did not finish.</li>
+<li><b>Saturation:</b> the fusion system of a finite group is always saturated, so this only tests the stored data. 17 passed the full test, and all of the nine that were added last are among them. For 20 larger ones we only tested necessary conditions, and they passed. For {link["8192.197"]}, of Suz, even that did not finish.</li>
 <li><b>Other groups with the same fusion system:</b> for {sum(r["same_for"] is not None for r in simple)} of these entries, infinitely many groups give the same fusion system. Which {math("<i>q</i>")} do follows from {cite(papers, "BMO12, Theorem A")}. We worked out the conditions on {math("<i>q</i>")}, and the step from the groups in that theorem, such as {math("SL<sub><i>n</i></sub>(<i>q</i>)")}, to the simple groups, such as {math("PSL<sub><i>n</i></sub>(<i>q</i>)")}, and nobody has reviewed them.</li>
 </ul>"""
 
@@ -637,7 +637,7 @@ def searched_text(found, coverage, papers):
     second = next(r["id"] for r in found if r["status_source"] == ["GPSvB25", "Proposition 7.2"])
     psl4 = [r for r in found if r["library_group"] == "117649.773"]
     index_p = [r for r in found if r["status_source"] and r["status_source"][0] in ("Oli14", "COS17", "OR20")]
-    guesses = [r for r in found if r["realisation"].startswith("probably_") and r["reason"]]
+    guesses = [r for r in found if r["realisation"].startswith("probably_")]
     guessed = collections.Counter(r["realisation"] for r in guesses)
     classical = [r["id"] for r in found if r["reason"] == "classical"]
     alt18 = [r for r in found if r["library_group"] == "6561.u7"]
@@ -653,7 +653,7 @@ def searched_text(found, coverage, papers):
 <li><b>Sylow subgroup of {math("PSp<sub>4</sub>(9)")}:</b> {cite(papers, "GPSvB25")} describe the fusion systems on it, and say of three of those found here that they are exotic.</li>
 <li><b><a href="fs/{second}.html">{second}</a>:</b> this is the second of the two exotic fusion systems of Henke and Shpectorov, described by {cite(papers, "GPSvB25, Proposition 7.2")}. The first is <a href="fs/6561.1.html">6561.1</a>. No other fusion system on that group has an automiser of a subgroup 3<sup>6</sup> with order divisible by that of {math("PSL<sub>3</sub>(4)")}.</li>
 <li><b>An abelian subgroup of index {math("<i>p</i>")}:</b> on {len({r["library_group"] for r in index_p})} groups that have one, {cite(papers, "Oli14, Theorem 2.8")}, {cite(papers, "COS17, Theorem 2.8")} and {cite(papers, "OR20, Theorem 4.5")} say which reduced fusion systems are exotic. That settles {len(index_p)} fusion systems, of which {sum(r["realisation"] == "named" for r in index_p)} come from simple groups. To see which are reduced, we computed {math(f"O<sup><i>p</i>′</sup>({FUSION})")} in GAP or by hand.</li>
-<li><b>Other groups of maximal class of order 5<sup>7</sup>:</b> {cite(papers, "GP25, Example 1.2")} has the {len(pearls)} fusion systems on them, and says that they are exotic.</li>
+<li><b>Other groups of maximal class of order 5<sup>7</sup>:</b> {cite(papers, "GP25, Example 1.2")} has seven such groups, each with one fusion system that has <a href="families.html#grazian">pearls</a>. The {len(pearls)} with abelian pearls are here, and it says that they are exotic. The seventh, on SmallGroup(78125, 1308), is not almost reduced.</li>
 <li><b>Clelland and Parker:</b> {len(polynomial)} are in <a href="families.html#clelland-parker">their family</a>. {cite(papers, "HLL22, Section 5.3")} say that they are exotic, and cite Clelland and Parker for it. We have not read the original proof.</li>
 </ul>
 <p>{list_text([link_page(r["id"]) for r in found if r["realisation"] == "exotic_by_theorem"])} are exotic <a href="#by-theorem">by a theorem, checked by computer</a>.</p>
@@ -734,6 +734,7 @@ def small_text(small, papers):
     not_reached = by("not reached") + by("only some")
     on = lambda number: sum(r["group"]["small_group_id"] == list(number) for r in small)
     by_theory = [g for g in COUNTED_BY_THEORY if g[0] == 128]
+    theory = sum(map(on, COUNTED_BY_THEORY))
     groups = lambda rows: len({tuple(r["group"]["small_group_id"]) for r in rows})
     why = [("The original search skipped them", skipped, f"Nonabelian of order at least {math('<i>p</i><sup>4</sup>')}, with {math('|<i>S</i>:Z(<i>S</i>)| = <i>p</i><sup>2</sup>')}"),
            ("It only looked for almost reduced ones", reduced_only, " and ".join(f"Order {power(q, n)} from {listed([(n, ALMOST_REDUCED_FROM[n])])} on" for n, q in ((128, 2), (729, 3))).replace(" and Order", ", and order")),
@@ -742,7 +743,7 @@ def small_text(small, papers):
     if sum(len(rows) for _, rows, _ in why) != len(small):
         sys.exit("The table of why fusion systems were missing does not have every one")
     return f"""<h3 id="small">Fusion systems added later that are not almost reduced</h3>
-<p>{len(small):,} fusion systems on {groups(small)} groups were found in December 2026, nearly all with Parker and Semeraro’s GAP package. They have essential subgroups but are not almost reduced, and they complete the lists for <a href="small-orders.html">the smallest orders</a>. That page also says how the lists were checked. The original search missed them for four reasons:</p>
+<p>{len(small):,} fusion systems on {groups(small)} groups were found in December 2026: {len(small) - theory:,} with Parker and Semeraro’s GAP package, and {theory:,} by theory. They have essential subgroups but are not almost reduced, and they complete the lists for <a href="small-orders.html">the smallest orders</a>. That page also says how the lists were checked. The original search missed them for four reasons:</p>
 <div class="scroll"><table>
 <thead><tr><th scope=col>Why they were missing</th><th scope=col>Which groups</th><th scope=col class="num">Groups</th><th scope=col class="num">Added</th></tr></thead>
 <tbody>{"".join(f'<tr><td>{reason}</td><td>{where}</td><td class="num">{groups(rows)}</td><td class="num">{len(rows):,}</td></tr>' for reason, rows, where in why)}</tbody></table></div>
@@ -836,8 +837,6 @@ def small_orders_page(records, papers, small, orders, extra):
     uncounted = [f"{group(g)} (order {n:,})" for n, g in unknown if n not in several] + [f"{sum(m == n for m, _ in unknown)} groups of order {power(prime(n), n)}" for n in several]
     note = (f' For {list_text(uncounted)} the count is too slow, so '
             f'{"it is" if len(unknown) == 1 else "they are"} not counted.') if unknown else ""
-    too_big = [r["id"] for r in records for n, g in unknown if r["order"] == n and r["group"]["name"] == g]
-    unmatched = f", except the {len(too_big)} on {' and '.join(group(g) for g in dict.fromkeys(r['group']['name'] for r in records if r['id'] in too_big))}, for which the search is too slow ({', '.join(map(link_page, too_big))})" if too_big else ""
     by_number = [r for r in records if tuple(r["group"]["small_group_id"] or ()) in BY_NUMBER and r["essentials"]]
     skipped = [r for r in small if r["original_search"] == "skipped"]
     unreached = [r for r in small if r["original_search"] in ("not reached", "only some")]
@@ -859,7 +858,7 @@ def small_orders_page(records, papers, small, orders, extra):
 
 <h2>How the numbers were checked</h2>
 <ul>
-<li><b>Against the original database:</b> its search used Parker and Semeraro’s Magma package, and the new one their GAP package. The new search found every fusion system with an essential subgroup in the original database again, exactly once{unmatched}. Not all of them were matched one by one:
+<li><b>Against the original database:</b> its search used Parker and Semeraro’s Magma package, and the new one their GAP package. The new search found every fusion system with an essential subgroup in the original database again, exactly once. Not all of them were matched one by one:
 <ul>
 <li>The 21 direct products on SmallGroup(15625, 240), where both factors have essential subgroups, were matched by their factors.</li>
 <li>For the {len(by_number)} on {listed(BY_NUMBER)}, we know that they are saturated and that no two are isomorphic. The search finds the same number, so it finds the same ones.</li>

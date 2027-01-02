@@ -195,7 +195,7 @@ FAMILIES = [
     ("parker-semeraro-g2", "Parker–Semeraro fusion systems on a Sylow 7-subgroup of G2(7)", "Parker-Semeraro G2(7)", ["PS18"],
      "The exotic fusion systems in Table 5.1 of the paper, which are all for the prime 7, and their subsystems of index prime to 7. F_7^6 is the fusion system of the Monster, 117649.370."),
     ("grazian", "Fusion systems with pearls", "Grazian Grazian-Parker pearls", ["Gra18", "GP25", "PS21", "PS26"],
-     "A pearl is an essential subgroup that is elementary abelian of order p^2, or extraspecial of order p^3 and exponent p. Grazian and Parker study fusion systems that have one. These are the exotic ones in the catalogue for p at least 5, where S has maximal class and no abelian subgroup of index p. Many fusion systems in the other families have pearls too."),
+     "A pearl is an essential subgroup that is elementary abelian of order p^2, or extraspecial of order p^3 and exponent p. Grazian and Parker study fusion systems that have one. These are the exotic ones in the catalogue for p at least 5, where S has maximal class and no abelian subgroup of index p, and is not a Sylow subgroup of G2(p). Many fusion systems in the other families have pearls too."),
     ("solomon", "Benson–Solomon fusion systems", "Benson-Solomon Solomon Sol(q)", ["LO02", "BGLvB26"],
      "Sol(q), the only known family of simple exotic fusion systems at the prime 2. The smallest is on a Sylow 2-subgroup of Spin7(3), which is also one of Co3."),
     ("oliver", "Fusion systems on groups with an abelian subgroup of index p", "Oliver Craven-Oliver-Semeraro Oliver-Ruiz abelian subgroup of index p", ["Oli14", "COS17", "OR20"],
