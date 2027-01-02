@@ -158,7 +158,7 @@ def identify_groups(records, by_id):
 
 def add_library_groups(by_id):
     """The SmallGroup IDs that were worked out for the GAP version of the library. history/build_library.py wrote each fusion
-    system on the generators of that SmallGroup, with an isomorphism that it checked. Direct products are not covered."""
+    system on the generators of that SmallGroup, with an isomorphism that it checked. Direct products are covered by other_products.add_numbers."""
     for order in (2187, 15625, 16807):
         for line in (LIBRARY / f"{order}.jsonl").read_text(encoding="utf-8").splitlines():
             d = json.loads(line)
@@ -272,7 +272,8 @@ def add_references(records):
     other_group           another finite group with the same fusion system, named in the paper
     exotic_source         the place that shows the system is exotic
     realised_source       the place that shows it comes from a finite group, when no group is named
-    small_group_source    "magma", "paper" or "library", for group.small_group_id. "library" is from add_library_groups
+    small_group_source    "magma", "paper" or "library", for group.small_group_id. "library" is from add_library_groups. Later,
+                          other_products.add_numbers sets "factors" for direct products
     hyperfocal_system     O^p(F) as computed here, for a system whose status is only inferred from it
     reduces_to            O^p(C_F(Q)/Z(Q)) with Q = O_p(F), likewise
     references            [{"paper", "place", "about"}], where about is "system", "group" or, for a general theorem

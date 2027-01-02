@@ -473,6 +473,7 @@ def main():
     source = json.loads(SOURCE.read_text(encoding="utf-8"))
     records, repaired, removed = source["records"], source["repaired"], source["removed"]
     references.add_references(records)
+    other_products.add_numbers(records)
     splittings.add_splittings(records)
     add_statuses(records)
     literature.add_consequences(records)

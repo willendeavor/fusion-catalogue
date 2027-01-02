@@ -133,7 +133,7 @@ def related_lists(r, related):
         if len(related.same_group) > LIST_LIMIT:
             body += (f'\n<p><a href="../browse.html?q=SmallGroup({small[0]},{small[1]})">All {related.with_id} fusion systems on this group</a></p>' if small
                      else f'\n<p class="note">Showing the first {LIST_LIMIT} of {len(related.same_group):,}.</p>')
-        if "listed_in" not in r and (not small or r.get("small_group_source", "magma") != "magma"):
+        if "listed_in" not in r and not small:
             body += "\n<p>This list may be incomplete, because many direct products of this order have no SmallGroup ID here.</p>"
     body += system_list("Direct products with this factor", related.products, paper_list)
     body += system_list("Direct products with this factor, calculated with FusionConstructions", related.computed_products, paper_list)

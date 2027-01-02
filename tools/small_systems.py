@@ -30,8 +30,6 @@ FACTS = Path(__file__).with_name("small_systems.jsonl")
 ORDERS = Path(__file__).with_name("small_orders.txt")
 # Orders for which only some of the missing fusion systems were added
 PARTIAL = ()
-# Some direct products in the original database are on a group without its number. This is He5 x He5, by the factors of the entries
-WITHOUT_NUMBER = {"He5^2": (15625, 240)}
 # The first group of an order that the original search went through only for almost reduced fusion systems
 ALMOST_REDUCED_FROM = {128: 1009, 729: 479}
 # The groups on which the original search for all fusion systems did not finish
@@ -167,8 +165,8 @@ def check_complete(records, systems, orders):
     """The search and the catalogue have the same number of fusion systems with essential subgroups on every group."""
     count = {}
     for r in records + systems:
-        if r["essentials"] and not r.get("duplicate_of") and (r["group"]["small_group_id"] or r["group"]["name"] in WITHOUT_NUMBER):
-            key = tuple(r["group"]["small_group_id"] or WITHOUT_NUMBER[r["group"]["name"]])
+        if r["essentials"] and not r.get("duplicate_of") and r["group"]["small_group_id"]:
+            key = tuple(r["group"]["small_group_id"])
             count[key] = count.get(key, 0) + 1
     for o in orders:
         for i, name, some, _ in o["groups"]:

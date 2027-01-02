@@ -72,12 +72,36 @@ def indecomposable(r, by_id):
     return [x for i in ids for x in (indecomposable(by_id[i], by_id) if i else [None])] if ids else [r]
 
 
-def other_products(systems):
-    by_id = {r["id"]: r for r in systems}
+def product_groups():
+    """The two tables in GROUPS: the number of each group with the given direct factors, and the direct factors of each group that is a factor."""
     lines = [l.split(" ") for l in GROUPS.read_text(encoding="utf-8").splitlines() if not l.startswith("#")]
     numbers = {(int(order), parts): None if n == "-" else int(n) for order, parts, n in lines if not order.startswith("=")}
-    group_parts = {order[1:]: parts for order, parts, _ in lines if order.startswith("=")}      # "=GROUP FACTORS -": a group that is a factor
-    names = {tuple(r["group"]["small_group_id"]): r["group"]["name"] for r in systems if r["group"].get("small_group_id")}
+    return numbers, {order[1:]: parts for order, parts, _ in lines if order.startswith("=")}      # "=GROUP FACTORS -"
+
+
+def group_factors(pair, group_parts):
+    """The direct factors of the product of the groups of two entries, as a key of the first table."""
+    return ",".join(sorted(g for r in pair for g in group_parts[".".join(map(str, r["group"]["small_group_id"]))].split(",")))
+
+
+def add_numbers(records):
+    """The SmallGroup IDs of the direct products in the original database that are on a group in GROUPS."""
+    by_id = {r["id"]: r for r in records}
+    numbers, group_parts = product_groups()
+    orders = {order for order, _ in numbers}
+    for r in records:
+        if r["order"] in orders and not r["group"]["small_group_id"]:
+            if not r["factors"]:
+                raise ValueError(f"{r['id']} has no SmallGroup ID, and is not known to be a direct product")
+            number = numbers[r["order"], group_factors([by_id[i] for i in r["factors"]], group_parts)]
+            r["group"]["small_group_id"], r["small_group_source"] = [r["order"], number], "factors"
+
+
+def other_products(systems):
+    by_id = {r["id"]: r for r in systems}
+    numbers, group_parts = product_groups()
+    names = {tuple(r["group"]["small_group_id"]): r["group"]["name"] for r in systems if r["group"].get("small_group_id")
+             and not ("*" in r["group"]["name"] and "." in outside_brackets(r["group"]["name"]))}       # A*B.C could be (A*B).C
     out, seen = [], set()
     for d in found_systems().values():
         if d["found_by"] != "other product":
@@ -99,7 +123,7 @@ def other_products(systems):
         core, focal = product(lambda r: r.get("core_order", 1)), product(lambda r: r.get("focal_order", r["order"]))
         if core == 1 and focal == order:
             raise ValueError(f"{d['id']} is almost reduced")
-        parts = ",".join(sorted(g for r in (a, b) for g in group_parts[".".join(map(str, r["group"]["small_group_id"]))].split(",")))
+        parts = group_factors((a, b), group_parts)
         number = numbers[order, parts]
         status = {x["realisation"] for x in bases}
         out.append({
